@@ -1,0 +1,9 @@
+# Qoder 生成文件仓库 - 排除常见依赖/缓存目录
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+.DS_Store
+Thumbs.db
