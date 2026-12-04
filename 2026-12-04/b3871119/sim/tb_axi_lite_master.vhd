@@ -1,0 +1,398 @@
+--------------------------------------------------------------------------------
+-- 文件名   : sim/tb_axi_lite_master.vhd
+-- 功能     : 自检测试平台
+--            实例化 DUT（axi_lite_master）与从机 BFM（axi_lite_slave_model），
+--            产生 100 MHz 时钟与复位，启动一次完整序列，监视 AXI 事务并做终检
+--
+-- 自检内容（对应需求文档 7.3 节）：
+--   1) 写事务共 35 笔，地址/数据序列与预期一致
+--   2) 读事务均访问 0x50C，总数 >= 33
+--   3) 0x500 回读 = 0x00000059
+--   4) 0x508 回读 = 0x00003344
+--   5) 0x504 回读 = 0x071F8080（第 31 路读控制字）
+--   6) o_mdio_reg_data 第 n 段 = 0xA500 + n（n = 0..31）
+--   7) BFM 接收到的 MDIO 读数据 = 0xA51F
+--   8) BFM 协议违例计数 = 0，DUT error = 0
+--   9) busy / done 时序：done 时 busy=0，done 宽度 1 拍
+--  10) 200 us 全局超时保护
+--------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity tb_axi_lite_master is
+end entity tb_axi_lite_master;
+
+architecture sim of tb_axi_lite_master is
+
+  constant C_CLK_PERIOD : time := 10 ns; -- 100 MHz
+
+  signal clk    : std_logic := '0';
+  signal resetn : std_logic := '0';
+  signal start  : std_logic := '0';
+  signal busy   : std_logic;
+  signal done   : std_logic;
+  signal error  : std_logic;
+
+  -- AXI4-Lite 互联信号
+  signal awaddr  : std_logic_vector(11 downto 0);
+  signal awvalid : std_logic;
+  signal awready : std_logic;
+  signal wdata   : std_logic_vector(31 downto 0);
+  signal wvalid  : std_logic;
+  signal wready  : std_logic;
+  signal bresp   : std_logic_vector(1 downto 0);
+  signal bvalid  : std_logic;
+  signal bready  : std_logic;
+  signal araddr  : std_logic_vector(11 downto 0);
+  signal arvalid : std_logic;
+  signal arready : std_logic;
+  signal rdata   : std_logic_vector(31 downto 0);
+  signal rresp   : std_logic_vector(1 downto 0);
+  signal rvalid  : std_logic;
+  signal rready  : std_logic;
+
+  signal mdio_reg_data : std_logic_vector(511 downto 0);
+
+  -- BFM 观测信号
+  signal bfm_reg0500  : std_logic_vector(31 downto 0);
+  signal bfm_reg0504  : std_logic_vector(31 downto 0);
+  signal bfm_reg0508  : std_logic_vector(31 downto 0);
+  signal bfm_mdio_rd  : std_logic_vector(15 downto 0);
+  signal bfm_mdio_rdy : std_logic;
+  signal bfm_prot_err : integer;
+
+  -- 监视统计
+  signal wr_cnt : integer := 0;
+  signal rd_cnt : integer := 0;
+  signal err_wr : integer := 0;
+  signal err_rd : integer := 0;
+
+begin
+
+  ----------------------------------------------------------------------------
+  -- DUT
+  ----------------------------------------------------------------------------
+  u_dut : entity work.axi_lite_master
+    generic map (
+      G_PHYAD    => "00111",
+      G_POLL_MAX => 64
+    )
+    port map (
+      clk             => clk,
+      resetn          => resetn,
+      start           => start,
+      busy            => busy,
+      done            => done,
+      error           => error,
+      m_axi_awaddr    => awaddr,
+      m_axi_awvalid   => awvalid,
+      m_axi_awready   => awready,
+      m_axi_wdata     => wdata,
+      m_axi_wvalid    => wvalid,
+      m_axi_wready    => wready,
+      m_axi_bresp     => bresp,
+      m_axi_bvalid    => bvalid,
+      m_axi_bready    => bready,
+      m_axi_araddr    => araddr,
+      m_axi_arvalid   => arvalid,
+      m_axi_arready   => arready,
+      m_axi_rdata     => rdata,
+      m_axi_rresp     => rresp,
+      m_axi_rvalid    => rvalid,
+      m_axi_rready    => rready,
+      o_mdio_reg_data => mdio_reg_data
+    );
+
+  ----------------------------------------------------------------------------
+  -- 从机 BFM
+  ----------------------------------------------------------------------------
+  u_bfm : entity work.axi_lite_slave_model
+    port map (
+      clk              => clk,
+      resetn           => resetn,
+      s_axi_awaddr     => awaddr,
+      s_axi_awvalid    => awvalid,
+      s_axi_awready    => awready,
+      s_axi_wdata      => wdata,
+      s_axi_wvalid     => wvalid,
+      s_axi_wready     => wready,
+      s_axi_bresp      => bresp,
+      s_axi_bvalid     => bvalid,
+      s_axi_bready     => bready,
+      s_axi_araddr     => araddr,
+      s_axi_arvalid    => arvalid,
+      s_axi_arready    => arready,
+      s_axi_rdata      => rdata,
+      s_axi_rresp      => rresp,
+      s_axi_rvalid     => rvalid,
+      s_axi_rready     => rready,
+      o_reg_0500       => bfm_reg0500,
+      o_reg_0504       => bfm_reg0504,
+      o_reg_0508       => bfm_reg0508,
+      o_mdio_read_data => bfm_mdio_rd,
+      o_mdio_ready     => bfm_mdio_rdy,
+      o_prot_err_cnt   => bfm_prot_err
+    );
+
+  ----------------------------------------------------------------------------
+  -- 100 MHz 时钟
+  ----------------------------------------------------------------------------
+  p_clk : process
+  begin
+    clk <= '0';
+    wait for C_CLK_PERIOD / 2;
+    clk <= '1';
+    wait for C_CLK_PERIOD / 2;
+  end process p_clk;
+
+  ----------------------------------------------------------------------------
+  -- 激励：复位 >= 5 个周期 -> 空闲 2 拍 -> start 单周期脉冲
+  ----------------------------------------------------------------------------
+  p_stim : process
+  begin
+    resetn <= '0';
+    start  <= '0';
+    wait for 100 ns; -- 复位保持 10 个时钟周期
+    wait until rising_edge(clk);
+    resetn <= '1';
+    wait until rising_edge(clk);
+    wait until rising_edge(clk);
+    start <= '1';
+    wait until rising_edge(clk);
+    start <= '0';
+    wait;
+  end process p_stim;
+
+  ----------------------------------------------------------------------------
+  -- 写通道监视：AW / W 握手序列检查
+  ----------------------------------------------------------------------------
+  p_wr_mon : process (clk)
+    variable idx      : integer := 0;
+    variable widx     : integer := 0;
+    variable verr     : integer;
+    variable exp_addr : std_logic_vector(11 downto 0);
+    variable exp_data : std_logic_vector(31 downto 0);
+    variable log_addr : std_logic_vector(11 downto 0);
+  begin
+    if rising_edge(clk) then
+      verr := err_wr;
+
+      -- AW 握手
+      if awvalid = '1' and awready = '1' then
+        if idx >= 35 then
+          verr := verr + 1;
+          report "WR 监视：出现多余的写地址事务" severity error;
+        else
+          if idx = 0 then
+            exp_addr := x"500";
+          elsif idx = 1 then
+            exp_addr := x"508";
+          else
+            exp_addr := x"504";
+          end if;
+          if awaddr /= exp_addr then
+            verr := verr + 1;
+            report "WR 监视：第 " & integer'image(idx) & " 笔写地址期望 " &
+                   to_hstring(exp_addr) & " 实际 " & to_hstring(awaddr) severity error;
+          end if;
+        end if;
+        idx := idx + 1;
+        wr_cnt <= idx;
+      end if;
+
+      -- W 握手
+      if wvalid = '1' and wready = '1' then
+        if widx >= 35 then
+          verr := verr + 1;
+          report "WR 监视：出现多余的写数据事务" severity error;
+        else
+          if widx = 0 then
+            exp_data := x"00000059";
+            log_addr := x"500";
+          elsif widx = 1 then
+            exp_data := x"11223344";
+            log_addr := x"508";
+          elsif widx = 2 then
+            exp_data := x"07004800";
+            log_addr := x"504";
+          else
+            exp_data := std_logic_vector(to_unsigned(16#07008800# + (widx - 3) * 16#10000#, 32));
+            log_addr := x"504";
+          end if;
+          if wdata /= exp_data then
+            verr := verr + 1;
+            report "WR 监视：第 " & integer'image(widx) & " 笔写数据期望 " &
+                   to_hstring(exp_data) & " 实际 " & to_hstring(wdata) severity error;
+          end if;
+          report "WR addr=0x" & to_hstring(log_addr) & " data=0x" & to_hstring(wdata) severity note;
+        end if;
+        widx := widx + 1;
+      end if;
+
+      -- 写响应
+      if bvalid = '1' and bready = '1' then
+        report "BRESP=" & to_hstring(bresp) severity note;
+        if bresp /= "00" then
+          verr := verr + 1;
+          report "WR 监视：BRESP 非 OKAY" severity error;
+        end if;
+      end if;
+
+      err_wr <= verr;
+    end if;
+  end process p_wr_mon;
+
+  ----------------------------------------------------------------------------
+  -- 读通道监视：AR / R 握手检查
+  ----------------------------------------------------------------------------
+  p_rd_mon : process (clk)
+    variable cnt  : integer := 0;
+    variable verr : integer;
+  begin
+    if rising_edge(clk) then
+      verr := err_rd;
+
+      if arvalid = '1' and arready = '1' then
+        report "RD addr=0x" & to_hstring(araddr) severity note;
+        if araddr /= x"50C" then
+          verr := verr + 1;
+          report "RD 监视：读地址期望 50C 实际 " & to_hstring(araddr) severity error;
+        end if;
+        cnt := cnt + 1;
+        rd_cnt <= cnt;
+      end if;
+
+      if rvalid = '1' and rready = '1' then
+        report "RDATA=0x" & to_hstring(rdata) & " RRESP=" & to_hstring(rresp) severity note;
+        if rresp /= "00" then
+          verr := verr + 1;
+          report "RD 监视：RRESP 非 OKAY" severity error;
+        end if;
+      end if;
+
+      err_rd <= verr;
+    end if;
+  end process p_rd_mon;
+
+  ----------------------------------------------------------------------------
+  -- 终检：等待 done，检查时序与全部数值，输出 TEST PASSED / FAILED
+  ----------------------------------------------------------------------------
+  p_chk : process (clk)
+    variable phase : integer := 0;
+    variable cnt   : integer := 0;
+    variable width : integer := 0;
+    variable fails : integer := 0;
+    variable exp16 : std_logic_vector(15 downto 0);
+  begin
+    if rising_edge(clk) then
+      case phase is
+
+        -- 0：等待启动
+        when 0 =>
+          if start = '1' then
+            phase := 1;
+            cnt   := 0;
+          end if;
+
+        -- 1：等待 done（200 us 超时保护），期间 busy 必须为 1
+        when 1 =>
+          if done = '1' then
+            width := 1;
+            phase := 2;
+          else
+            if busy /= '1' then
+              fails := fails + 1;
+              report "检查失败：序列执行期间 busy 应为 1" severity error;
+            end if;
+            cnt := cnt + 1;
+            if cnt > 20000 then
+              report "TEST FAILED: 200 us 全局超时，未等到 done" severity failure;
+            end if;
+          end if;
+
+        -- 2：测量 done 脉冲宽度（采样补 1 拍，需为 1 个时钟周期）
+        when 2 =>
+          if done = '1' then
+            width := width + 1;
+          else
+            if width /= 1 then
+              fails := fails + 1;
+              report "检查失败：done 脉冲宽度期望 1 拍，实际 " &
+                     integer'image(width) severity error;
+            end if;
+            phase := 3;
+            cnt   := 0;
+          end if;
+
+        -- 3：稳定 3 拍后执行全部数值检查
+        when 3 =>
+          cnt := cnt + 1;
+          if cnt = 3 then
+            if bfm_reg0500 /= x"00000059" then
+              fails := fails + 1;
+              report "检查失败：0x500 回读期望 00000059 实际 " &
+                     to_hstring(bfm_reg0500) severity error;
+            end if;
+            if bfm_reg0508 /= x"00003344" then
+              fails := fails + 1;
+              report "检查失败：0x508 回读期望 00003344 实际 " &
+                     to_hstring(bfm_reg0508) severity error;
+            end if;
+            if bfm_reg0504 /= x"071F8080" then
+              fails := fails + 1;
+              report "检查失败：0x504 回读期望 071F8080 实际 " &
+                     to_hstring(bfm_reg0504) severity error;
+            end if;
+            if bfm_mdio_rd /= x"A51F" then
+              fails := fails + 1;
+              report "检查失败：BFM MDIO 读数据期望 A51F 实际 " &
+                     to_hstring(bfm_mdio_rd) severity error;
+            end if;
+            if bfm_prot_err /= 0 then
+              fails := fails + 1;
+              report "检查失败：BFM 协议违例计数应为 0，实际 " &
+                     integer'image(bfm_prot_err) severity error;
+            end if;
+            if error /= '0' then
+              fails := fails + 1;
+              report "检查失败：DUT error 标志应为 0" severity error;
+            end if;
+            if wr_cnt /= 35 then
+              fails := fails + 1;
+              report "检查失败：写事务数期望 35 实际 " & integer'image(wr_cnt) severity error;
+            end if;
+            if rd_cnt < 33 then
+              fails := fails + 1;
+              report "检查失败：读事务数应 >= 33，实际 " & integer'image(rd_cnt) severity error;
+            end if;
+
+            for n in 0 to 31 loop
+              exp16 := std_logic_vector(to_unsigned(16#A500# + n, 16));
+              if mdio_reg_data(16 * n + 15 downto 16 * n) /= exp16 then
+                fails := fails + 1;
+                report "检查失败：o_mdio_reg_data[" & integer'image(n) & "] 期望 " &
+                       to_hstring(exp16) & " 实际 " &
+                       to_hstring(mdio_reg_data(16 * n + 15 downto 16 * n)) severity error;
+              end if;
+            end loop;
+
+            if fails = 0 and err_wr = 0 and err_rd = 0 then
+              report "TEST PASSED: 35 笔写、" & integer'image(rd_cnt) &
+                     " 笔读及 32 路 MDIO 数据全部校验通过" severity note;
+              std.env.finish;
+            else
+              report "TEST FAILED: fails=" & integer'image(fails) &
+                     " err_wr=" & integer'image(err_wr) &
+                     " err_rd=" & integer'image(err_rd) severity failure;
+            end if;
+            phase := 4;
+          end if;
+
+        when others =>
+          null;
+      end case;
+    end if;
+  end process p_chk;
+
+end architecture sim;
