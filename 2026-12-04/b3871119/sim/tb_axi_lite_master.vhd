@@ -32,7 +32,7 @@ architecture sim of tb_axi_lite_master is
   signal start  : std_logic := '0';
   signal busy   : std_logic;
   signal done   : std_logic;
-  signal error  : std_logic;
+  signal dut_error : std_logic;
 
   -- AXI4-Lite 互联信号
   signal awaddr  : std_logic_vector(11 downto 0);
@@ -84,7 +84,7 @@ begin
       start           => start,
       busy            => busy,
       done            => done,
-      error           => error,
+      error           => dut_error,
       m_axi_awaddr    => awaddr,
       m_axi_awvalid   => awvalid,
       m_axi_awready   => awready,
@@ -182,7 +182,7 @@ begin
       if awvalid = '1' and awready = '1' then
         if idx >= 35 then
           verr := verr + 1;
-          report "WR 监视：出现多余的写地址事务" severity error;
+          report "WR MON: unexpected extra write address transaction" severity error;
         else
           if idx = 0 then
             exp_addr := x"500";
@@ -193,8 +193,8 @@ begin
           end if;
           if awaddr /= exp_addr then
             verr := verr + 1;
-            report "WR 监视：第 " & integer'image(idx) & " 笔写地址期望 " &
-                   to_hstring(exp_addr) & " 实际 " & to_hstring(awaddr) severity error;
+            report "WR MON: write #" & integer'image(idx) & " addr expected " &
+                   to_hstring(exp_addr) & " got " & to_hstring(awaddr) severity error;
           end if;
         end if;
         idx := idx + 1;
@@ -205,7 +205,7 @@ begin
       if wvalid = '1' and wready = '1' then
         if widx >= 35 then
           verr := verr + 1;
-          report "WR 监视：出现多余的写数据事务" severity error;
+          report "WR MON: unexpected extra write data transaction" severity error;
         else
           if widx = 0 then
             exp_data := x"00000059";
@@ -222,8 +222,8 @@ begin
           end if;
           if wdata /= exp_data then
             verr := verr + 1;
-            report "WR 监视：第 " & integer'image(widx) & " 笔写数据期望 " &
-                   to_hstring(exp_data) & " 实际 " & to_hstring(wdata) severity error;
+            report "WR MON: write #" & integer'image(widx) & " data expected " &
+                   to_hstring(exp_data) & " got " & to_hstring(wdata) severity error;
           end if;
           report "WR addr=0x" & to_hstring(log_addr) & " data=0x" & to_hstring(wdata) severity note;
         end if;
@@ -235,7 +235,7 @@ begin
         report "BRESP=" & to_hstring(bresp) severity note;
         if bresp /= "00" then
           verr := verr + 1;
-          report "WR 监视：BRESP 非 OKAY" severity error;
+          report "WR MON: BRESP not OKAY" severity error;
         end if;
       end if;
 
@@ -257,7 +257,7 @@ begin
         report "RD addr=0x" & to_hstring(araddr) severity note;
         if araddr /= x"50C" then
           verr := verr + 1;
-          report "RD 监视：读地址期望 50C 实际 " & to_hstring(araddr) severity error;
+          report "RD MON: read addr expected 50C got " & to_hstring(araddr) severity error;
         end if;
         cnt := cnt + 1;
         rd_cnt <= cnt;
@@ -267,7 +267,7 @@ begin
         report "RDATA=0x" & to_hstring(rdata) & " RRESP=" & to_hstring(rresp) severity note;
         if rresp /= "00" then
           verr := verr + 1;
-          report "RD 监视：RRESP 非 OKAY" severity error;
+          report "RD MON: RRESP not OKAY" severity error;
         end if;
       end if;
 
@@ -303,11 +303,11 @@ begin
           else
             if busy /= '1' then
               fails := fails + 1;
-              report "检查失败：序列执行期间 busy 应为 1" severity error;
+              report "CHECK FAILED: busy must be 1 during sequence" severity error;
             end if;
             cnt := cnt + 1;
             if cnt > 20000 then
-              report "TEST FAILED: 200 us 全局超时，未等到 done" severity failure;
+              report "TEST FAILED: global timeout 200 us, done not seen" severity failure;
             end if;
           end if;
 
@@ -318,7 +318,7 @@ begin
           else
             if width /= 1 then
               fails := fails + 1;
-              report "检查失败：done 脉冲宽度期望 1 拍，实际 " &
+              report "CHECK FAILED: done pulse width expected 1 cycle, got " &
                      integer'image(width) severity error;
             end if;
             phase := 3;
@@ -331,55 +331,55 @@ begin
           if cnt = 3 then
             if bfm_reg0500 /= x"00000059" then
               fails := fails + 1;
-              report "检查失败：0x500 回读期望 00000059 实际 " &
+              report "CHECK FAILED: 0x500 readback expected 00000059 got " &
                      to_hstring(bfm_reg0500) severity error;
             end if;
             if bfm_reg0508 /= x"00003344" then
               fails := fails + 1;
-              report "检查失败：0x508 回读期望 00003344 实际 " &
+              report "CHECK FAILED: 0x508 readback expected 00003344 got " &
                      to_hstring(bfm_reg0508) severity error;
             end if;
             if bfm_reg0504 /= x"071F8080" then
               fails := fails + 1;
-              report "检查失败：0x504 回读期望 071F8080 实际 " &
+              report "CHECK FAILED: 0x504 readback expected 071F8080 got " &
                      to_hstring(bfm_reg0504) severity error;
             end if;
             if bfm_mdio_rd /= x"A51F" then
               fails := fails + 1;
-              report "检查失败：BFM MDIO 读数据期望 A51F 实际 " &
+              report "CHECK FAILED: BFM MDIO read data expected A51F got " &
                      to_hstring(bfm_mdio_rd) severity error;
             end if;
             if bfm_prot_err /= 0 then
               fails := fails + 1;
-              report "检查失败：BFM 协议违例计数应为 0，实际 " &
+              report "CHECK FAILED: BFM protocol violation count expected 0, got " &
                      integer'image(bfm_prot_err) severity error;
             end if;
-            if error /= '0' then
+            if dut_error /= '0' then
               fails := fails + 1;
-              report "检查失败：DUT error 标志应为 0" severity error;
+              report "CHECK FAILED: DUT error flag expected 0" severity error;
             end if;
             if wr_cnt /= 35 then
               fails := fails + 1;
-              report "检查失败：写事务数期望 35 实际 " & integer'image(wr_cnt) severity error;
+              report "CHECK FAILED: write transaction count expected 35, got " & integer'image(wr_cnt) severity error;
             end if;
             if rd_cnt < 33 then
               fails := fails + 1;
-              report "检查失败：读事务数应 >= 33，实际 " & integer'image(rd_cnt) severity error;
+              report "CHECK FAILED: read transaction count must be >= 33, got " & integer'image(rd_cnt) severity error;
             end if;
 
             for n in 0 to 31 loop
               exp16 := std_logic_vector(to_unsigned(16#A500# + n, 16));
               if mdio_reg_data(16 * n + 15 downto 16 * n) /= exp16 then
                 fails := fails + 1;
-                report "检查失败：o_mdio_reg_data[" & integer'image(n) & "] 期望 " &
-                       to_hstring(exp16) & " 实际 " &
+                report "CHECK FAILED: o_mdio_reg_data[" & integer'image(n) & "] expected " &
+                       to_hstring(exp16) & " got " &
                        to_hstring(mdio_reg_data(16 * n + 15 downto 16 * n)) severity error;
               end if;
             end loop;
 
             if fails = 0 and err_wr = 0 and err_rd = 0 then
-              report "TEST PASSED: 35 笔写、" & integer'image(rd_cnt) &
-                     " 笔读及 32 路 MDIO 数据全部校验通过" severity note;
+              report "TEST PASSED: 35 writes, " & integer'image(rd_cnt) &
+                     " reads and 32 MDIO words verified" severity note;
               std.env.finish;
             else
               report "TEST FAILED: fails=" & integer'image(fails) &

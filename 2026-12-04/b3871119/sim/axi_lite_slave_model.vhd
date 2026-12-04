@@ -275,7 +275,7 @@ begin
                     pend_regad <= w_data_lat(20 downto 16);
                   else
                     perr := perr + 1;
-                    report "BFM 告警：MDIO 忙时收到 Initiate，本次被忽略"
+                    report "BFM WARNING: Initiate received while MDIO busy, ignored"
                       severity warning;
                   end if;
                 end if;
@@ -312,13 +312,13 @@ begin
         if aw_prev = '0' then
           if aw_have = '1' then
             perr := perr + 1;
-            report "BFM 协议错误：上一笔写未完成时发起新 AW" severity error;
+            report "BFM PROTOCOL ERROR: new AW while previous write outstanding" severity error;
           end if;
           aw_chk_addr <= s_axi_awaddr;
         else
           if aw_chk_addr /= s_axi_awaddr then
             perr := perr + 1;
-            report "BFM 协议错误：AWVALID 期间 AWADDR 变化" severity error;
+            report "BFM PROTOCOL ERROR: AWADDR changed while AWVALID high" severity error;
           end if;
         end if;
         if aw_ready_s = '1' then
@@ -327,7 +327,7 @@ begin
       else
         if aw_prev = '1' and aw_hs_recent = '0' then
           perr := perr + 1;
-          report "BFM 协议错误：AWVALID 未握手即撤销" severity error;
+          report "BFM PROTOCOL ERROR: AWVALID dropped without handshake" severity error;
         end if;
         if aw_prev = '1' then
           aw_hs_recent <= '0';
@@ -342,13 +342,13 @@ begin
         if w_prev = '0' then
           if w_have = '1' then
             perr := perr + 1;
-            report "BFM 协议错误：上一笔写未完成时发起新 W" severity error;
+            report "BFM PROTOCOL ERROR: new W while previous write outstanding" severity error;
           end if;
           w_chk_data <= s_axi_wdata;
         else
           if w_chk_data /= s_axi_wdata then
             perr := perr + 1;
-            report "BFM 协议错误：WVALID 期间 WDATA 变化" severity error;
+            report "BFM PROTOCOL ERROR: WDATA changed while WVALID high" severity error;
           end if;
         end if;
         if w_ready_s = '1' then
@@ -357,7 +357,7 @@ begin
       else
         if w_prev = '1' and w_hs_recent = '0' then
           perr := perr + 1;
-          report "BFM 协议错误：WVALID 未握手即撤销" severity error;
+          report "BFM PROTOCOL ERROR: WVALID dropped without handshake" severity error;
         end if;
         if w_prev = '1' then
           w_hs_recent <= '0';
@@ -414,7 +414,7 @@ begin
             r_state     <= 1;
           else
             perr := perr + 1;
-            report "BFM 协议错误：上一笔读未完成时发起新 AR" severity error;
+            report "BFM PROTOCOL ERROR: new AR while previous read outstanding" severity error;
           end if;
         end if;
       end if;
@@ -468,13 +468,13 @@ begin
         if ar_prev = '0' then
           if r_state /= 0 then
             perr := perr + 1;
-            report "BFM 协议错误：上一笔读未完成时发起新 AR" severity error;
+            report "BFM PROTOCOL ERROR: new AR while previous read outstanding" severity error;
           end if;
           ar_chk_addr <= s_axi_araddr;
         else
           if ar_chk_addr /= s_axi_araddr then
             perr := perr + 1;
-            report "BFM 协议错误：ARVALID 期间 ARADDR 变化" severity error;
+            report "BFM PROTOCOL ERROR: ARADDR changed while ARVALID high" severity error;
           end if;
         end if;
         if ar_ready_s = '1' then
@@ -483,7 +483,7 @@ begin
       else
         if ar_prev = '1' and ar_hs_recent = '0' then
           perr := perr + 1;
-          report "BFM 协议错误：ARVALID 未握手即撤销" severity error;
+          report "BFM PROTOCOL ERROR: ARVALID dropped without handshake" severity error;
         end if;
         if ar_prev = '1' then
           ar_hs_recent <= '0';

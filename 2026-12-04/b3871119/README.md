@@ -37,11 +37,12 @@ b3871119/
 
 - 全部源码为 **VHDL-2008**（使用 `ieee.numeric_std`、`to_hstring`、`std.env.finish`）。
 - 仅依赖 IEEE 标准库，不依赖任何厂商原语，可移植到任意 VHDL-2008 工具。
-- 目标工具（二选一）：
-  - ModelSim SE/PE / QuestaSim 10.5 及以上（`vcom -2008`）；
-  - Vivado 2019.1 及以上（`xvhdl -2008` / `xelab` / `xsim`）。
-- 本机（生成环境）未安装上述仿真器，因此**未在本机执行编译/仿真**；请按下文步骤在
-  具备工具的机器上运行验证。
+- 目标工具：
+  - Vivado 2018.3 及以上（`xvhdl -2008` / `xelab` / `xsim`）——**已用 Vivado 2018.3
+    在本机完成干净编译与仿真验证，结果 TEST PASSED**；
+  - ModelSim SE/PE / QuestaSim 10.5 及以上（`vcom -2008`）——脚本已提供但未实测。
+- 注意：`report` 语句中的字符串一律使用 **ASCII 英文**。Vivado xvhdl 会拒绝字符串
+  字面量中的非 ASCII 字符（VRFC 10-488），VHDL 注释中保留中文不受影响。
 
 ---
 
@@ -142,7 +143,7 @@ tb_axi_lite_master
 
 ### 4.4 BFM 协议检查
 
-BFM 内置 AXI4-Lite 协议检查，违例计入 `o_prot_err_cnt` 并打印中文告警/错误：
+BFM 内置 AXI4-Lite 协议检查，违例计入 `o_prot_err_cnt` 并打印英文告警/错误字符串：
 
 - VALID 未握手即撤销；
 - VALID 期间地址（AWADDR/ARADDR）或数据（WDATA）变化；
@@ -167,7 +168,7 @@ BFM 内置 AXI4-Lite 协议检查，违例计入 `o_prot_err_cnt` 并打印中�
 
 ### 4.6 结束判定
 
-- 全部通过：打印 `TEST PASSED: 35 笔写、xx 笔读及 32 路 MDIO 数据全部校验通过`，随后 `std.env.finish`。
+- 全部通过：打印 `TEST PASSED: 35 writes, xx reads and 32 MDIO words verified`（xx 为实际读事务数），随后 `std.env.finish`。
 - 任一项失败：打印 `TEST FAILED: ...`（`severity failure`，立即终止）。
 - 日志行格式：`WR addr=0x… data=0x…`、`BRESP=…`、`RD addr=0x…`、`RDATA=0x… RRESP=…`。
   轮询期间 `RDATA` 的 bit16=0 属正常（MDIO 尚未完成），只有 bit16=1 的数据行有效。
@@ -193,7 +194,7 @@ vsim -do sim/run_modelsim.do
 
 ### 5.2 Vivado xsim（命令行）
 
-在工程根目录、已加载 Vivado 环境的命令行中执行：
+在工程根目录、已加载 Vivado 环境的命令行中执行（以下命令已在 Vivado 2018.3 实测）：
 
 ```bat
 xvhdl -2008 rtl/axi_lite_master.vhd
@@ -202,6 +203,10 @@ xvhdl -2008 sim/tb_axi_lite_master.vhd
 xelab -debug typical -s tb_sim tb_axi_lite_master
 xsim tb_sim -tclbatch sim/run_xsim.tcl
 ```
+
+> 注意：`-tclbatch` 的路径必须使用**正斜杠**（`sim/run_xsim.tcl`）。在 Windows 下写成
+> 反斜杠（`sim\run_xsim.tcl`）会被 Tcl 把 `\r` 解释为回车符，报
+> `couldn't read file "simun_xsim.tcl"`。
 
 GUI 观察波形：`xsim tb_sim -gui`，在 tcl 控制台执行 `log_wave -recursive *; run all`。
 
@@ -214,23 +219,25 @@ GUI 观察波形：`xsim tb_sim -gui`，在 tcl 控制台执行 `log_wave -recur
 
 ### 5.4 期望输出示例
 
+以下为 Vivado 2018.3 xsim 实测输出（节选）：
+
 ```
-# ** Note: WR addr=0x500 data=0x00000059
-# ** Note: BRESP=00
-# ** Note: WR addr=0x508 data=0x11223344
-# ** Note: BRESP=00
-# ** Note: WR addr=0x504 data=0x07004800
-# ** Note: BRESP=00
-# ** Note: RD addr=0x50C
-# ** Note: RDATA=0x00000000 RRESP=00
+Note: WR addr=0x500 data=0x00000059
+Note: BRESP=0
+Note: WR addr=0x508 data=0x11223344
+Note: BRESP=0
+Note: WR addr=0x504 data=0x07004800
+Note: BRESP=0
+Note: RD addr=0x50C
+Note: RDATA=0x00000000 RRESP=0
 # ...（大量 WR/RD 日志）
-# ** Note: TEST PASSED: 35 笔写、xx 笔读及 32 路 MDIO 数据全部校验通过
-#    Time: xxxxx ns
+Note: TEST PASSED: 35 writes, 99 reads and 32 MDIO words verified
+$finish called at time : 10905 ns
 ```
 
-说明：BFM 的 `LAT_MDIO=20`，A4 与每轮通常需 2~3 次 `0x50C` 轮询，**读事务总数随轮询
-次数浮动属正常**（约 65~100 笔），自检只要求 ≥33。完整序列典型耗时约 10~15 µs
-（约 1000~1500 个时钟周期），远小于 200 µs 看门狗。
+说明：BFM 的 `LAT_MDIO=20`，A4 与每轮通常需 3 次 `0x50C` 轮询，**读取事务总数随轮询
+次数浮动属正常**（实测 99 笔，自检只要求 ≥33）。完整序列典型耗时约 11 µs
+（约 1100 个时钟周期），远小于 200 µs 看门狗。
 
 ---
 
@@ -264,10 +271,13 @@ GUI 观察波形：`xsim tb_sim -gui`，在 tcl 控制台执行 `log_wave -recur
 2. **`Design unit 'axi_lite_master' not found`**：确认在工程根目录执行脚本，且编译顺序为
    master → BFM → TB；不要在 `sim/` 目录内执行 `run_modelsim.do`。
 3. **仿真迟迟不出现 done**：先看 `error` 是否拉高（BRESP/RRESP 非 OKAY、MDIO 轮询超时），
-   再检查 BFM 是否打印“MDIO 忙时收到 Initiate”告警；也可临时增大 `G_POLL_MAX`。
-4. **日志中文乱码**：源文件为 UTF-8 编码；ModelSim 控制台如不支持中文，可将 `report`
-   文本替换为英文，不影响自检逻辑。
-5. **`std.env.finish` 不被识别**：确认编译选项为 VHDL-2008；Vivado 需 2019.1+。
+   再检查 BFM 是否打印 `BFM WARNING: Initiate received while MDIO busy, ignored` 告警；
+   也可临时增大 `G_POLL_MAX`。
+4. **xvhdl 报 `VRFC 10-488 character with value ... is not a graphic literal character`**：
+   `report` 字符串中含非 ASCII 字符（如中文）。Vivado 不允许字符串字面量出现多字节字符，
+   请保持 `report` 文本为 ASCII；注释可使用中文。
+5. **`std.env.finish` 不被识别**：确认编译选项为 VHDL-2008（`xvhdl -2008` / `vcom -2008`）。
+   Vivado 2018.3 及以上均支持。
 
 ---
 
