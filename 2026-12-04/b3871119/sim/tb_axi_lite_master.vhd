@@ -1,20 +1,20 @@
 --------------------------------------------------------------------------------
--- 文件名   : sim/tb_axi_lite_master.vhd
--- 功能     : 自检测试平台
---            实例化 DUT（axi_lite_master）与从机 BFM（axi_lite_slave_model），
---            产生 100 MHz 时钟与复位，启动一次完整序列，监视 AXI 事务并做终检
+-- File     : sim/tb_axi_lite_master.vhd
+-- Function : self-checking testbench
+--            instantiates the DUT (axi_lite_master) and the slave BFM (axi_lite_slave_model),
+--            generates the 100 MHz clock and reset, runs one full sequence, monitors AXI and does final checks
 --
--- 自检内容（对应需求文档 7.3 节）：
---   1) 写事务共 35 笔，地址/数据序列与预期一致
---   2) 读事务均访问 0x50C，总数 >= 33
---   3) 0x500 回读 = 0x00000059
---   4) 0x508 回读 = 0x00003344
---   5) 0x504 回读 = 0x071F8080（第 31 路读控制字）
---   6) o_mdio_reg_data 第 n 段 = 0xA500 + n（n = 0..31）
---   7) BFM 接收到的 MDIO 读数据 = 0xA51F
---   8) BFM 协议违例计数 = 0，DUT error = 0
---   9) busy / done 时序：done 时 busy=0，done 宽度 1 拍
---  10) 200 us 全局超时保护
+-- Self-checks (per requirements 7.3):
+--   1) 35 write transactions; address/data sequence as expected
+--   2) all reads access 0x50C, total >= 33
+--   3) 0x500 readback = 0x00000059
+--   4) 0x508 readback = 0x00003344
+--   5) 0x504 readback = 0x071F8080 (control word of read #31)
+--   6) o_mdio_reg_data slice n = 0xA500 + n (n = 0..31)
+--   7) MDIO read data received by the BFM = 0xA51F
+--   8) BFM protocol violation count = 0, DUT error = 0
+--   9) busy / done timing: busy=0 at done, done width 1 cycle
+--  10) 200 us global timeout watchdog
 --------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -34,7 +34,7 @@ architecture sim of tb_axi_lite_master is
   signal done   : std_logic;
   signal dut_error : std_logic;
 
-  -- AXI4-Lite 互联信号
+  -- AXI4-Lite interconnect signals
   signal awaddr  : std_logic_vector(11 downto 0);
   signal awvalid : std_logic;
   signal awready : std_logic;
@@ -54,7 +54,7 @@ architecture sim of tb_axi_lite_master is
 
   signal mdio_reg_data : std_logic_vector(511 downto 0);
 
-  -- BFM 观测信号
+  -- BFM observation signals
   signal bfm_reg0500  : std_logic_vector(31 downto 0);
   signal bfm_reg0504  : std_logic_vector(31 downto 0);
   signal bfm_reg0508  : std_logic_vector(31 downto 0);
@@ -62,7 +62,7 @@ architecture sim of tb_axi_lite_master is
   signal bfm_mdio_rdy : std_logic;
   signal bfm_prot_err : integer;
 
-  -- 监视统计
+  -- monitor statistics
   signal wr_cnt : integer := 0;
   signal rd_cnt : integer := 0;
   signal err_wr : integer := 0;
@@ -105,7 +105,7 @@ begin
     );
 
   ----------------------------------------------------------------------------
-  -- 从机 BFM
+  -- slave BFM
   ----------------------------------------------------------------------------
   u_bfm : entity work.axi_lite_slave_model
     port map (
@@ -136,7 +136,7 @@ begin
     );
 
   ----------------------------------------------------------------------------
-  -- 100 MHz 时钟
+  -- 100 MHz clock
   ----------------------------------------------------------------------------
   p_clk : process
   begin
@@ -147,13 +147,13 @@ begin
   end process p_clk;
 
   ----------------------------------------------------------------------------
-  -- 激励：复位 >= 5 个周期 -> 空闲 2 拍 -> start 单周期脉冲
+  -- stimulus: reset >= 5 cycles -> 2 idle cycles -> single-cycle start pulse
   ----------------------------------------------------------------------------
   p_stim : process
   begin
     resetn <= '0';
     start  <= '0';
-    wait for 100 ns; -- 复位保持 10 个时钟周期
+    wait for 100 ns; -- hold reset for 10 clock cycles
     wait until rising_edge(clk);
     resetn <= '1';
     wait until rising_edge(clk);
@@ -165,7 +165,7 @@ begin
   end process p_stim;
 
   ----------------------------------------------------------------------------
-  -- 写通道监视：AW / W 握手序列检查
+  -- write monitor: AW / W handshake sequence checks
   ----------------------------------------------------------------------------
   p_wr_mon : process (clk)
     variable idx      : integer := 0;
@@ -178,7 +178,7 @@ begin
     if rising_edge(clk) then
       verr := err_wr;
 
-      -- AW 握手
+      -- AW handshake
       if awvalid = '1' and awready = '1' then
         if idx >= 35 then
           verr := verr + 1;
@@ -201,7 +201,7 @@ begin
         wr_cnt <= idx;
       end if;
 
-      -- W 握手
+      -- W handshake
       if wvalid = '1' and wready = '1' then
         if widx >= 35 then
           verr := verr + 1;
@@ -230,7 +230,7 @@ begin
         widx := widx + 1;
       end if;
 
-      -- 写响应
+      -- write response
       if bvalid = '1' and bready = '1' then
         report "BRESP=" & to_hstring(bresp) severity note;
         if bresp /= "00" then
@@ -244,7 +244,7 @@ begin
   end process p_wr_mon;
 
   ----------------------------------------------------------------------------
-  -- 读通道监视：AR / R 握手检查
+  -- read monitor: AR / R handshake checks
   ----------------------------------------------------------------------------
   p_rd_mon : process (clk)
     variable cnt  : integer := 0;
@@ -276,7 +276,7 @@ begin
   end process p_rd_mon;
 
   ----------------------------------------------------------------------------
-  -- 终检：等待 done，检查时序与全部数值，输出 TEST PASSED / FAILED
+  -- final check: wait for done, verify timing and all values, print TEST PASSED / FAILED
   ----------------------------------------------------------------------------
   p_chk : process (clk)
     variable phase : integer := 0;
@@ -288,14 +288,14 @@ begin
     if rising_edge(clk) then
       case phase is
 
-        -- 0：等待启动
+        -- 0: wait for start
         when 0 =>
           if start = '1' then
             phase := 1;
             cnt   := 0;
           end if;
 
-        -- 1：等待 done（200 us 超时保护），期间 busy 必须为 1
+        -- 1: wait for done (200 us timeout), busy must stay 1
         when 1 =>
           if done = '1' then
             width := 1;
@@ -311,7 +311,7 @@ begin
             end if;
           end if;
 
-        -- 2：测量 done 脉冲宽度（采样补 1 拍，需为 1 个时钟周期）
+        -- 2: measure done pulse width (includes the sampling cycle, must be 1)
         when 2 =>
           if done = '1' then
             width := width + 1;
@@ -325,7 +325,7 @@ begin
             cnt   := 0;
           end if;
 
-        -- 3：稳定 3 拍后执行全部数值检查
+        -- 3: run all value checks after 3 stable cycles
         when 3 =>
           cnt := cnt + 1;
           if cnt = 3 then

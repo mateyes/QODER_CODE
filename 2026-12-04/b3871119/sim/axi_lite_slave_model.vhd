@@ -1,22 +1,22 @@
 --------------------------------------------------------------------------------
--- 文件名   : sim/axi_lite_slave_model.vhd
--- 功能     : AXI4-Lite 从机行为模型（仿真专用，不可综合）
---            模拟 Xilinx TEMAC 的 AXI4-Lite 管理接口与 MDIO 寄存器行为：
---              0x500  MDIO Setup Word   （bit6 Enable，bits5:0 Clock Divide）
---              0x504  MDIO Control Word （TX_PHYAD[28:24]、TX_REGAD[20:16]、
---                                        TX_OP[15:14]、Initiate[11] WO、
---                                        MDIO Ready[7] RO）
---              0x508  MDIO Write Data   （低 16 位有效）
---              0x50C  MDIO Read Data    （bit16 = Ready 副本，bits15:0 数据）
--- 标准     : VHDL-2008
+-- File     : sim/axi_lite_slave_model.vhd
+-- Function : AXI4-Lite slave behavioral model (simulation only, not synthesizable)
+--            models the Xilinx TEMAC AXI4-Lite management interface and MDIO registers:
+--              0x500  MDIO Setup Word   (bit6 Enable, bits5:0 Clock Divide)
+--              0x504  MDIO Control Word (TX_PHYAD[28:24], TX_REGAD[20:16],
+--                                        TX_OP[15:14], Initiate[11] WO,
+--                                        MDIO Ready[7] RO)
+--              0x508  MDIO Write Data   (low 16 bits valid)
+--              0x50C  MDIO Read Data    (bit16 = Ready copy, bits15:0 data)
+-- Standard : VHDL-2008
 --
--- 行为说明：
---   * 各通道 READY/VALID 按 generics 延迟若干周期后握手，支持反压测试
---   * 写 0x504 且 Initiate=1、MDIO Enable=1 时启动一次"MDIO 传输"：
---     Ready 拉低 LAT_MDIO 个周期，完成后对于 OP=10(读) 置
+-- Behavior:
+--   * each channel asserts READY/VALID after a generic delay (backpressure test)
+--   * a write to 0x504 with Initiate=1 and MDIO Enable=1 starts one "MDIO transfer":
+--     Ready stays low for LAT_MDIO cycles; on completion, for OP=10 (read), set
 --     Read Data = 0xA500 + REGAD
---   * 内置 AXI4-Lite 协议检查（VALID 未握手撤销、地址/数据在 VALID
---     期间变化、新事务在上一笔未完成时发起），违例计入 o_prot_err_cnt
+--   * built-in AXI4-Lite protocol checks (VALID dropped without handshake,
+--     address/data changed while VALID, new transaction before the previous completes);
 --------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -24,18 +24,18 @@ use ieee.numeric_std.all;
 
 entity axi_lite_slave_model is
   generic (
-    LAT_AWREADY : integer := 2;  -- AWREADY 响应延迟（周期）
-    LAT_WREADY  : integer := 2;  -- WREADY  响应延迟（周期）
-    LAT_BVALID  : integer := 2;  -- BVALID  响应延迟（周期）
-    LAT_ARREADY : integer := 2;  -- ARREADY 响应延迟（周期）
-    LAT_RVALID  : integer := 3;  -- RVALID  响应延迟（周期）
-    LAT_MDIO    : integer := 20  -- 一次 MDIO 传输耗时（周期）
+    LAT_AWREADY : integer := 2;  -- AWREADY response delay (cycles)
+    LAT_WREADY  : integer := 2;  -- WREADY  response delay (cycles)
+    LAT_BVALID  : integer := 2;  -- BVALID  response delay (cycles)
+    LAT_ARREADY : integer := 2;  -- ARREADY response delay (cycles)
+    LAT_RVALID  : integer := 3;  -- RVALID  response delay (cycles)
+    LAT_MDIO    : integer := 20  -- duration of one MDIO transfer (cycles)
   );
   port (
     clk              : in  std_logic;
     resetn           : in  std_logic;
 
-    -- AXI4-Lite 从机接口（无 WSTRB）
+    -- AXI4-Lite slave interface (no WSTRB)
     s_axi_awaddr     : in  std_logic_vector(11 downto 0);
     s_axi_awvalid    : in  std_logic;
     s_axi_awready    : out std_logic;
@@ -53,13 +53,13 @@ entity axi_lite_slave_model is
     s_axi_rvalid     : out std_logic;
     s_axi_rready     : in  std_logic;
 
-    -- 调试观测端口（供测试平台自检）
-    o_reg_0500       : out std_logic_vector(31 downto 0); -- Setup 寄存器当前值
-    o_reg_0504       : out std_logic_vector(31 downto 0); -- Control 寄存器当前值
-    o_reg_0508       : out std_logic_vector(31 downto 0); -- Write Data 寄存器当前值
-    o_mdio_read_data : out std_logic_vector(15 downto 0); -- 最近一次 MDIO 读数据
-    o_mdio_ready     : out std_logic;                     -- MDIO Ready 当前值
-    o_prot_err_cnt   : out integer                        -- 协议违例累计计数
+    -- debug observation ports (for TB self-checks)
+    o_reg_0500       : out std_logic_vector(31 downto 0); -- current Setup register value
+    o_reg_0504       : out std_logic_vector(31 downto 0); -- current Control register value
+    o_reg_0508       : out std_logic_vector(31 downto 0); -- current Write Data register value
+    o_mdio_read_data : out std_logic_vector(15 downto 0); -- latest MDIO read data
+    o_mdio_ready     : out std_logic;                     -- current MDIO Ready value
+    o_prot_err_cnt   : out integer                        -- accumulated protocol violation count
   );
 end entity axi_lite_slave_model;
 
@@ -70,9 +70,9 @@ architecture sim of axi_lite_slave_model is
   constant C_Z16 : std_logic_vector(15 downto 0) := (others => '0');
   constant C_Z25 : std_logic_vector(24 downto 0) := (others => '0');
 
-  constant C_MDIO_BASE : unsigned(15 downto 0) := x"A500"; -- 读数据模型：0xA500 + REGAD
+  constant C_MDIO_BASE : unsigned(15 downto 0) := x"A500"; -- read-data model: 0xA500 + REGAD
 
-  -- AW 通道
+  -- AW channel
   signal aw_ready_s   : std_logic := '0';
   signal aw_cntv      : integer := 0;
   signal aw_have      : std_logic := '0';
@@ -81,7 +81,7 @@ architecture sim of axi_lite_slave_model is
   signal aw_hs_recent : std_logic := '0';
   signal aw_chk_addr  : std_logic_vector(11 downto 0) := (others => '0');
 
-  -- W 通道
+  -- W channel
   signal w_ready_s    : std_logic := '0';
   signal w_cntv       : integer := 0;
   signal w_have       : std_logic := '0';
@@ -90,12 +90,12 @@ architecture sim of axi_lite_slave_model is
   signal w_hs_recent  : std_logic := '0';
   signal w_chk_data   : std_logic_vector(31 downto 0) := (others => '0');
 
-  -- B 通道
+  -- B channel
   signal b_state      : integer range 0 to 2 := 0;
   signal b_cntv       : integer := 0;
   signal b_valid_s    : std_logic := '0';
 
-  -- AR 通道
+  -- AR channel
   signal ar_ready_s   : std_logic := '0';
   signal ar_cntv      : integer := 0;
   signal ar_addr_lat  : std_logic_vector(11 downto 0) := (others => '0');
@@ -103,13 +103,13 @@ architecture sim of axi_lite_slave_model is
   signal ar_hs_recent : std_logic := '0';
   signal ar_chk_addr  : std_logic_vector(11 downto 0) := (others => '0');
 
-  -- R 通道
+  -- R channel
   signal r_state      : integer range 0 to 2 := 0;
   signal r_cntv       : integer := 0;
   signal r_valid_s    : std_logic := '0';
   signal r_data_s     : std_logic_vector(31 downto 0) := (others => '0');
 
-  -- 寄存器模型
+  -- register model
   signal mdio_en      : std_logic := '0';
   signal clk_div      : std_logic_vector(5 downto 0) := (others => '0');
   signal ctrl_phyad   : std_logic_vector(4 downto 0) := (others => '0');
@@ -122,22 +122,22 @@ architecture sim of axi_lite_slave_model is
   signal pend_op      : std_logic_vector(1 downto 0) := (others => '0');
   signal pend_regad   : std_logic_vector(4 downto 0) := (others => '0');
 
-  signal prot_err_w   : integer := 0; -- 写侧协议违例计数
-  signal prot_err_r   : integer := 0; -- 读侧协议违例计数
+  signal prot_err_w   : integer := 0; -- write-side protocol violation count
+  signal prot_err_r   : integer := 0; -- read-side protocol violation count
 
 begin
 
   ----------------------------------------------------------------------------
-  -- 端口驱动
+  -- port drivers
   ----------------------------------------------------------------------------
   s_axi_awready    <= aw_ready_s;
   s_axi_wready     <= w_ready_s;
   s_axi_bvalid     <= b_valid_s;
-  s_axi_bresp      <= "00";            -- 恒为 OKAY
+  s_axi_bresp      <= "00";            -- always OKAY
   s_axi_arready    <= ar_ready_s;
   s_axi_rvalid     <= r_valid_s;
   s_axi_rdata      <= r_data_s;
-  s_axi_rresp      <= "00";            -- 恒为 OKAY
+  s_axi_rresp      <= "00";            -- always OKAY
 
   o_reg_0500 <= C_Z25 & mdio_en & clk_div;
   o_reg_0504 <= C_Z3 & ctrl_phyad & C_Z3 & ctrl_regad & ctrl_op &
@@ -148,7 +148,7 @@ begin
   o_prot_err_cnt   <= prot_err_w + prot_err_r;
 
   ----------------------------------------------------------------------------
-  -- 写侧：AW / W / B 通道 + 寄存器副作用 + MDIO 传输计时
+  -- write side: AW / W / B channels + register side effects + MDIO transfer timer
   ----------------------------------------------------------------------------
   p_wr : process (clk)
     variable perr : integer;
@@ -188,7 +188,7 @@ begin
       perr := prot_err_w;
 
       ----------------------------------------------------------------
-      -- MDIO 传输计时：结束时置 Ready，读操作填 Read Data
+      -- MDIO transfer timer: set Ready on completion, fill Read Data for reads
       ----------------------------------------------------------------
       if mdio_timer > 0 then
         if mdio_timer = 1 then
@@ -203,7 +203,7 @@ begin
       end if;
 
       ----------------------------------------------------------------
-      -- AW 通道：VALID 后延迟 LAT_AWREADY 拍拉高 READY
+      -- AW channel: assert READY LAT_AWREADY cycles after VALID
       ----------------------------------------------------------------
       if s_axi_awvalid = '1' then
         if aw_ready_s = '0' and aw_have = '0' then
@@ -224,7 +224,7 @@ begin
       end if;
 
       ----------------------------------------------------------------
-      -- W 通道：VALID 后延迟 LAT_WREADY 拍拉高 READY
+      -- W channel: assert READY LAT_WREADY cycles after VALID
       ----------------------------------------------------------------
       if s_axi_wvalid = '1' then
         if w_ready_s = '0' and w_have = '0' then
@@ -245,12 +245,12 @@ begin
       end if;
 
       ----------------------------------------------------------------
-      -- B 通道：AW/W 均完成后写入生效，延迟 LAT_BVALID 拍拉高 BVALID
+      -- B channel: write takes effect after both AW/W, BVALID after LAT_BVALID cycles
       ----------------------------------------------------------------
       case b_state is
         when 0 =>
           if aw_have = '1' and w_have = '1' then
-            -- 寄存器写入与副作用
+            -- register write and side effects
             case aw_addr_lat is
               when x"500" =>
                 mdio_en <= w_data_lat(6);
@@ -306,7 +306,7 @@ begin
       end case;
 
       ----------------------------------------------------------------
-      -- AW 协议检查
+      -- AW protocol checks
       ----------------------------------------------------------------
       if s_axi_awvalid = '1' then
         if aw_prev = '0' then
@@ -336,7 +336,7 @@ begin
       aw_prev <= s_axi_awvalid;
 
       ----------------------------------------------------------------
-      -- W 协议检查
+      -- W protocol checks
       ----------------------------------------------------------------
       if s_axi_wvalid = '1' then
         if w_prev = '0' then
@@ -370,7 +370,7 @@ begin
   end process p_wr;
 
   ----------------------------------------------------------------------------
-  -- 读侧：AR / R 通道
+  -- read side: AR / R channels
   ----------------------------------------------------------------------------
   p_rd : process (clk)
     variable perr : integer;
@@ -393,7 +393,7 @@ begin
       perr := prot_err_r;
 
       ----------------------------------------------------------------
-      -- AR 通道：VALID 后延迟 LAT_ARREADY 拍拉高 READY
+      -- AR channel: assert READY LAT_ARREADY cycles after VALID
       ----------------------------------------------------------------
       if s_axi_arvalid = '1' then
         if ar_ready_s = '0' and r_state = 0 then
@@ -420,7 +420,7 @@ begin
       end if;
 
       ----------------------------------------------------------------
-      -- R 通道：延迟 LAT_RVALID 拍后返回读数据
+      -- R channel: return read data after LAT_RVALID cycles
       ----------------------------------------------------------------
       case r_state is
         when 0 =>
@@ -462,7 +462,7 @@ begin
       end case;
 
       ----------------------------------------------------------------
-      -- AR 协议检查
+      -- AR protocol checks
       ----------------------------------------------------------------
       if s_axi_arvalid = '1' then
         if ar_prev = '0' then

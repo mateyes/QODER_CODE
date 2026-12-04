@@ -1,24 +1,24 @@
 --------------------------------------------------------------------------------
--- 文件名   : rtl/axi_lite_master.vhd
--- 功能     : AXI4-Lite 主机控制器，完成 TEMAC MDIO 寄存器配置与 32 路读回
--- 标准     : VHDL-2008（IEEE.NUMERIC_STD，仅使用 std_logic / std_logic_vector）
--- 参考     : 《MAC IP核中的AXI LITE控制接口.pdf》Table 12 / 40~43 / 76
+-- File     : rtl/axi_lite_master.vhd
+-- Function : AXI4-Lite master controller for TEMAC MDIO setup and 32-word readback
+-- Standard : VHDL-2008 (IEEE.NUMERIC_STD, std_logic / std_logic_vector only)
+-- Reference: "MAC IP AXI4-Lite Control Interface.pdf" Table 12 / 40~43 / 76
 --
--- 操作序列（详见需求文档 第 4 章）：
---   A1 : 写 0x500 = 0x00000059   （MDIO Enable=1，Clock Divide=25）
---   A2 : 写 0x508 = 0x11223344   （写数据低 16 位 = 0x3344）
---   A3 : 写 0x504 = 0x07004800   （PHYAD=7，REGAD=0，OP=01 写，Initiate=1）
---   A4 : 轮询读 0x50C 直到 RDATA(16)=1（等待 A3 的真实 MDIO 写完成）
---   B  : 对 n = 0..31 循环：
---        写 0x504 = (PHYAD<<24)|(n<<16)|(10<<14)|(1<<11)
---        轮询读 0x50C 直到 bit16=1（最多 G_POLL_MAX 次）
---        保存 RDATA(15:0) 到 o_mdio_reg_data(16*n+15 downto 16*n)
+-- Operation sequence (see requirements document, Chapter 4):
+--   A1 : write 0x500 = 0x00000059   (MDIO Enable=1, Clock Divide=25)
+--   A2 : write 0x508 = 0x11223344   (write data low 16 bits = 0x3344)
+--   A3 : write 0x504 = 0x07004800   (PHYAD=7, REGAD=0, OP=01 write, Initiate=1)
+--   A4 : poll-read 0x50C until RDATA(16)=1 (wait for the real MDIO write of A3)
+--   B  : loop for n = 0..31:
+--        write 0x504 = (PHYAD<<24)|(n<<16)|(10<<14)|(1<<11)
+--        poll-read 0x50C until bit16=1 (at most G_POLL_MAX times)
+--        store RDATA(15:0) into o_mdio_reg_data(16*n+15 downto 16*n)
 --
--- 实现要点：
---   * 单进程 Moore 型状态机，全部 AXI 输出均为寄存器输出
---   * VALID 一旦拉高保持到 READY 握手，不依赖 READY 产生
---   * 写地址/写数据双通道同拍发起，分别记录握手完成标志
---   * 无 WSTRB 信号（与 TEMAC 管理接口一致）
+-- Implementation notes:
+--   * single-process Moore FSM, all AXI outputs are registered
+--   * VALID is held until the READY handshake and never derived from READY
+--   * AW/W channels are issued in the same cycle, handshakes tracked separately
+--   * no WSTRB signal (matches the TEMAC management interface)
 --------------------------------------------------------------------------------
 library ieee;
 use ieee.std_logic_1164.all;
@@ -26,18 +26,18 @@ use ieee.numeric_std.all;
 
 entity axi_lite_master is
   generic (
-    G_PHYAD    : std_logic_vector(4 downto 0) := "00111"; -- TX_PHYAD，默认 PHY 地址 7
-    G_POLL_MAX : integer := 64                            -- 单次 MDIO ready 最大轮询次数
+    G_PHYAD    : std_logic_vector(4 downto 0) := "00111"; -- TX_PHYAD, default PHY address 7
+    G_POLL_MAX : integer := 64                            -- max poll count per MDIO ready
   );
   port (
-    clk              : in  std_logic;                      -- 主时钟 100 MHz
-    resetn           : in  std_logic;                      -- 低有效异步复位
-    start            : in  std_logic;                      -- 单周期脉冲，启动序列
-    busy             : out std_logic;                      -- 序列执行中为 1
-    done             : out std_logic;                      -- 完成脉冲（宽度 1 个时钟周期）
-    error            : out std_logic;                      -- 错误标志（粘滞，重新 start 清除）
+    clk              : in  std_logic;                      -- main clock 100 MHz
+    resetn           : in  std_logic;                      -- active-low asynchronous reset
+    start            : in  std_logic;                      -- single-cycle pulse, starts the sequence
+    busy             : out std_logic;                      -- 1 while the sequence is running
+    done             : out std_logic;                      -- completion pulse (1 clock cycle wide)
+    error            : out std_logic;                      -- error flag (sticky, cleared by a new start)
 
-    -- AXI4-Lite 主机接口（12 位地址，仅访问 0x500 ~ 0x50C）
+    -- AXI4-Lite master interface (12-bit address, accesses 0x500 ~ 0x50C only)
     m_axi_awaddr     : out std_logic_vector(11 downto 0);
     m_axi_awvalid    : out std_logic;
     m_axi_awready    : in  std_logic;
@@ -55,7 +55,7 @@ entity axi_lite_master is
     m_axi_rvalid     : in  std_logic;
     m_axi_rready     : out std_logic;
 
-    -- 读结果：TX_REGAD=n 的 16 位数据位于 (16*n+15 downto 16*n)
+    -- read results: 16-bit data of TX_REGAD=n at (16*n+15 downto 16*n)
     o_mdio_reg_data  : out std_logic_vector(511 downto 0)
   );
 end entity axi_lite_master;
@@ -63,7 +63,7 @@ end entity axi_lite_master;
 architecture rtl of axi_lite_master is
 
   ----------------------------------------------------------------------------
-  -- TEMAC MDIO 寄存器地址（12 位 AXI 地址）
+  -- TEMAC MDIO register addresses (12-bit AXI address)
   ----------------------------------------------------------------------------
   constant C_ADDR_SETUP : std_logic_vector(11 downto 0) := x"500"; -- MDIO Setup
   constant C_ADDR_CTRL  : std_logic_vector(11 downto 0) := x"504"; -- MDIO Control
@@ -71,7 +71,7 @@ architecture rtl of axi_lite_master is
   constant C_ADDR_RDATA : std_logic_vector(11 downto 0) := x"50C"; -- MDIO Read Data
 
   ----------------------------------------------------------------------------
-  -- 阶段 A 写入值
+  -- phase A write values
   ----------------------------------------------------------------------------
   constant C_SETUP_VAL : std_logic_vector(31 downto 0) := x"00000059";
   constant C_WDATA_VAL : std_logic_vector(31 downto 0) := x"11223344";
@@ -80,27 +80,27 @@ architecture rtl of axi_lite_master is
   constant C_RESP_OKAY : std_logic_vector(1 downto 0) := "00";
 
   ----------------------------------------------------------------------------
-  -- 状态编码（常量定义，对应需求文档 4.3；S_WAIT_RDY 由 a4_phase 标志实现，
-  -- S_POLL_CHK / S_STORE 的处理合并在 S_RD_RESP 内）
+  -- state encoding (constants, per requirements 4.3; S_WAIT_RDY is the a4_phase flag;
+  -- S_POLL_CHK / S_STORE are merged into S_RD_RESP)
   ----------------------------------------------------------------------------
-  constant S_IDLE     : std_logic_vector(2 downto 0) := "000"; -- 等待 start
-  constant S_WR_ISSUE : std_logic_vector(2 downto 0) := "001"; -- 发起写（AW+W）
-  constant S_WR_RESP  : std_logic_vector(2 downto 0) := "010"; -- 等待 B 响应
-  constant S_RD_ISSUE : std_logic_vector(2 downto 0) := "011"; -- 发起读（AR+RREADY）
-  constant S_RD_RESP  : std_logic_vector(2 downto 0) := "100"; -- 采样 R，检查 bit16
-  constant S_DONE     : std_logic_vector(2 downto 0) := "101"; -- 完成脉冲
-  constant S_ERROR    : std_logic_vector(2 downto 0) := "110"; -- 错误停机
+  constant S_IDLE     : std_logic_vector(2 downto 0) := "000"; -- wait for start
+  constant S_WR_ISSUE : std_logic_vector(2 downto 0) := "001"; -- issue write (AW+W)
+  constant S_WR_RESP  : std_logic_vector(2 downto 0) := "010"; -- wait for B response
+  constant S_RD_ISSUE : std_logic_vector(2 downto 0) := "011"; -- issue read (AR+RREADY)
+  constant S_RD_RESP  : std_logic_vector(2 downto 0) := "100"; -- sample R, check bit16
+  constant S_DONE     : std_logic_vector(2 downto 0) := "101"; -- completion pulse
+  constant S_ERROR    : std_logic_vector(2 downto 0) := "110"; -- error halt
 
   signal state : std_logic_vector(2 downto 0);
 
-  signal wr_job   : integer range 0 to 3;   -- 0/1/2=阶段A三次写；3=读循环控制字写
-  signal n_reg    : integer range 0 to 31;  -- 当前 TX_REGAD
-  signal poll_cnt : integer range 0 to G_POLL_MAX; -- MDIO ready 轮询计数
-  signal a4_phase : std_logic;              -- '1' 表示处于 A4 等待阶段
-  signal aw_got   : std_logic;              -- 写地址通道已握手
-  signal w_got    : std_logic;              -- 写数据通道已握手
+  signal wr_job   : integer range 0 to 3;   -- 0/1/2 = the three phase-A writes; 3 = read-loop control write
+  signal n_reg    : integer range 0 to 31;  -- current TX_REGAD
+  signal poll_cnt : integer range 0 to G_POLL_MAX; -- MDIO ready poll counter
+  signal a4_phase : std_logic;              -- '1' = in the A4 wait phase
+  signal aw_got   : std_logic;              -- write address channel handshaken
+  signal w_got    : std_logic;              -- write data channel handshaken
 
-  -- 输出寄存器（直接驱动端口）
+  -- output registers (drive the ports directly)
   signal r_awaddr  : std_logic_vector(11 downto 0);
   signal r_awvalid : std_logic;
   signal r_wdata   : std_logic_vector(31 downto 0);
@@ -113,7 +113,7 @@ architecture rtl of axi_lite_master is
   signal reg_data : std_logic_vector(511 downto 0);
 
   ----------------------------------------------------------------------------
-  -- 构造 MDIO 读控制字：PHYAD<<24 | REGAD<<16 | OP="10" | Initiate=1
+  -- build the MDIO read control word: PHYAD<<24 | REGAD<<16 | OP="10" | Initiate=1
   ----------------------------------------------------------------------------
   function f_ctrl_rd(n : integer; phyad : std_logic_vector(4 downto 0))
     return std_logic_vector is
@@ -128,7 +128,7 @@ architecture rtl of axi_lite_master is
 begin
 
   ----------------------------------------------------------------------------
-  -- 端口驱动
+  -- port drivers
   ----------------------------------------------------------------------------
   m_axi_awaddr    <= r_awaddr;
   m_axi_awvalid   <= r_awvalid;
@@ -141,7 +141,7 @@ begin
   o_mdio_reg_data <= reg_data;
 
   ----------------------------------------------------------------------------
-  -- 主状态机
+  -- main state machine
   ----------------------------------------------------------------------------
   p_fsm : process (clk)
   begin
@@ -168,12 +168,12 @@ begin
 
     elsif rising_edge(clk) then
 
-      done <= '0'; -- done 为单周期脉冲：默认清零，进入 S_DONE 时置 1
+      done <= '0'; -- done is a single-cycle pulse: cleared by default, set in S_DONE
 
       case state is
 
         ------------------------------------------------------------------
-        -- 空闲：等待启动脉冲
+        -- idle: wait for the start pulse
         ------------------------------------------------------------------
         when S_IDLE =>
           if start = '1' then
@@ -194,7 +194,7 @@ begin
           end if;
 
         ------------------------------------------------------------------
-        -- 写事务发起：AW / W 双通道握手
+        -- write issue: AW / W channel handshakes
         ------------------------------------------------------------------
         when S_WR_ISSUE =>
           if r_awvalid = '1' and m_axi_awready = '1' then
@@ -212,7 +212,7 @@ begin
           end if;
 
         ------------------------------------------------------------------
-        -- 写响应：检查 BRESP 并按 wr_job 进入下一事务
+        -- write response: check BRESP and advance to the next job per wr_job
         ------------------------------------------------------------------
         when S_WR_RESP =>
           if m_axi_bvalid = '1' then
@@ -223,7 +223,7 @@ begin
               state <= S_ERROR;
             else
               case wr_job is
-                when 0 => -- A1 完成 -> A2
+                when 0 => -- A1 done -> A2
                   wr_job    <= 1;
                   aw_got    <= '0';
                   w_got     <= '0';
@@ -233,7 +233,7 @@ begin
                   r_wvalid  <= '1';
                   state     <= S_WR_ISSUE;
 
-                when 1 => -- A2 完成 -> A3
+                when 1 => -- A2 done -> A3
                   wr_job    <= 2;
                   aw_got    <= '0';
                   w_got     <= '0';
@@ -243,7 +243,7 @@ begin
                   r_wvalid  <= '1';
                   state     <= S_WR_ISSUE;
 
-                when 2 => -- A3 完成 -> A4 等待 MDIO ready
+                when 2 => -- A3 done -> A4 wait for MDIO ready
                   a4_phase  <= '1';
                   poll_cnt  <= 0;
                   r_araddr  <= C_ADDR_RDATA;
@@ -251,7 +251,7 @@ begin
                   r_rready  <= '1';
                   state     <= S_RD_ISSUE;
 
-                when others => -- job=3：控制字写完成 -> 轮询读数据
+                when others => -- job=3: control word written -> poll read data
                   poll_cnt  <= 0;
                   r_araddr  <= C_ADDR_RDATA;
                   r_arvalid <= '1';
@@ -262,7 +262,7 @@ begin
           end if;
 
         ------------------------------------------------------------------
-        -- 读事务发起：AR 通道握手
+        -- read issue: AR channel handshake
         ------------------------------------------------------------------
         when S_RD_ISSUE =>
           if r_arvalid = '1' and m_axi_arready = '1' then
@@ -271,7 +271,7 @@ begin
           end if;
 
         ------------------------------------------------------------------
-        -- 读响应：检查 RRESP 与 MDIO Ready（RDATA bit16）
+        -- read response: check RRESP and MDIO Ready (RDATA bit16)
         ------------------------------------------------------------------
         when S_RD_RESP =>
           if m_axi_rvalid = '1' then
@@ -282,7 +282,7 @@ begin
               state <= S_ERROR;
             elsif m_axi_rdata(16) = '1' then
               if a4_phase = '1' then
-                -- A4 完成 -> 读循环第一轮（n=0）
+                -- A4 done -> first read-loop round (n=0)
                 a4_phase  <= '0';
                 n_reg     <= 0;
                 poll_cnt  <= 0;
@@ -295,7 +295,7 @@ begin
                 r_wvalid  <= '1';
                 state     <= S_WR_ISSUE;
               else
-                -- 保存本轮读数据（低 16 位）
+                -- store the read data of this round (low 16 bits)
                 reg_data(16 * n_reg + 15 downto 16 * n_reg) <= m_axi_rdata(15 downto 0);
                 if n_reg = 31 then
                   busy  <= '0';
@@ -314,7 +314,7 @@ begin
                 end if;
               end if;
             else
-              -- MDIO ready 未置位：重试或超时
+              -- MDIO ready not set: retry or time out
               if poll_cnt >= G_POLL_MAX - 1 then
                 error <= '1';
                 busy  <= '0';
@@ -330,17 +330,17 @@ begin
           end if;
 
         ------------------------------------------------------------------
-        -- 完成：返回 IDLE
+        -- done: return to IDLE
         ------------------------------------------------------------------
         when S_DONE =>
-          -- 返回空闲前清零地址/数据输出（IDLE 输出要求）
+          -- clear address/data outputs before returning to IDLE
           r_awaddr <= (others => '0');
           r_wdata  <= (others => '0');
           r_araddr <= (others => '0');
           state    <= S_IDLE;
 
         ------------------------------------------------------------------
-        -- 错误：输出保持低，等待重新 start
+        -- error: keep outputs low, wait for a new start
         ------------------------------------------------------------------
         when S_ERROR =>
           r_awvalid <= '0';
@@ -366,7 +366,7 @@ begin
           end if;
 
         ------------------------------------------------------------------
-        -- 非法状态防护（不可达）：进入错误停机
+        -- illegal-state guard (unreachable): enter error halt
         ------------------------------------------------------------------
         when others =>
           error <= '1';

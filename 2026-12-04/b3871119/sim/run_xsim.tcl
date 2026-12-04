@@ -1,18 +1,18 @@
 # =============================================================================
-# Vivado xsim 运行脚本（VHDL-2008）
+# Vivado xsim run script (VHDL-2008)
 #
-# 在工程根目录（b3871119）、Vivado 命令环境中依次执行：
+# Run from the project root (b3871119) in a Vivado command shell:
 #   xvhdl -2008 rtl/axi_lite_master.vhd
 #   xvhdl -2008 sim/axi_lite_slave_model.vhd
 #   xvhdl -2008 sim/tb_axi_lite_master.vhd
 #   xelab -debug typical -s tb_sim tb_axi_lite_master
-#   xsim tb_sim -tclbatch sim/run_xsim.tcl      # 批处理模式
+#   xsim tb_sim -tclbatch sim/run_xsim.tcl      # batch mode
 #
-# GUI 模式（先执行 xelab，再手动观察波形）：
+# GUI mode (run xelab first, then observe waveforms manually):
 #   xsim tb_sim -gui
 # =============================================================================
 
-# 可选：GUI 模式下记录全部波形
+# Optional: log all waveforms in GUI mode
 # log_wave -recursive *
 
 run all
