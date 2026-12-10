@@ -1,0 +1,204 @@
+## PAGE 688
+[H1] DESCRIPTOR GENERATION ENGINE
+[PARA] This chapter describes the descriptor generation engine (DGE) and contains the following sections:
+[BULLET] Overview of the Descriptor Generation Engine
+[BULLET] Descriptor Generation Engine Functional Blocks
+[BULLET] Firmware Interface
+## PAGE 689
+[H2] 31.1Overview of the Descriptor Generation Engine
+[PARA] The flash controller includes a Descriptor Generation Engine (DGE) to reduce the firmware overhead of generating descriptors. The firmware triggers the engine by programming commands into the DGE command FIFO. Based on the programmed parameters, the DGE automatically creates multiple descriptors and sends them to the destination descriptor FIFO. After the generated descriptors are transferred to the descriptor FIFO, the DGE reports the completion status to the firmware. This process can save significant descriptor generation and programming time for the firmware.
+## PAGE 690
+[H2] 31.2Descriptor Generation Engine Functional Blocks
+[PARA] Figure 31-1 shows how the DGE block communicates with the firmware and hardware modules. The firmware triggers the DGE and collects status from the DGE through the AHB register interface.
+[FIG_CAPTION] Figure 31-1  Descriptor Generation Engine Functional Blocks
+[FIGURE img/fig_p0690_156.png]
+[PARA] Command Memory
+[PARA] Command Processor
+[PARA] DGE
+[PARA] DES_TEMPREAD LATE
+[PARA] SEQ AXI Interface
+[PARA] WRITE
+[PARA] DES_FIFO
+[PARA] When the DGE detects new commands deposited into the internal command FIFO, it performs the following operations:
+[BULLET] Parse command parameters.
+[BULLET] Read in the template descriptors from the template memory and update the descriptor fields
+[BULLET] based on the command parameters.
+[PARA] Note:The template can consist only of generic descriptors and/or flexible descriptors.
+[BULLET] Write the generated descriptors to the destined descriptor FIFOs.
+[BULLET] Increment(R1700E808h[7:0]), and post the current command
+[PARA] DGE_CMD_DONE_CNT
+[BULLET] completion status to the register and status FIFO.
+[BULLET] Based on the configuration setup, the DGE may assert an interrupt to the firmware.
+[PARA] Note:The firmware must not write to the destination descriptor FIFO while the DGE is operating.
+## PAGE 691
+[H2] 31.3Firmware Interface
+[PARA] This section describes the firmware interface for the DGE. It includes information about the following topics:
+[BULLET] Command Definition and Format
+[BULLET] Configuration, Command, and Status
+[PARA] 31.3.1Command Definition and Format
+[PARA] Figure 31-2 shows the command format for the DGE. The command consists of three DWORD control rows, and up to 64 DWORD parameter rows. The number of parameter rows is configurable. In parameter rows, each byte is considered as one parameter. Each DWORD therefore consists of 4 bytes of parameters, and each command can have up to 64 parameter rows, or 256 parameters.
+[FIG_CAPTION] Figure 31-2  Descriptor Generation Engine Command Format
+[PARA] Row 0
+[PARA] Row 1Control Rows Row 2
+[PARA] Row 3PARAM3PARAM2PARAM1PARAM0
+[PARA] Row 4PARAM7PARAM6PARAM5PARAM4
+[PARA] Optional
+[PARA] . . .Parameter
+[PARA] Rows
+[PARA] Row 65
+[PARA] Row 66PARAM255PARAM254PARAM253PARAM252
+[PARA] Figure 31-3 shows the layout of the auto descriptor control rows.
+[FIG_CAPTION] Figure 31-3  Auto Command Control Rows Layout
+[FIGURE img/fig_p0691_493.png]
+[PARA] Table 31-1 describes the fields in the descriptor control rows.
+[TABLE_CAPTION] Table 31-1  Auto Descriptor Control Row Fields
+[TABLE]
+  | Command Field | Description | Remarks |  | 
+  | SRC_PTR[15:0] | Descriptor template pointer | The DGE locates template descriptors based on SRC_PTR[15:0] ( DGE_DES_TEMPL_BASE SRC_PTR[15:0]8). | . The actual address is × | (R1700E80Ch[31:0]) +
+  | SRC_LEN[7:0] | Descriptor template length | The DGE generates the number of descriptors specified in SRC_LEN[7:0] size is 255 descriptors. | to be in this template. The maximum template | 
+## PAGE 692
+[TABLE_CAPTION] Table 31-1  Auto Descriptor Control Row Fields(continued)
+[TABLE]
+  | Command Field | Description |  |  |  | Remarks |  |  |  |  |  |  | 
+  | PARAM_ROW_NUNumber of parameter0h:No parameter rows. |  |  |  |  |  |  |  |  |  |  |  | 
+  | M[6:0] × | rows |  |  |  | 1h: 64h:64 parameter rows (644B) in total. 65h–127h: Invalid settings. | One parameter row (4B) in total. |  |  |  |  |  | 
+  | DST_PTR[15:0] × | Descriptor FIFO pointer |  |  |  | The DGE sends generated descriptors to the descriptor FIFO pointed at by The actual address is (Selected FIFO Base Address + DST_PTR[15:0]8). The Selected FIFO Base Address is defined as follows: DF_SEL[1:0]= 0: DGE_DES_FIFO_TARGET_0_START_ADDR(R1700E810h [31:0]) DF_SEL[1:0]= 1: DGE_DES_FIFO_TARGET_1_START_ADDR(R1700E818h [31:0]) DF_SEL[1:0]= 2:DGE_RRD_DES_FIFO_START_ADDR |  | DST_PTR[15:0] |  | . |  |  | 
+  | DF_SEL[1:0] DST_PTR[15:0]× | Destination Descriptor FIFO Select |  |  |  | 0h: 1h:Descriptor FIFO Target 1, one of the descriptor FIFO 2h:The hardware re-read descriptor FIFO. The actual Others:Reserved. | Descriptor FIFO Target 0, one of the descriptor FIFO sets. The actual destination address is (DGE_DES_FIFO_TARGET_0_START_ADDR (R1700E810h[31:0]) + sets. The actual destination address is (DGE_DES_FIFO_TARGET_1_START_ADDR (R1700E818h[31:0]) + destination address is ( DGE_RRD_DES_FIFO_START_ADDR [31:0]) + descriptor generation command is initiated by the hardware re-read controller and it is transparent to the firmware. |  | DST_PTR[15:0]× DST_PTR[15:0]× 8). Note that the RRD |  |  | 8). 8). (R1700E820h | 
+  | SC0[1:0] | CH | , DEV | source control |  | Source control for descriptor fields 0h:Use the template byte values. 1h:Use the input parameters indexed by,. 2h and 3h:Reserved. |  |  |  | CH | , DEV | . CHDEV | 
+  | SC1[1:0] | { RAID_CMD RAID_BUF_ID} source0h:Use the template byte values. control. |  |  | , | Source control for { 1h: 2h and 3h: Reserved. | Use the input parameters indexed by { RAID_BUF_ID}. | RAID_CMD | , RAID_BUF_ID |  |  | }. RAID_CMD | ,
+## PAGE 693
+[TABLE_CAPTION] Table 31-1  Auto Descriptor Control Row Fields(continued)
+[TABLE]
+  | Command Field | Description |  |  | Remarks |  |  |  |  |  |  | 
+  | SC2[3:0] | HSTRM source control | / MQ | field | Source control for descriptor fields Bit [0]: 0h:Use the template byte values for HBLK_XYZ (4B). 1h:Use the input parameter values indexed by HBLK. Bit [1]: 0h:Use the template byte values for LBA. 1h:Use the input parameter values indexed by LBA [7:0]. Bits [3:2]: Reserved. Note:HBLK_XYZ [31:0] = {HBLK_CTL, HBLK_CNT, HCMD_INDEX}, ST, MQ, HP, HL, and HSTRM are not controllable using input parameters. |  |  |  | HSTRM |  | / MQ | .
+  | SC3[3:0] | START_ROW_ADDR source control |  |  | Source Control for { Bit [0] Controls volume address 0h:Use template values for volume address portion 1h:Use corresponding portion in 4B parameter for page Bit [1] Controls page address 0h:Use template values for page address portion 1h:Use corresponding portion in 4B parameter for page Bit [2] Controls block address 0h:Use template values for block address portion 1h:Use corresponding portion in 4B parameter for block Bit [3] Controls LUN address 0h:Use template values for LUN address portion 1h:Use corresponding portion in 4B parameter for LUN The 4B parameter index is defined as below: xx1xb:Use 4B input parameter indexed by x10xb:Use 4B input parameter indexed by 100xb:Use 4B input parameter indexed by 0001b:Use 4B input parameter indexed by Note:Row address is defined as {VOL, LUN, BLOCK, PAGE}, partition is defined by register REG_PAGE_ADDR_OFFSET [5:0], REG_BLOCK_ADDR_OFFSET [5:0] and REG_LUN_ADDR_OFFSET [5:0]. | address portion. address portion. address portion. address portion. { START_ROW_ADDR { START_ROW_ADDR PAGE_ADDR_OFFSET]}. { START_ROW_ADDR BLOCK_ADDR_OFFSET]}. { START_ROW_ADDR | START_ROW_ADDR | [PAGE_ADDR_OFFSET:0]}. [BLOCK_ADDR_OFFSET-1: [LUN_ADDR_OFFSET-1: [31: LUN_ADDR_OFFSET]}. |  | }. |  | 
+## PAGE 694
+[TABLE_CAPTION] Table 31-1  Auto Descriptor Control Row Fields(continued)
+[TABLE]
+  | Command Field | Description |  |  | Remarks |  |  |  |  |  |  |  |  | 
+  | SC4[1:0] | START_COL_ADDR source control |  |  | Source control for { 0h: 1h:Use the 2B input parameter indexed by 2h:Use [template byte values + {PARAM1, PARAM0}]. 3h:Reserved. Note:If this field is set to 2h, the firmware puts the parameter in the fixed location (byte 0 and byte 1) in the parameter row, and no parameter index is needed. This setting allows use of a single template to support AU level operation. | Use the template byte values. { START_COL_ADDR | START_COL_ADDR |  | [7:0]}. |  |  | }. |  | 
+  | SC5[1:0] XF_COUNT | XF_COUNT control |  | source | Source control for { 0h: 1h: 2h and 3h:Reserved. | Use the template byte values. Use the input parameter indexed by { | XF_COUNT |  |  | }. |  |  |  | [7:0]}.
+  | SC6[1:0] AU_SEG | AU_SEG | source control |  | Source control for 0h:Use the template byte values. 1h: 2h and 3h:Reserved. | Use the input parameter indexed by The parameter must be placed at parameter byte 0– 15. | AU_SEG |  | . |  |  |  | [3:0]. | 
+  | SC7[1:0] | START_SSD_PTR source control |  |  | Source control for 0h: 1h:Use the input parameters indexed by 2h:Use the input parameters and auto increment. The 3h:Reserved. | Use the template byte values. { START_SSD_PTR DGE uses input parameter for the first descriptor, and increments by 1 for START_SSD_PTRof the remaining descriptors in the template. | START_SSD_PTR | [7:0]}. |  |  | . START_SSD_PTR |  |  | in
+  | SC8[1:0] TRACK_ID | TRACK_ID control |  | source | Source control for 0h: 1h: Others:Reserved. Note:When SC8[1:0] = 1, the template TRACK_ID[10:9] is used for row/column address control. When TRACK_ID[10] = 1h, ignore SC3[3:0] setting and use template byte values for START_ROW_ADDR for this descriptor; When TRACK_ID[9] = 1h, ignore the SC4[1:0] setting and use template byte values for START_COL_ADDR for this descriptor. | Use the template byte values. Use the input parameters indexed by | TRACK_ID |  |  | . |  |  |  | [7:0].
+## PAGE 695
+[TABLE_CAPTION] Table 31-1  Auto Descriptor Control Row Fields(continued)
+[TABLE]
+  | Command Field | Description |  | Remarks |  |  |  |  | 
+  | SC9[3:0] SET_PARAM SET_PARAM | DQ source control |  | Source control for DQ. Bit [0]: Control DQ00–DQ03 and Bit [1]:Control DQ04–DQ07. Bit [2]:Control DQ08–DQ11. Bit [3]:Control DQ12–DQ15. 0h:Use template byte values. 1h:Use input parameter indexed by | DQ00/DQ04/DQ08/DQ12 or |  |  | . | [7:0].
+  | SC10[0] AU_IDX AU_IDX AU_IDX 31.3.2Configuration, Command, and Status | AU_IDX | source control | AU_IDX 0h: 1h: | source control. Use the template values for Use input parameter indexed by replace the | portion | [3:0] | [3:0] and only | 
+  | This section provides information about configuring the DGE and reporting status. It includes |  |  |  |  |  |  |  | 
+  | the following topics: Descriptor Generation Engine Configuration Registers Descriptor Template Setup Descriptor Generation Engine Command FIFO Descriptor Generation Engine Status FIFO Command Done Counter and Interrupt Descriptor Generation Engine Error Status 31.3.2.1Descriptor Generation Engine Configuration Registers |  |  |  |  |  |  |  | 
+  | The firmware must set up configuration registers appropriately, as shown in Table 31-2, |  |  |  |  |  |  |  | 
+  | before issuing DGE commands. If the command field SC3[3:0] |  |  |  |  | bit [0] is set to 1, the firmware |  |  | 
+  | must programDGE NAND Flash Address Offset(R1700E828h) to ensure a correct NAND |  |  |  |  |  |  |  | 
+  | row address partition. |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 31-2  Descriptor Generation Engine Configuration Registers
+[TABLE]
+  | Register Name (Address) or Field Name (Address [bits]) DGE Descriptor Template Base | Description Base address for the descriptor source template.
+  | Address(R1700E80Ch) | 
+  | DGE Descriptor FIFO Start AddressStart address for the descriptor FIFO target 0. | 
+  | (R1700E810h) | The firmware must set this register to the same value as Descriptor FIFO Start Address(R1700D030h).
+  | DGE Descriptor FIFO End Address | End address for the descriptor FIFO target 0.
+  | (R1700E814h) | The firmware must set this register to the same value as SQCR_DF_END(R1700D034h[31:0]) + 7.
+## PAGE 696
+[TABLE_CAPTION] Table 31-2  Descriptor Generation Engine Configuration Registers(continued)
+[TABLE]
+  | Register Name (Address) or Field Name (Address [bits]) DGE Descriptor FIFO Target 1 StartStart address for the fast descriptor FIFO. target 1. Address(R1700E818h) | Description The firmware must set this register to the same value as SQCR_DF1_CNT(R1700D42Ch[15:0]).
+  | DGE Descriptor FIFO Target 1 EndEnd address for the fast descriptor FIFO. target 1. | 
+  | Address(R1700E81Ch) | The firmware must set this register to the same value as SQCR_DF1_END(R1700D424h[31:0]) + 7.
+  | DGE RRD Descriptor FIFO Start | Start address for the RRD descriptor FIFO.
+  | Address(R1700E820h) | The firmware must set this register to the same value as RRD_DF_ADDR_ST(R1700FC1Ch[31:0]).
+  | DGE RRD Descriptor FIFO End | End address for the RRD descriptor FIFO.
+  | Address(R1700E824h) | The firmware must set this register to the same value as RRD_DF_ADDR_END(R1700FC20h[31:0]).
+  | DGE_NAND_PAGE_ADDR_OFFSETPage address offset. | 
+  | (R1700E828h[21:16]) | In the default configuration, the NAND row address [7:0] is defined as the page address.
+  | DGE_NAND_BLOCK_ADDR_OFFSETBlock address offset. | 
+  | (R1700E828h[13:8]) | In the default configuration, the NAND row address [19:8] is defined as the block address.
+  | DGE_NAND_LUN_ADDR_OFFSET | LUN address offset.
+  | (R1700E828h[5:0]) 31.3.2.2Descriptor Template Setup | In the default configuration, the NAND row address [23:20] is defined as the LUN address.
+  | Before issuing any DGE commands, the firmware must set up the descriptor template | 
+  | according to the following guidelines: The template must include only the generic descriptor and flexible descriptor. A maximum of 255 descriptors can be included in one descriptor template. The firmware can set up multiple templates and select a particular template using the DGE command. Descriptor fields in the template can be actual content or a parameter index, depending on firmware usage and the SC bit setting in the DGE command. | 
+  | See section 31.4,Case Examples, for details of the template setup. 31.3.2.3Descriptor Generation Engine Command FIFO | 
+  | The firmware triggers the DGE by programming a command toDGE Command FIFO Access | 
+  | (R1700E800h). The hardware automatically detects, parses, and executes the command. | 
+  | The command memory size is 684B; the firmware is responsible for flow control to make | ×
+  | sure that the internal command memory is not full. The firmware can check | 
+  | DGE_CMD_SPACE_CNT(R1700E854h[6:0]) for the available Dword count. | 
+## PAGE 697
+[PARA] 31.3.2.4Descriptor Generation Engine Status FIFO
+[PARA] For each finished command, the DGE generates an 8B status entry defined in Figure 31-4.
+[FIG_CAPTION] Figure 31-4  Descriptor Generation Engine Status FIFO Entry
+[FIGURE img/fig_p0697_124.png]
+[PARA] The DGE implements a 16-entry status FIFO. The FIFO entry is defined as follows:
+[BULLET] DES_FIFO_ADDR [31:0]—Destination descriptor FIFO address pointer after command
+[BULLET] completion.
+[BULLET] DGE_GEN_DES_CNT [39:32]—Number of descriptors generated from this command.
+[BULLET] DGE_ERR_CODE [47:40]—Error status.
+[BULLET] Bit [40]: descriptor DV bit error.
+[BULLET] Bit [41]: DGE parameter out-of-boundary error.
+[BULLET] Bits [47:42]: Reserved.
+[BULLET] DES_FIFO_ADDR_WRAPPED [48]—Set to 1 if descriptor FIFO wrap up occurs.
+[PARA] The firmware can read status entries from(R1700E804h[31:0]). The
+[PARA] DGE_STATUS_FIFO
+[PARA] firmware must read the register twice to get one status entry.DGE Current Status High Word (R1700E850h) andDGE Current Status Low Word(R1700E84Ch) latch the status for the latest finished command.
+[PARA] When the status FIFO is full, internal control logic waits for the firmware to read the status FIFO to move the FIFO pointer forward, and allow the hardware to push in more status
+[PARA] entries. The firmware can set(R1700E82Ch[3]) to disable the
+[PARA] DGE_QLF_STAT_FIFO_RDY
+[PARA] hardware FIFO full check.
+[PARA] 31.3.2.5Command Done Counter and Interrupt
+[PARA] The firmware can check command status by polling(R1700E808h
+[PARA] DGE_CMD_DONE_CNT
+[PARA] [7:0]). Writing a value to this register causes(R1700E808h[7:0]) to
+[PARA] DGE_CMD_DONE_CNT
+[PARA] decrement by that value. The hardware stops operation if(R1700E808h
+[PARA] DGE_CMD_DONE_CNT
+[PARA] [7:0]) reaches the maximum status FIFO size, which is 16. The DGE can also generate a DGE_INT_CMD_DONE(R1700E830h[0]) interrupt to the firmware when a command completes. In the default configuration, the DGE generates interrupts to the firmware for every completed command. The firmware must set an interrupt to 1 to clear it. The firmware can
+[PARA] mask interrupt assertion by setting(R1700E834h[3]),
+[PARA] DGE_INT_PARAM_OOB_ERR_MSK
+[PARA] DGE_INT_CMD_DES_DV_ERR_MSK(R1700E834h[2]), andDGE_INT_CMD_DONE_MSK (R1700E834h[0]).
+## PAGE 698
+[PARA] 31.3.2.6Descriptor Generation Engine Error Status
+[PARA] Thefield in a status entry defines the error status for the executed DGE_ERR_CODE [47:40] command.
+[BULLET] Descriptor DV bit error In the descriptor template, the DGE reports this error if the DV bit in the descriptor is not set to 1.
+[BULLET] DGE parameter out-of-boundary error The parameter numbers must be matched with the PARAM_ROW_NUM[6:0] field in the command. Otherwise, the DGE reports a parameter out-of-boundary error.
+## PAGE 699
+[H2] 31.4Case Examples
+[PARA] This section provides the following examples of DGE configuration:
+[BULLET] VREF Adjustment and TLC Page Read
+[BULLET] Super Block NAND Program with RAID Command
+[PARA] 31.4.1VREF Adjustment and TLC Page Read
+[PARA] For a TLC page read, up to four VREF threshold adjustments are needed before issuing a page read descriptor. The user can define a five-descriptor template as shown in Figure 31-5. The first four flexible generic descriptors are for VREF adjustment, and the DQ0 field is for transferring VREF values. The DQ1–DQ3 fields are not used. The template values
+[PARA] in the field of/,, DQ0, andare the input parameter index.
+[PARA] CHDEVTRACK_IDSTART_ROW_ADDR
+[PARA] For example, if DQ0 = 4 in template descriptor 1, then DQ0–DQ3 in the generated descriptor 1 is replaced by input parameter bytes 4–7.
+## PAGE 700
+[PARA] Figure 31-5 shows the VREF adjustment and page read template.
+[FIG_CAPTION] Figure 31-5  VREF Adjustment and Page Read Template
+[FIGURE img/fig_p0700_106.png]
+[PARA] The DGE generates five descriptors based on the descriptor template and the input command parameters.
+[PARA] The user can generate a different number of descriptors based on the same template by
+[PARA] adjustingand. For example, the user may need to issue only one
+[PARA] SRC_PTR[15:0]SRC_LEN[7:0]
+[PARA] VREF adjustment command for the lower page in the TLC device. To re-use the same
+[PARA] template, the user can setto point to DES#4, and set= 2.
+[PARA] SRC_PTR[15:0]SRC_LEN[7:0]
+## PAGE 701
+[PARA] 31.4.2Super Block NAND Program with RAID Command
+[PARA] This example shows how to define a descriptor template and command to generate multiple page program commands simultaneously. Assume that a super block consists of 8 blocks in different channels and devices, and each super page program writes 8 pages of data. In this example, CH/DEV and LUN/Block address are set up in the template. The page address
+[PARA] portion of,andare configured through the input
+[PARA] START_ROW_ADDRRAID_CMDRAID_BUF_ID
+[PARA] parameters.
+[PARA] The firmware first generates a template with eight generic program descriptors. The
+[PARA] descriptor fields,, andare filled with the parameter
+[PARA] START_ROW_ADDRRAID_CMDRAID_BUF_ID
+[PARA] indexes as shown in Figure 31-6. In, only the page address portion is from
+[PARA] START_ROW_ADDR
+[PARA] input parameters, and the block and LUN portions are directly from the template. The
+[PARA] descriptor field[31:24] in the template must be set to 0h to specify using
+[PARA] START_ROW_ADDR
+[PARA] parameters 0–3 to update the page address.
+[FIG_CAPTION] Figure 31-6  Super Block Programming Example
+[FIGURE img/fig_p0701_269.png]
+[PARA] 31.4.3Hardware Re-read Descriptor Template
+[PARA] See section 32.2.2.5,Hardware Re-read Descriptor Template.

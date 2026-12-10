@@ -1,0 +1,447 @@
+## PAGE 633
+[H2] 30.3NAND PHY
+[PARA] This Section discusses the following topics for the NAND PHY:
+[BULLET] Clock Speed Configuration
+[BULLET] Initialization Sequence
+[BULLET] Read Sequence Control
+[BULLET] DQS Delay Control
+[BULLET] DQS Envelope
+[BULLET] NAND Flash Pad Control
+[BULLET] DQS Latency (Warm-up) Cycle Gating
+## PAGE 634
+[PARA] 30.3.1Clock Speed Configuration
+[PARA] The correct clock speed is required to run the NAND interface at the target speed. The following clocks are used in the controller and NAND PHY:
+[BULLET] FLASH_CLK—The fastest clock from SoC PLL.
+[BULLET] FC_CLK1, FC_CLK2—The clocks used in the flash controller.
+[BULLET] FCLK—The clock used in the flash controller and the NAND PHY interface.
+[BULLET] WCK—The clock used in the NAND PHY.
+[PARA] The clocks,, andare generated from.and
+[PARA] FC_CLK1, FC_CLK2FCLKWCKFLASH_CLKFC_CLK1
+[PARA] FCLKrun at/2.can run at/2 or/4, selected by the
+[PARA] FLASH_CLKFC_CLK2FLASH_CLKFLASH_CLK
+[PARA] field(R1700E382h[1:0]). FC_CLK2 can run at up to 200 MHz. Select NFID_FC_CLK2_DIV_SEL
+[PARA] FC_CLK2=/4 whenis over 400 MHz.is always the same speed as
+[PARA] FLASH_CLKFLASH_CLKWCK
+[PARA] FLASH_CLK.
+[PARA] Table 30-16 lists the clock speed setting in different speed modes.
+[TABLE_CAPTION] Table 30-16  Clock Speed Configuration
+[TABLE]
+  | Mode | Data Rate (Mbps) |  | FLASH_CLK/WCK (MHz) | FC_CLK1/FCLK (MHz) | FC_CLK2 (MHz)
+  | SDR mode 0-5 |  |  |  |  | 
+  | NV_DDR mode 0 |  | 40 | 40 | 20 | 20
+  | NV_DDR mode 1 |  | 66 | 66 | 33 | 33
+  | NV_DDR mode 2 |  | 100 | 100 | 50 | 50
+  | NV_DDR mode 3 |  | 133 | 133 | 66.5 | 66.5
+  | NV_DDR mode 4 |  | 166 | 166 | 83 | 83
+  | NV_DDR mode 5 |  | 200 | 200 | 100 | 100
+  | NV_DDR2 mode 0 |  | 66 | 66 | 33 | 33
+  | NV_DDR2 mode 1 |  | 80 | 80 | 40 | 40
+  | NV_DDR2 mode 2 |  | 133 | 133 | 66.5 | 66.5
+  | NV_DDR2 mode 3 |  | 166 | 166 | 83 | 83
+  | NV_DDR2 mode 4 |  | 200 | 200 | 100 | 100
+  | NV_DDR2 mode 5 |  | 266 | 266 | 133 | 133
+  | NV_DDR2 mode 6 |  | 333 | 333 | 166 | 166
+  | NV_DDR2 mode 7 |  | 400 | 400 | 200 | 200
+  | NV_DDR2 mode 8 |  | 533 | 533 | 266 | 133
+## PAGE 635
+[PARA] 30.3.2Initialization Sequence
+[PARA] The NAND PHY requires the correct initialization sequence after power-on-reset (POR) before entering operation mode, clock frequency change, or NDPHY mode change. During the power-up and POR period, all the NAND PHY output drivers are disabled. After POR reset, the firmware must follow this sequence to enable and reset the NAND PHY before normal operation starts:
+[PARA] 1.Program(R1700E390h[7]) to 1h.
+[PARA] NFID_ASYNC_MODE_EN
+[PARA] 2.Set(R1700E390h[5:4]) to 1h. NFID_WRST_SEL
+[PARA] 3.Program(R1700E390h[0]) from 0h to 1h.
+[PARA] NFID_NP_SYNC_RSTB
+[PARA] 4.Wait for at least 3 clock cycles.
+[PARA] 5.Clear(R1700E390h[1]) from 1h to 0h.
+[PARA] NFID_NP_RST_EN
+[PARA] 6.Set(R1700E390h[3]) from 0h to 1h to enable all output drivers of NAND NFID_NP_ZD_EN PHY. 7.Program NAND channel drive select. The optimal value depends on trace length and loading. In ROM code, the recommend settings are as follows:
+[BULLET] ZNR = ZPR = 4'b0111
+[BULLET] ZNDRV = ZPDRV = 4'b1111 8.ProgramData Sub PHY ODT Setting 1(R1700E324h) –Command Sub PHY ODT Setting (R1700E32Ch) if ODT is desired. This is optional.
+[PARA] 30.3.3Read Sequence Control
+[PARA] To avoid a false latch glitch or garbage data during a read data cycle in the NAND PHY, program the register values so that the following steps (1 to 4) are correctly executed in sequence. The value ofNAND PHY Read Sequence Control(R1700E380h) must follow the requirement specified in the register specification.
+[PARA] 1.Programmable delay(R1700E380h[15:12]) to enable
+[PARA] NFID_ODT_DLY_CTRL
+[PARA] On-Die-Termination (ODT, only in DDR2 mode), and an option to turn off the
+[PARA] pull-up/pull-down on DQ/DQS(R1700E382h[7]).
+[PARA] NFID_DIS_PUPD_ODT1
+[PARA] 2.Programmable delay(R1700E380h[7:4]) to enable receiver.
+[PARA] NFID_RECEN_CTRL
+[PARA] 3.Programmable delay(R1700E380h[3:0]) to issue FIFO reset of NAND
+[PARA] NFID_RDRST_CTRL
+[PARA] PHY.
+[PARA] 4.Programmable delay(R1700E380h[11:8]) to start advancing the FIFO
+[PARA] NFID_RPTR_DLY_CTRL
+[PARA] read pointer of NAND PHY.
+[PARA] 30.3.4DQS Delay Control
+[PARA] For a NAND read operation with a source synchronous device or a Toggle1/2/3/4 device, the DQS must be delayed. The delay is inserted by either DLL or DELAY circuits inside NDPHY. The DLL and DELAY circuits are controlled byDLL Control 1 for Channel 0(R1700E280h) throughDLL Control 1 for Channel 3(R1700E28Ch).
+## PAGE 636
+[PARA] 30.3.4.1DELAY Circuit
+[PARA] To use a lower speed, bypass the DLL and use the DELAY circuit. The DLL delay bypass
+[PARA] fields are(R1700E280h[11]) throughNFID_BYPASS_EN_CH3
+[PARA] NFID_BYPASS_EN_CH0
+[PARA] (R1700E28Ch[11]).
+[PARA] In DLL bypass mode, the amount of DQS delay is calculated as follows:
+[PARA] Delay =x (/ 8) x (1 +)
+[PARA] NFID_DELAY_TEST_CHxNFID_COARSE_DELAY_PER_STEPNFID_GAIN2X_CHx
+[PARA] Theis 187 ps (slow corner), 112 ps (typical corner), or 67 ps NFID_COARSE_DELAY_PER_STEP (fast corner).
+[PARA] To achieve a delay with the largest margin, calculate the minimum or maximum value of
+[PARA] NFID_DELAY_TEST_CHxand. The delay must be within the spec requirement
+[PARA] NFID_GAIN2X_CHx
+[PARA] of tDQSQ and tQH for both the fast corner and slow corner. Next, pick the medium value.
+[PARA] Example
+[PARA] If the NAND device requires tDQSQ = 0.8 ns and tQH = 3.7 ns, the recommended bypass delay settings are as follows:
+[BULLET] NFID_GAIN2X_CHx= 0
+[BULLET] Minimum= 96 => 0.80 ns (fast corner) to 2.24 ns (slow corner)
+[PARA] NFID_DELAY_TEST_CHx
+[BULLET] Maximum= 158 => 1.32 ns (fast corner) to 3.69 ns (slow corner)
+[PARA] NFID_DELAY_TEST_CHx
+[BULLET] Recommended= (96 + 158) / 2 = 127
+[PARA] NFID_DELAY_TEST_CHx
+[PARA] 30.3.4.2DQ and DQS Output Delay per Channel
+[PARA] The NDPHY supports DQ/DQS output path fine delay adjustment at 12 ps per step.
+[PARA] In the PCB, the trace lengths for DQ and QS might be slightly different, depending on the board design. Even though the hardware sends the QS and DQ perfectly center-aligned, those signals might reach the NAND with slightly different timing.
+[PARA] The firmware can adjust the DQ delay by programming the following fields:
+[BULLET] NFID_DQ0_DLY_SEL_CH0(R1700E680h[3:0]) through(R1700E68Ch
+[PARA] NFID_DQ0_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ1_DLY_SEL_CH0(R1700E680h[3:0]) through(R1700E68Ch
+[PARA] NFID_DQ1_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ2_DLY_SEL_CH0(R1700E680h[3:0]) through(R1700E68Ch
+[PARA] NFID_DQ2_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ3_DLY_SEL_CH0(R1700E680h[3:0]) through(R1700E68Ch
+[PARA] NFID_DQ3_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ4_DLY_SEL_CH0(R1700E682h[3:0]) through(R1700E68Eh
+[PARA] NFID_DQ4_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ5_DLY_SEL_CH0(R1700E682h[3:0]) through(R1700E68Eh
+[PARA] NFID_DQ5_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ6_DLY_SEL_CH0(R1700E682h[3:0]) through(R1700E68Eh
+[PARA] NFID_DQ6_DLY_SEL_CH3
+[BULLET] [3:0])
+[BULLET] NFID_DQ7_DLY_SEL_CH0(R1700E682h[3:0]) through(R1700E68Eh
+[PARA] NFID_DQ7_DLY_SEL_CH3
+[BULLET] [3:0])
+## PAGE 637
+[PARA] The firmware can adjust the QS delay by programming(R1700E3EEh
+[PARA] NFID_QS_DLY_SEL_CH0
+[PARA] [7:4]) through(R1700E3F0h[15:12]).
+[PARA] NFID_QS_DLY_SEL_CH3
+[PARA] 30.3.4.3DLL Circuit
+[PARA] For higher speeds (NAND transfer rate over 200 Mbps), DLL is required. Begin the DLL
+[PARA] initialization by programming. After the DLL is locked, program
+[PARA] NFID_RST_CHx
+[PARA] NFID_UPDATE_EN_CHxto select the Manual Update mode. The master DLL values are latched to the slave delay chain only when this bit goes from low to high. Ensure that the
+[PARA] NFID_BYPASS_EN_CHx,andare all set to zero.
+[PARA] NFID_TEST_EN_CHxNFID_AUTO_UPDATE_EN_CHx
+[PARA] Following is the sequence to initialize DLL after NAND PHY initialization. The following example shows how to initialize channel 1. Perform the sequence for each channel.
+[PARA] 1.Set(R1700E284h[12]) to 0h. NFID_RST_CH1
+[PARA] 2.Set(R1700E284h[12]) to 1 NFID_RST_CH1
+[PARA] 3.Set(R1700E284h[12]) to 0 NFID_RST_CH1
+[PARA] 4.Wait for(R1700E2C2h[10]) to reach a value of 1
+[PARA] NFID_LOCK_CH1
+[PARA] 5.Set(R1700E286h[5:0]) and(R1700E286h[13:8]) =
+[PARA] NFID_PHSEL0_CH1NFID_PHSEL1_CH1 20h (90 degrees)
+[PARA] 6.Set(R1700E284h[14]) = 0 NFID_UPDATE_EN_CH1 7.Wait for minimum 64 FCLK clock cycles
+[PARA] 8.Set(R1700E284h[14]) = 1 NFID_UPDATE_EN_CH1 9.Wait for minimum 17 FCLK clock cycles
+[PARA] 10.Set(R1700E284h[14]) = 0 NFID_UPDATE_EN_CH1
+[PARA] 30.3.5DQS Envelope
+[PARA] The firmware can enable the DQS envelope and adjust the envelope timing to remove the unwanted DQS glitch during the read data cycle, if needed. Perform the following steps to enable and adjust the DQS envelope:
+[PARA] 1.Set(R1700E382h[8]) to 1h to enable DQS envelope. NFID_EN_DQS_GATE 2.Select envelope cycle usingDQS Gate Control for Channels 0 to 3(R1700E32Eh). Select envelope edge usingDQS Gate Edge Select for Channels 0 to 3(R1700E336h). 3.Control fine envelope delay in NAND PHY usingQS Gate Control 1 for Channel 0 and Channel 1(R1700E200h) throughQS Gate Control 2 for Channel 2 and Channel 3 (R1700E202h).
+[PARA] 30.3.6NAND Flash Pad Control
+[PARA] The following types of pad characterization can be controlled by register bits. In the register book, refer to chapter 40,NAND Flash Interface Driver Registers, for more detail.
+[BULLET] Drive Strength
+[BULLET] Power Down
+## PAGE 638
+[BULLET] Pull-Up and Pull-Down
+[BULLET] Receiver Type and Reference Voltage Source
+[PARA] 30.3.6.1Drive Strength
+[PARA] The NAND pad slew rate can be controlled by the Drive Strength select registers (Drive Select for Channel 0(R1700E210h) toDrive Select for Channel 3(R1700E216h)).
+[PARA] 30.3.6.2Power Down
+[PARA] Put the NAND PHY in a power-down state (output driver disable) for power saving on a
+[PARA] per-channel basis usingthrough.
+[PARA] NFID_PWR_DOWN_CH0NFID_PWR_DOWN_CH7
+[PARA] 30.3.6.3Pull-Up and Pull-Down
+[PARA] Select pad pull-up or pull-down usingPad Pull-up and Pull-down Control(R1700E302h).
+[PARA] 30.3.6.4Receiver Type and Reference Voltage Source
+[PARA] Figure 30-9 shows the receiver type control.
+[FIG_CAPTION] Figure 30-9  NAND PHY Receiver Type
+[FIGURE img/fig_p0638_306.png]
+[PARA] Select the differential receiver or CMOS receiver by using bits 15:11 inVREF RCV Type Selection(R1700E304h). Select a differential, external, or internal reference source using bits 9:0 in the same register.
+[PARA] The pins that do not receive signals from the NAND flash device or do not have
+[PARA] complementary signals use the CMOS receiver. Set,,
+[PARA] WEB_RCVTYPEREB_RCVTYPE
+[PARA] CMD_RCVTYPE, andto 1. Theof the corresponding pin type is
+[PARA] DQ_RCVTYPEVREF_SEL
+[PARA] don’t-care.
+[PARA] Depending on how the NAND device has generated the DQS, the DQS pin can be configured as follows:
+## PAGE 639
+[BULLET] NAND device generates complementary DQS_T and DQS_C signals.
+[PARA] Setto 0h andto 0h.
+[PARA] DQS_RCVTYPEsetDQS_VREF_SEL
+[BULLET] NAND device generates single-ended DQS and external Vis provided.
+[PARA] REF
+[PARA] Setto 0h andto 1h.
+[PARA] DQS_RCVTYPEsetDQS_VREF_SEL
+[BULLET] NAND device generates single-ended DQS and external Vis not provided.
+[PARA] REF
+[PARA] Setto 1h andto 1h.
+[PARA] DQS_RCVTYPEsetDQS_VREF_SEL
+[BULLET] When the RE_C, DQS_C, and VREF pins are not used, these pins can be floating. Use the
+[BULLET] CMOS Receiver if DQS_C and VREF are not available.
+## PAGE 640
+[PARA] 30.3.7DQS Latency (Warm-up) Cycle Gating
+[PARA] This feature supports DQS latency cycles (warm-up cycles) for Toggle2/3/4 and ONFI NV DDR2/3 devices.
+[PARA] The feature is configured as follows:
+[PARA] 1.Configure the Program operation latency cycle value. a.Configure the NAND by issuing a SET FEATURE command.
+[PARA] b.Configure the controller by programming(R1700E384h[7:4]).
+[PARA] NFID_PROG_LATENCY
+[PARA] 2.Configure the Read operation latency cycle value. a.Configure the NAND by issuing a SET FEATURE command.
+[PARA] b.Configure the controller by programming(R1700E384h[3:0]).
+[PARA] NFID_READ_LATENCY
+[PARA] c.Tune the QS gating window. Start from step 7 in Table 30-17. Complete step1 to step 6 before warm-up cycle testing.
+[PARA] Table 30-17 describes the QS gate tuning procedure.
+[TABLE_CAPTION] Table 30-17  QS Gate Tuning Procedure
+[TABLE]
+  | Step Address [bits]) | Description | Field Name (Register Value
+  | 1. | NAND Initialization. QS gate training is to be performed after NAND controller and NAND PHY initialization with DLL setting initialized and tuned if applicable. | 
+  | 2. NFID_ODT_SEL_CH0 | Enable Read termination. QS gate training is needed only when read termination is(R1700E324h[2:0]) enabled. | 1h or 2h
+  | 3. | (Optional) Enable LDPC or ECC. If NAND does not have correction feature, this ensures QS gate error count does not include NAND data failures. | 
+## PAGE 641
+[TABLE_CAPTION] Table 30-17  QS Gate Tuning Procedure(continued)
+[TABLE]
+  | Step | Description | Field Name (Register Address [bits]) | Value
+  | 4. | Program a NAND page with known patterns. For example, use a 4 KB data pattern to address of page 0. Stress patterns are recommended. |  | Use patterns such as 0xff00ff00 0xff00ff00 0xaa55aa55 0xaa55aa55 0x00ff00ff 0x00ff00ff 0x55aa55aa 0x55aa55aa 0x0 0x0 0xffffffff 0xffffffff 0x0 0x0 copied to an entire page
+  | 5. | Confirm program operation is successful. Read back and compare data with programmed data to check that the Program operation was successful at lower speed (for example, Toggle 1). |  | 
+  | 6. | Configure NAND for highest speed. For example, Toggle 2 or ONFI 3.0. The DLL calibrated setting at highest frequency also applies to lower frequencies. |  | 
+  | 7. | Enable DQS gate envelope. By default, DQS gate is disabled. | NFID_EN_DQS_GATE (R1700E382h[8]) | 1h
+  | 8. | Start with CH0. Each channel needs to be tuned independently. |  | 
+  | 9. | Disable PU/PD and start with a nominal DLL setting. |  | 
+  | 10. | Scan the QS gate to find passing window. Sweep cycle delays in increments of half-cycle delay. Achieve half-cycles by alternating the value of NFID_DQS_GATE_EDGE_SEL_CH0between 0 and 1 while increasing the value ofNFID_DQS_GATE_CTRL_CH0 (R1700E32Eh[3:0]). | NFID_DQS_GATE_CT RL_CH0 (R1700E32Eh[3:0])edge as 0 (cycle delay) NFID_DQS_GATE_EDincrement GE_SEL_CH0 (half-cycle delay) | Set the cycle and and by half cycle.
+  | 11. | Read back data and compare with programmed data. Check error count. |  | 
+## PAGE 642
+[TABLE_CAPTION] Table 30-17  QS Gate Tuning Procedure(continued)
+[TABLE]
+  | Step Address [bits]) | Description |  |  |  | Field Name (Register | Value
+  | 12. | Go back to step 9 and sweep through all values. Find the passing window by sweeping all values of cycles in steps of half cycle delay. |  |  |  |  | 
+  | 13. | Check the passing window and calculate the optimal cycle/half cycle setting. |  |  |  |  | 
+  | 14. 30.3.8NAND PHY Loopback | Repeat the steps for all channels. |  |  |  |  | 
+  | (SSDD-10496) |  |  |  |  |  | 
+  | To detect NAND PHY data path functionality, the NAND PHY loopback function allows the |  |  |  |  |  | 
+  | FCT to send generated data patterns to NAND PHY and enable the input and output of PAD, |  |  |  |  |  | 
+  | then allows the NAND PHY to loopback the data pattern and compare. The FCT then sends |  |  |  |  |  | 
+  | the generated data to |  | CMND_SUBPHY | and | DIFF_SUBPHY | , then reads the loopback data from the | 
+  | data in FIFO. |  |  |  |  |  | 
+## PAGE 643
+[H2] 30.4Interface Timing Parameters
+[PARA] The interface timing parameter configurations for different types of devices are as follows:
+[BULLET] Asynchronous Device Interface Timing Parameter
+[BULLET] ONFI Source Synchronous Device Interface Timing Parameters
+[BULLET] JEDEC Toggle 1 Device Interface Timing Parameters
+[BULLET] JEDEC Toggle2/3/4, NV DDR2/3 Device Interface Timing Parameters
+[PARA] 30.4.1Asynchronous Device Interface Timing Parameter
+[PARA] This section describes the timing parameters for asynchronous device interfaces. It includes the following topics:
+[BULLET] Timing Parameter Control Registers
+[BULLET] Main Timing Parameters
+[BULLET] Other Timing Parameters
+[BULLET] Timing Parameter Reference Guide
+[PARA] 30.4.1.1Timing Parameter Control Registers
+[PARA] Asynchronous devices include the following:
+[BULLET] Micron asynchronous devices
+[BULLET] Samsung asynchronous devices
+[BULLET] ONFI asynchronous device.
+[PARA] NAND flash interface driver timing for asynchronous devices is controlled by the T1 through T9 parameters, as listed in Table 30-18. Indirect mode and Sequencer mode have interface timing controlled by different registers.
+[TABLE_CAPTION] Table 30-18  Asynchronous Device Timing Parameters
+[TABLE]
+  | Parameter | Indirect Mode |  |  |  | Sequencer Mode |  |  |  |  |  | 
+  | T1 | NFID_0_T1_IND_ASYN |  |  |  | NFID_T1_SEQ_ASYN1 |  |  |  | /NFID_T1_SEQ_ASYN2 |  | 
+  | T2 | NFID_0_T2_IND_ASYN |  |  |  | NFID_T2_SEQ_ASYN1 |  |  |  | /NFID_T2_SEQ_ASYN2 |  | 
+  | T3 | NFID_0_T3_IND_ASYN |  |  |  | NFID_T3_SEQ_ASYN1 |  |  |  | /NFID_T3_SEQ_ASYN2 |  | 
+  | T4 | NFID_0_T4_IND_ASYN |  |  |  | NFID_T4_SEQ_ASYN1 |  |  |  | /NFID_T4_SEQ_ASYN2 |  | 
+  | T5 | NFID_0_T5_IND_ASYN |  |  |  | NFID_T5_SEQ_ASYN1 |  |  |  | /NFID_T5_SEQ_ASYN2 |  | 
+  | RE_CYC_SEL |  |  |  |  |  |  |  |  |  |  | 
+  | T6 | NFID_ASYNC_DLY_CTRL_CH0 |  |  | through | NFID_ASYNC_DLY_CTRL_CH0 |  |  |  |  | through | 
+  | ASYNC_DLY_ | NFID_ASYNC_DLY_CTRL_CH7 |  |  |  | NFID_ASYNC_DLY_CTRL_CH7 |  |  |  |  |  | 
+  | CTRL |  |  |  |  |  |  |  |  |  |  | 
+  | T8 | NFID_T8_IND | (R1700E032h[11:8]) |  |  | NFID_T8_SEQ |  |  | (R1700E032h[3:0]) |  |  | 
+  | T9 | NFID_T9_IND | (R1700E032h[15:12]) |  |  | NFID_T9_SEQ |  |  | (R1700E032h[7:4]) |  |  | 
+  | There are two sets of timing parameters for T1 through T5 in Sequencer mode operation. |  |  |  |  |  |  |  |  |  |  | 
+  | The actual value is determined by |  |  | NFID_TIMING_SEL_CH0 |  |  | and | NFID_TIMING_SEL_CH1 |  |  |  | .
+## PAGE 644
+[PARA] Configure the miscellaneous timing usingFlash Interface Timing Control 6(R1700E032h) throughFlash Interface Timing Control 9(R1700E038h).
+[PARA] 30.4.1.2Main Timing Parameters
+[PARA] This section describes the main timing parameters for asynchronous device interfaces. It includes the following tables and figures:
+[BULLET] Table 30-19,Asynchronous Device Interface Timing Parameters
+[BULLET] Figure 30-10,Asynchronous Device T1 through T4 Timing
+[BULLET] Figure 30-11,Asynchronous NAND Flash Read Latch Timing Selection
+[TABLE_CAPTION] Table 30-19  Asynchronous Device Interface Timing Parameters
+[TABLE]
+  | Parameter | Description | Set-up |  | Comments |  | 
+  | T1 | RE_N signal low pulse width | Check NAND flash tRP (RE_N signal low pulse width) specification, and set the T1firmware must set T1 = 1h = 2T value using frequency so that T1 x 1/ FC_CLK1 | FC_CLK1 >= tRP. | For example, if tRP = 12 ns and FC_CLK1 (2 x 6.25 = 12.5 ns >= tRP (12ns)). | = 160 MHz, then the | 
+  | T2 | RE_N signal high pulse width | Check NAND flash tREH (RE_N signal high pulse width) specification, and set the T2firmware must set T2 = 0h = 1T value using FC_CLK1 frequency so that T2 x 1/FC_CLK1 >= tREH. |  | For example, if tREH = 10 ns and FC_CLK1 = 100 MHz, then the (1 x 10 = 10 ns >= tREH (10ns)). |  | 
+  | T3 | WE_N signal low pulse width | Check NAND flash tWP (WE_N signal low pulse width) specification, and set T3 valuefirmware must set T3 = 1h = 2T using FC_CLK1 frequency so(2 x 6.25 = 12.5 ns >= tWP that T3 x 1/FC_CLK1 >= tWP.(10ns)). |  | For example, if tWP = 10 ns and FC_CLK1 = 160 MHz, then the |  | 
+  | T4 | WE_N signal high pulse width | Check NAND flash tWH (WE_N signal high pulse width) specification, and set T4 valuefirmware must set T4 = 1h = 2T using FC_CLK1 frequency so(2 x 5 = 10ns >= tWH (10ns)). that T4 x 1/FC_CLK1 >= tWH. |  | For example, tWH = 10 ns and FC_CLK1 = 200 MHz, then the |  | 
+  | T5 NFID_0_T5_IND_ASYN | RE_CYC_SEL | Refer to Figure 30-12,NAND Flash Read Datapath Logic.cycle. |  | Control Read data latch timing Use select one of four FC_CLK1 cycles for the read latch cycle after RE_C low. |  | to
+  | T6 | ASYNC_DLY_CTRL | Refer to Figure 30-12,NAND Flash Read Datapath Logic.delay and edge. |  | Control Read data latch timing Use NFID_ES_CHx to select the positive or negative latch edge. Use NFID_ASYNC_DLY_CTRL_CH x to select one of 128 delay steps at 25ps per step |  | 
+## PAGE 645
+[FIG_CAPTION] Figure 30-10  Asynchronous Device T1 through T4 Timing
+[FIGURE img/fig_p0645_87.png]
+[FIG_CAPTION] Figure 30-11  Asynchronous NAND Flash Read Latch Timing Selection
+[FIGURE img/fig_p0645_356.png]
+[PARA] 30.4.1.3Other Timing Parameters
+[PARA] Other NAND flash signal timing parameters are controlled by setting T1 through T9, as shown in Table 30-20.
+[TABLE_CAPTION] Table 30-20  Asynchronous Device Other Timing Parameters
+[TABLE]
+  | Parameter | Description | Timing Control
+  | tRC | Read cycle time | T1 + T2
+  | tRP | RE_N low time | T1
+## PAGE 646
+[TABLE_CAPTION] Table 30-20  Asynchronous Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | Timing Control
+  | tREH | RE_N high time | T2
+  | tWC | Write cycle time | T3 + T4
+  | tWP | WE_N low time | T3
+  | tWH | WE_N high time | T4
+  | tREA | RE# access time | T5
+  | tRHOH | RE# high-to-output hold | T5
+  | tRLOH | RE# low-to-output hold | T5
+  | tCLS | CLE setup time | T3 + T4 (first cycle) or T3
+  | tCLH | CLE hold time | T4
+  | tCS | CE setup time | (T3 + T4) x (TCS + 1)
+  | tCH | CE hold time | T4 + 1T or T2 + 1T
+  | tALS | ALE setup time | T3
+  | tALH | ALE hold time | T4
+  | tDS | Data setup time | T3
+  | tDH | Data hold time | T4
+  | tADL | Address to data loading time | (T3 + T4) x (T8 + 1)
+  | tAR | ALE to RE delay | N/A
+  | tCLR | CLE to RE delay | Covered by t WHR
+  | tRR | Ready to RE low | T1 + T2
+  | tWB | WE high to busy | (T3 + T4) x (TWB + 1)
+  | tCEA | CE access time | N/A
+  | tRHZ | RE high to hi-Z | (T1 + T2) x 4 + T2
+  | tCHZ | CE high to hi-Z | (T1 + T2) x 4
+  | tCOH | CE high to hold | (T1 + T2) x 4
+  | tIR | output Hi-Z to RE low | Covered by tWHR
+  | tRHW | RE high to WE low | (T1 + T2) x (TRHW + 1)
+  | tWHR | WE# high to RE# low Random Data Output | (T1 + T2) x (T9 + 1)
+  | tWHR | WE# high to RE# low Status Read | (T1 + T2) x (T9 + 1)
+  | tRST | Resetting time (Read/Prog/Erase) | Handled by the firmware
+## PAGE 647
+[TABLE_CAPTION] Table 30-20  Asynchronous Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | Timing Control | 
+  | tWW | WP setup time | (T3 + T4) x 4 + T4 + 2T | 
+  | tCCS NFID_TCCS 30.4.1.4Timing Parameter Reference Guide | Change column setup time | (T1 + T2 + 4) × (tCCS + 2) tCCS is | (R1700E030h[11:8])
+  | Table 30-21 is a timing register–setting reference guide for Asynchronous devices in |  |  | 
+  | Sequencer mode operation. |  |  | 
+  | This guide is for reference only. Determine the actual clock frequency and the timing register |  |  | 
+  | setting based on the target NAND flash device requirement and the system configuration. |  |  | 
+[TABLE_CAPTION] Table 30-21  NAND Flash Timing Register Setting Reference (Asynchronous Device)
+[TABLE]
+  | Speed Mode | Mode0 (100 ns) |  |  | Mode1 (50 ns) |  |  | Mode2 (35 ns) |  |  | Mode3 (30 ns) |  |  | Mode4 (25 ns) |  |  | Mode5 (20 ns) |  | 
+  | FC_CLK1 (MHz) | Register | 100 | Actual |  | 200 | Actual |  | 200 | Actual |  | 200 | Actual |  | 200 | Actual |  | 200 | Actual
+  | Register setting | value |  | Time (ns) | Register value |  | Time (ns) | Register value |  | Time (ns) | Register value |  | Time (ns) | Register value |  | Time (ns) | Register value |  | Time (ns)
+  | NFID_T1_SEQ_ | 4h |  | 50 | 4h |  | 25 | 3h |  | 20 | 2h |  | 15 | 2h |  | 15 | 1h |  | 10
+  | ASYN1/ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T1_SEQ_ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ASYN2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T2_SEQ_ | 4h |  | 50 | 4h |  | 25 | 3h |  | 20 | 2h |  | 15 | 2h |  | 15 | 1h |  | 10
+  | ASYN1/ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T2_SEQ_ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ASYN2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T3_SEQ_ | 4h |  | 50 | 4h |  | 25 | 3h |  | 20 | 2h |  | 15 | 2h |  | 15 | 1h |  | 10
+  | ASYN1/ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T3_SEQ_ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ASYN2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T4_SEQ_ | 4h |  | 50 | 4h |  | 25 | 3h |  | 20 | 2h |  | 15 | 2h |  | 15 | 1h |  | 10
+  | ASYN1/ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T4_SEQ_ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ASYN2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T5_SEQ_ |  |  |  | Refer to Table 30-19,Asynchronous Device Interface Timing Parameters |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ASYN1/ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T5_SEQ_ |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ASYN2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | T6 |  |  |  | Refer to Table 30-19,Asynchronous Device Interface Timing Parameters |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_ASYN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | C_DLY_CTR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | L_CH0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | through |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_ASYN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | C_DLY_CTR |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | L_CH7 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T8_SE | 1h |  | 200 | 1h |  | 100 | 2h |  | 120 | 3h |  | 120 | 3h |  | 120 | 4h |  | 100
+  | Q(R1700E032h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3:0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T9_SE | 1h |  | 200 | 1h |  | 100 | 1h |  | 80 | 1h |  | 60 | 1h |  | 60 | 2h |  | 6
+  | Q(R1700E032h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [7:4]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 648
+[TABLE_CAPTION] Table 30-21  NAND Flash Timing Register Setting Reference (Asynchronous Device)(continued)
+[TABLE]
+  | Speed Mode | Mode0 (100 ns) |  |  |  | Mode1 (50 ns) |  |  | Mode2 (35 ns) |  |  | Mode3 (30 ns) |  |  | Mode4 (25 ns) |  | Mode5 (20 ns) |  | 
+  | FC_CLK1 (MHz) | Register | 100 | Actual |  |  | 200 | Actual |  | 200 | Actual |  | 200 | Actual |  | 200 Actual |  | 200 | Actual
+  | Register setting | value |  | Time (ns) |  | Register value |  | Time (ns) | Register value |  | Time (ns) | Register value |  | Time (ns) | Register value | Time (ns) | Register value |  | Time (ns)
+  | NFID_TCS | 0h |  | 100 |  | 0h |  | 50 | 0h |  | 40 | 0h |  | 30 | 0h | 30 | 0h |  | 20
+  | (R1700E034h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3:0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_TRHW | 1h |  | 200 |  | 1h |  | 100 | 2h |  | 120 | 3h |  | 120 | 3h | 120 | 4 h |  | 100
+  | (R1700E038h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [15:12]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_TWB | 1h |  | 200 |  | 1h |  | 100 | 2h |  | 120 | 3h |  | 120 | 3h | 120 | 4 h |  | 100
+  | (R1700E038h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3:0]) 30.4.2ONFI Source Synchronous Device Interface Timing Parameters |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | This section describes the timing parameters for ONFI source synchronous devices. It |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | contains the following subsections: Timing Parameter Control Registers Main Timing Parameters Other Timing Parameters Timing Parameter Reference Guide Timing Diagrams 30.4.2.1Timing Parameter Control Registers |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The NAND interface timing for ONFI source synchronous device is controlled by T1 through |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | T9 parameter, as listed in Table 30-22. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The field NFID_SAME_DR |  |  |  | (R1700E034h[15]) allows NV_DDR CLK signal to run at FC_CLK1 |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | speed. When | NFID_SAME_DR |  |  |  | (R1700E034h[15]) is 0, T1~T2 controls CLK signal width and |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | T1~T4 are used as base timing control parameters. When |  |  |  |  |  |  |  |  |  |  |  | NFID_SAME_DR |  |  | (R1700E034h[15]) |  |  | 
+  | is 1, T1~T4 are used as base timing control parameters. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | SQRA mode and Sequencer mode use the same timing parameters and configuration |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | registers. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 30-22  Source Synchronous Device Timing Parameters
+[TABLE]
+  | ParameterSequencer Mode or SQRA Mode T1 | NFID_T1_SEQ_SYN | 
+  | T2 | NFID_T2_SEQ_SYN | 
+  | T3 | NFID_T3_SEQ_SYN | 
+  | T4 | NFID_T4_SEQ_SYN | 
+  | T5 | NFID_T5_SEQ_SYN | 
+  | T7 | NFID_DELAY_TEST_CH0 NFID_DELAY_TEST_CH7 | through
+## PAGE 649
+[TABLE_CAPTION] Table 30-22  Source Synchronous Device Timing Parameters(continued)
+[TABLE]
+  | ParameterSequencer Mode or SQRA Mode T8 NFID_T8_SEQ | (R1700E032h[3:0]) | 
+  | T9 NFID_T9_SEQ | (R1700E032h[7:4]) | 
+  | Configure the miscellaneous timing usingFlash Interface Timing Control 6(R1700E032h) |  | 
+  | through Flash Interface Timing Control 9 30.4.2.2Main Timing Parameters |  | (R1700E038h).
+  | This section describes the main timing parameters for ONFI Source Synchronous devices: |  | 
+[TABLE_CAPTION] Table 30-23  Synchronous Device Interface Timing Parameters
+[TABLE]
+  | Parameter | Description | Set-up |  |  |  | Comments |  |  | 
+  | T1 | CLK signal low pulse width | Check the ONFI source synchronous tCKL (clock cycle low) specification and set thefirmware must set T1 = 1h = 2T T1 value using frequency so that T1 x 1/FC_CLK1 >= tCKL. |  | FC_CLK1 |  | For example, tCKL = 12 ns and FC_CLK1 (2 x 6.25 = 12.5 ns >= tCKL (12 ns)). |  | = 160 MHz, then the | 
+  | T2 | CLK signal high pulse width | Check ONFI source synchronous tCKH (clock cycle high) specification, andfirmware must set T2 = 1h = 2T set the T2 value using FC_CLK1frequency so that T2(12ns)). x 1/FC_CLK1 >= tCKH. |  |  |  | For example, tCKH = 12 ns and FC_CLK1 (2 x 6.25 = 12.5 ns >= tCKL |  | = 160 MHz, then the | 
+  | T3 FC_CLK1 | tCAD | Check ONFI source synchronous tCAD (Command, Address, Datafirmware must set T3 = 1h (2 x delay) specification, and set(2 + 2) x 6.25 = 50 ns >= tCAD the T3 value using frequency so that (T3 x (T2 +2T. T1)) / |  | >= tCAD. | FC_CLK1 | For example, tCAD = 45 ns and FC_CLK1 (45 ns)) assuming that T1/T2 = |  | = 160 MHz, then the | 
+  | T4 WE_N | tRHW | Check ONFI source synchronous tRHW ( high to specification, and set the T41h ((2 + 2) x (2 + 2) x 6.25 = 100 value using frequency so that tRHW = tCAD + T4 = (T1 + T2) x (T3 + T4). | low) FC_CLK1 |  | RE_N | For example, tRHW = 100 ns and the firmware needs to set T4 = ns = tRHW (100 ns)) assuming that T1/T2 = 2T and T3 = 2T. | FC_CLK1 |  | = 160 MHz, then
+## PAGE 650
+[TABLE_CAPTION] Table 30-23  Synchronous Device Interface Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | Set-up | Comments
+  | T5 | tCCS | Check ONFI source synchronous tCCS (Changeand FC_CLK1 = 160 MHz, then Column setup time) specification, and set the T59h (((2 + 2) x 2) x 10 x 6.25 = value using FC_CLK1 frequency so that tCCS = tCAD x T5 = ((T1 + T2) x T3) xT3 = 2T. T5). | For example, tCCS = 500 ns the firmware needs to set T5 = 500 ns = tCCS (500 ns)) assuming that T1/T2 = 2T and
+  | T7 | DELAY_TEST_S DQS-DQ skew for read data latch timing | Check ONFI source synchronous tDQSQ (DQS-DQ skew) specification DLL Control 1 for Channel 0 (R1700E280h) throughDLL Monitor CH7 | Valid when NFID_BYPASS_EN_CHx = 1.
+  | Figure 30-12 shows the NAND flash read datapath logic. |  |  | 
+[FIG_CAPTION] Figure 30-12  NAND Flash Read Datapath Logic
+[FIGURE img/fig_p0650_314.png]
+[PARA] 30.4.2.3Other Timing Parameters
+[PARA] Other NAND flash signal timing parameters are controlled by T1 through T9 settings, as shown in Table 30-24
+[TABLE_CAPTION] Table 30-24  ONFI Source Synchronous Device Other Timing Parameters
+[TABLE]
+  | Parameter | Description | AC Spec 20/33/50/66/83/100 MHz (50/30/20/15/12/10 ns) | Timing Control
+  | tCK | Clock cycle time | 50/30/20/15/12/10 ns | register setting T1 + T2
+  | tCKL | Clock cycle low | 0.43 tCK minimum 0.57 tCK maximum | register setting T1
+  | tCKH | Clock cycle high | 0.43 tCK minimum 0.57 tCK maximum | register setting T2

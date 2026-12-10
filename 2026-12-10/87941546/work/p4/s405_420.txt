@@ -1,0 +1,294 @@
+## PAGE 405
+[PARA] d.Issue a read descriptor. Programto 1h, and programto 2322.
+[PARA] ECXF_COUNT
+[PARA] 3.Perform the Vref1 re-read: a.Issue the Vref adjust command to adjust the NAND page Vref to Vref1.
+[PARA] b.Program the EC Configuration FIFO. The address is+ 8, and the data is
+[PARA] ECFG_START
+[PARA] 100h.
+[PARA] c.Program the EC Configuration FIFO. The address is+ 12, and the data is
+[PARA] ECFG_START
+[PARA] 3FFFFh (Vref1).
+[PARA] d.Issue the read descriptor. Programto 1h, and programto 2322.
+[PARA] ECXF_COUNT
+[PARA] 4.Perform the Vref2 re-read: a.Issue a Vref adjust command to adjust the NAND page Vref to Vref2.
+[PARA] b.Program the EC Configuration FIFO. The address is+ 16, and the data is
+[PARA] ECFG_START
+[PARA] 101h.
+[PARA] c.Program the EC Configuration FIFO. The address is+ 20, and the data is
+[PARA] ECFG_START
+[PARA] 7FFFFh (Vref2).
+[PARA] d.Issue the read descriptor. Programto 1h, and programto 2322.
+[PARA] ECXF_COUNT
+[PARA] 5.Wait for the interrupt(R1700C21Ah[2]).
+[PARA] ECU_DRTM_BIN_IDX_GEN_DONE_INT
+[PARA] 6.Program 32 LLR table entries.
+[PARA] 7.Trigger the deep-retry decoding by writing a 1 to.
+[PARA] RTM_DEC_START
+[PARA] 8.R1700C21Ah[0])to be asserted and then clear the
+[PARA] Wait for( ECU_DRTM_DEC_DONE_INT interrupt.
+[PARA] 9.Wait forto be asserted.
+[PARA] TRK_DONE
+[PARA] Refer to chapter, for the EC Configuration FIFO entry format. The break-down
+[PARA] 3, Sequencer
+[PARA] entry fields are as follows:
+[BULLET] Read1: TID = 1, CIDX = 0, LB = 0, VTAG = 0xFFFFFF
+[BULLET] Read2: TID = 1, CIDX = 0, LB = 0, VTAG = 0x03FFFF
+[BULLET] Read3: TID = 1, CIDX = 0, LB = 1, VTAG = 0x07FFFF
+[PARA] 27.8.7.11Histogram Collection
+[PARA] Table 27-23 shows registers related to histogram collection.
+[TABLE_CAPTION] Table 27-23  Registers Related to Histogram Collection
+[TABLE]
+  | Register | Description
+  | ECU_RTM_HISTO_COLLECT_EN | Enable histogram collection.
+  | (R1700C604h[15]) | 
+  | ECU_RTM_HIST_DATA(R1700C606h[14:0])RTM histogram read data IO. | 
+## PAGE 406
+[PARA] The ECU provides hardware assistance to collect a histogram. For example, as shown in Figure 27-46, the firmware issues three re-reads, and the cell voltage value should belong to one of four regions. Histogram collection calculates the number of bits in each region.
+[FIG_CAPTION] Figure 27-46  NAND Flash Cell Voltage Distributions
+[FIGURE img/fig_p0406_131.png]
+[PARA] The following steps show how to collect histograms for the LLR generator.
+[PARA] 1.Enable histogram collection by writing a 1 to(R1700C604h
+[PARA] ECU_RTM_HISTO_COLLECT_EN
+[PARA] [15]).
+[PARA] 2.Poll(R1700C604h[15]) until it is set to 0 by the hardware. ECU_RTM_HISTO_COLLECT_EN
+[PARA] 3.Toggle(R1700C606h[15]) to 1h and then to 0h.
+[PARA] ECU_RTM_HIST_INIT
+[PARA] 4.Read the histogram value from(R1700C606h[14:0])as many times as
+[PARA] ECU_RTM_HIST_DATA
+[PARA] needed to get the value for each region, up to 64 times.
+[PARA] 27.8.8LDPC Bypass Mode
+[PARA] The firmware can program(R1700C008h[11]) to bypass
+[PARA] ECU_AUFMT_AU_ECC_ENC_DEC_DIS
+[PARA] the LDPC code. If(R1700C008h[11]) = 1h, the ECU
+[PARA] ECU_AUFMT_AU_ECC_ENC_DEC_DIS
+[PARA] bypasses the LDPC code, and data passes though the LDPC encoder and decoder engines.
+[PARA] The ECU supports up to two LDPC codes. The firmware selects the LDPC code by
+[PARA] programming(R1700C008h[13:12]) as follows:
+[PARA] ECU_AUFMT_AU_ECC_ITR_CODE_SEL
+[BULLET] 0h:code 0
+[BULLET] 1h:code 1
+[PARA] If(R1700C008h[13:12]) = 0h or 1h, and ECU_AUFMT_AU_ECC_ITR_CODE_SEL
+[PARA] ECU_ITR_PAR_LEN_0(R1700C818h[8:0]) or(R1700C81Ah[8:0])= 0h the
+[PARA] ECU_ITR_PAR_LEN_1
+[PARA] ECU also bypasses the LDPC code.
+[PARA] If the LDPC code is used, the firmware can bypass LDPC decoding by programming ECU_AUFMT_DEC_BYPASS_EN(R1700C008h[5]). IfECU_AUFMT_DEC_BYPASS_EN (R1700C008h[5]) = 1, data passes through the LDPC decoder and the parity is removed, with a report of no error.
+## PAGE 407
+[PARA] Figure 27-47 shows the LDPC encoder bypass architecture.
+[FIG_CAPTION] Figure 27-47  LDPC Encoder Bypass
+[FIGURE img/fig_p0407_106.png]
+[PARA] Figure 27-48 shows the LDPC decoder bypass architecture.
+[FIG_CAPTION] Figure 27-48  LDPC Decoder Bypass
+[FIGURE img/fig_p0407_328.png]
+[PARA] Data In + (parity)Data Out
+[PARA] Parity strip
+[PARA] 11
+[PARA] logic
+[PARA] ECC_ITR_BYPASS_ENECC_ITR_CODE_SEL[0]
+## PAGE 408
+[H2] 27.9ECC Read Operation Mode
+[PARA] The ECC decoder supports the following ECC read operation modes:
+[BULLET] Normal Read Mode
+[BULLET] Extended Read Mode
+[BULLET] Retry Mode
+[PARA] Errors in the NAND device can be either soft errors or hard errors.
+[PARA] Soft errors are erroneous bits with low reliability, which means the detector had an error and the reliability of the corresponding decision is low.
+[PARA] Hard errors are errors with strong reliability information and can be caused by bad cells or bad bit lines. Bad cells lose a large amount of charge as a result of retention or cycling.
+[PARA] 27.9.1Normal Read Mode
+[PARA] Normal Read mode (NRM) uses the in-line decoder (IDEC) to decode. The IDEC supports 1-bit and 2-bit decoding. The descriptor can control both decoding methods on the fly.
+[PARA] In 1-bit decoding, the IDEC only uses hard decision bits, as shown in Figure 27-49.
+[FIG_CAPTION] Figure 27-49  Normal Read Mode—1-Bit Decoding
+[FIGURE img/fig_p0408_347.png]
+[PARA] In 2-bit decoding, the IDEC uses 1-bit hard decision bits and 1-bit soft decision bits (reliability information of the hard decision bit), as shown in Figure 27-50.
+[FIG_CAPTION] Figure 27-50  Normal Read Mode—2-Bit Decoding
+[FIGURE img/fig_p0408_440.png]
+[PARA] The ECU supports three types of NAND interface for 2-bit decoding.
+[PARA] 27.9.2Extended Read Mode
+[PARA] Extended Read mode (ERM) uses the IDEC. The inputs could be 1-bit or 2-bit, similar to Normal Read mode. If Normal Read mode fails, then the hardware re-read controller may be triggered to perform ERM operation, based on the configuration of the error correction. For
+[PARA] error correction configuration, see section,. For HWRRD
+[PARA] 29.4.1.2,ECC Configuration FIFO
+[PARA] controller, see section.
+[PARA] 32.2,Hardware Re-read of Failed AU in ECU
+[PARA] 27.9.3Retry Mode
+[PARA] The ECU has the following Retry modes:
+## PAGE 409
+[BULLET] 1-bit or 2-bit IDEC decoding, also called Firmware Re-read Decoding (FWRRD). If the NRM
+[BULLET] fails, then the firmware can decide whether a firmware re-read is needed. The 1-bit or 2-bit inputs are sent to the LDPC decoder for decoding. It does not affect ongoing traffic.
+[BULLET] Multiple-bit RDEC decoding, also called Deep-Retry Decoding.
+[PARA] When Normal Read mode fails, the firmware can decide whether Deep-Retry Decoding is necessary. The firmware executes multiple reads of the failed LDPC codeword with different Vsettings to obtain soft error input information from the NAND flash device, then the REF information is sent to RDEC for decoding. It does not affect on-going traffic.
+[PARA] Figure 1-36 shows the decoder path flow during Deep-Retry Decoding.
+[FIG_CAPTION] Figure 27-51  Retry Mode
+[FIGURE img/fig_p0409_220.png]
+## PAGE 410
+[PARA] 27.9.4LDPC Correction Flow
+[PARA] Figure 27-52 shows the LDPC correction flow.
+[FIG_CAPTION] Figure 27-52  LDPC Correction Flow
+[FIGURE img/fig_p0410_125.png]
+## PAGE 411
+[H2] 27.10ECU Transfer Count Calculation
+[PARA] This section explains how to calculate the data transferred to and from the NAND device for each AU.
+[PARA] 27.10.1Size Definitions
+[PARA] Table 27-24 defines the parameters required for the transfer count calculation.
+[TABLE_CAPTION] Table 27-24  Definitions for ECC Notation
+[TABLE]
+  | Notation | Definition |  |  |  |  |  |  | 
+  | HOST_SECTOR_SIZE | ECU_AUFMT_HOST_SECTOR_SIZE |  |  | (R1700C012h[13:0]) |  |  |  | 
+  | HLBA_STRIP_MODE | ECU_AUFMT_HLBA_STRIP_MODE |  |  | (R1700C010h[5:4]) |  |  |  | 
+  | HLBA_SIZE ECU_AUFMT_HLBA_MODE ECU_AUFMT_HLBA_MODE ECU_AUFMT_HLBA_MODE | ECU_AUFMT_HLBA_MODE 0 byte if 4 byte if 8 byte if |  | (R1700C010h[3:2]) | = 0h = 1h = 2h |  |  |  | 
+  | NUM_HOST_SECTOR | ECU_AUFMT_AU_NUM_HOST_SECTOR |  |  |  | (R1700C014h[9:0]) |  |  | 
+  | AUX_META_SEL | SQCR_AUX_META_SEL | (R1700D004h[3]) |  |  |  |  |  | 
+  | META_SIZE | SQCR_AUX_SIZE_OPT | (R1700D004h[2:1]) |  |  |  |  |  | 
+  | AUX_SIZE | SQCR_AUX_SIZE_OPT | (R1700D004h[2:1]) |  |  |  |  |  | 
+[PARA] 0 byte if(R1700D004h[2:1]) = 0h SQCR_AUX_SIZE_OPT
+[PARA] 4 byte if(R1700D004h[2:1]) = 1h SQCR_AUX_SIZE_OPT
+[PARA] 8 byte if(R1700D004h[2:1]) = 2h SQCR_AUX_SIZE_OPT
+[PARA] 12 byte if(R1700D004h[2:1]) = 3h SQCR_AUX_SIZE_OPT
+[PARA] ECU_AUFMT_META_M(R1700C024h[8])
+[PARA] ECU_AUFMT_META_MCRC_EN
+[PARA] CRC_EN
+[PARA] CW_PER_AU(R1700C020h[2:0])
+[PARA] ECU_AUFMT_AU_ECC_NUM_CW
+[PARA] AU_MCRC_EN(R1700C020h[5])
+[PARA] ECU_AUFMT_AU_MCRC_EN
+[PARA] AU_MCRC_SIZE_OPT(R1700C020h[7])
+[PARA] ECU_AUFMT_AU_MCRC_SIZE_OPT The AU MCRC size is 4 bytes ifECU_AUFMT_AU_MCRC_SIZE_OPT (R1700C020h[7]) = 0h. The AU MCRC size is 6 bytes ifECU_AUFMT_AU_MCRC_SIZE_OPT (R1700C020h[7]) = 1h.
+[PARA] BCRC_SIZEECU_AUFMT_BCRC_EN(R1700C010h[15])
+[PARA] The BCRC size is 0 bytes if= 0h.
+[PARA] ECU_AUFMT_BCRC_EN
+[PARA] The BCRC size is 4 byte if= 1h.
+[PARA] ECU_AUFMT_BCRC_EN
+[PARA] ECC_ITR_DISABLE(R1700C008h[11])
+[PARA] ECU_AUFMT_AU_ECC_ENC_DEC_DIS
+[PARA] LDPC parity size is 0 if(R1700C008h
+[PARA] ECU_AUFMT_AU_ECC_ENC_DEC_DIS
+[PARA] [11]) = 1h.
+[PARA] LDPC parity size is not 0 if(R1700C008h
+[PARA] ECU_AUFMT_AU_ECC_ENC_DEC_DIS
+[PARA] [11]) = 0h.
+## PAGE 412
+[TABLE_CAPTION] Table 27-24  Definitions for ECC Notation(continued)
+[TABLE]
+  | Notation | Definition |  | 
+  | ITR_CODE_SEL ECU_AUFMT_AU_ECC_ITR_CODE_SEL ECU_AUFMT_AU_ECC_ITR_CODE_SEL | ECU_AUFMT_AU_ECC_ITR_CODE_SEL If ECC_ITR_DISABLE = 0, LDPC code parity size equals: Parity size of code 0 if [13:12]) = 0h Parity size of code 1 if [13:12]) = 1h | (R1700C008h[13:12]) | (R1700C008h (R1700C008h
+  | ITR0_PARITY_SIZEDetermined by user selected code. |  |  | 
+  | ITR1_PARITY_SIZEDetermined by user selected code. |  |  | 
+  | ITR2_PARITY_SIZEDetermined by user selected code. |  |  | 
+  | ITR3_PARITY_SIZEDetermined by user selected code. 27.10.2Transfer Count Per AU Calculation Pseudo Code |  |  | 
+  | The following example shows the transfer count calculation pseudo code. The inputs of the |  |  | 
+  | procedure are from either register settings or descriptor bits. The outputs include total AU |  |  | 
+  | size and individual component size. Upper-case variables represent inputs or outputs; |  |  | 
+  | lower-case variables represent intermediate results. |  |  | 
+  | // Procedure Inputs |  |  | 
+  | HOST_SECTOR_SIZE |  |  | 
+  | HLBA_STRIP_MODE |  |  | 
+  | TWO_LBA_SET |  |  | 
+  | HLBA_SIZE |  |  | 
+  | NUM_HOST_SECTOR |  |  | 
+  | AUX_META_SEL |  |  | 
+  | AUX_SIZE |  |  | 
+  | META_SIZE |  |  | 
+  | META_MCRC_EN |  |  | 
+  | CW_PER_AU |  |  | 
+  | AU_MCRC_EN |  |  | 
+  | AU_MCRC_SIZE_OPT |  |  | 
+  | BCRC_SIZE |  |  | 
+  | ECC_ITR_DISABLE |  |  | 
+  | ITR_CODE_SEL |  |  | 
+  | ITR0_PARITY_SIZE |  |  | 
+  | ITR1_PARITY_SIZE |  |  | 
+  | ITR2_PARITY_SIZE |  |  | 
+  | ITR3_PARITY_SIZE |  |  | 
+## PAGE 413
+[PARA] // Procedure Output USER_DATA_SIZE // User data size PARITY_SIZE // Parity size FLASH_XF_COUNT // Total AU transfer count
+[PARA] // Procedure Body // User data bytes calculation user_bytes = HOST_SECTOR_SIZE*NUM_HOST_SECTOR;
+[PARA] // Non-user data calculation including BCRC, HLBA, and AUX/META // BCRC bytes bcrc_bytes = BCRC_SIZE*NUM_HOST_SECTOR;
+[PARA] // HLBA bytes if (HLBA_STRIP_MODE==0) { hlba_bytes = HLBA_SIZE*NUM_HOST_SECTOR; } else if (HLBA_STRIP_MODE==3) { hlba_bytes = (TWO_HLBA_EN+1)*HLBA_SIZE; } else { hlba_bytes = 0; }
+[PARA] // Aux bytes aux_bytes = AUX_META_SEL? AUX_SIZE: 0;
+[PARA] // Meta bytes meta_bytes = AUX_META_SEL? 0: META_SIZE;
+[PARA] // Parity size calculation // Meta MCRC bytes meta_mcrc_bytes = META_MCRC_EN*4;
+[PARA] // LDPC parity bytes itr_par_bytes = ECC_ITR_DISABLE? 0:
+## PAGE 414
+[PARA] (ITR_CODE_SEL==0h? ITR0_PAR_SIZE: (ITR_CODE_SEL==1h? ITR1_PAR_SIZE: (ITR_CODE_SEL==2h? ITR2_PAR_SIZE: ITR3_PAR_SIZE)));
+[PARA] // AU MCRC bytes au_mcrc_bytes = AU_MCRC_EN*(AU_MCRC_SIZE_OPT*2+4);
+[PARA] // Total parity bytes au_ecc_bytes = CW_PER_AU * (itr_par_bytes); total_par_bytes = au_ecc_bytes + meta_mcrc_bytes + au_mcrc_bytes;
+[PARA] // Total AU bytes (sum of all above components: user data, non-user data and parity) flash_xf_count_p = user_bytes + bcrc_bytes + hlba_bytes + aux_bytes + meta_bytes + total_par_bytes;
+[PARA] ///////////////////////////////////////// // Final output, rounded to 2-byte ///////////////////////////////////////// USER_DATA_SIZE = user_bytes; PARITY_SIZE = total_par_bytes; FLASH_XF_COUNT = flash_xfr_cnt_p + flash_xfr_cnt_p%2; // *********************************************************************
+[PARA] 27.10.3Flash Transfer Count Example 1
+[PARA] The following example shows the flash transfer count of an AU that has both metadata and user data, with only the AU MCRC turned on.
+[PARA] CW_PER_AU = 1 HOST_SECTOR_SIZE = 512 byte NUM_HOST_SECTOR = 4 BCRC_EN = 0 HLBA_SIZE = 4 bytes HLBA_STRIP_MODE = 0 TWO_LBA_EN = 0 AUX_META_SEL = 0 META_SIZE = 32 bytes META_MCRC_EN = 0
+## PAGE 415
+[PARA] AU_MCRC_EN = 1 AU_MCRC_SIZE_OPT = 0 ECC_ITR_DISABLE= 1
+[PARA] user_bytes = 512 * 4 = 2048 bytes bcrc_bytes = 0 hlba_bytes = 4 * 4 = 16 bytes aux_bytes = 0 meta_bytes = 32 bytes meta_mcrc_bytes = 0 au_ecc_bytes = 0 au_mcrc_bytes = 4 bytes flash_xfr_cnt_p = 2048 + 16 + 32 + 4 = 2100 bytes
+[PARA] USER_DATA_SIZE = 2048 bytes PARITY_SIZE = 4 bytes FLASH_XFR_COUNT = 2100 + 2100%2 = 2100 bytes
+[PARA] 27.10.4Flash Transfer Count Example 2
+[PARA] The following example shows the flash transfer count of an AU that has the MCRC schemes enabled for both metadata and user data.
+[PARA] CW_PER_AU = 2 HOST_SECTOR_SIZE = 512 bytes NUM_HOST_SECTOR = 8 BCRC_EN = 0 HLBA_SIZE = 4 bytes HLBA_STRIP_MODE = 0 AUX_META_SEL = 0 META_SIZE = 32 bytes META_MCRC_EN = 1 AU_MCRC_EN = 1 AU_MCRC_SIZE_OPT = 1 ECC_ITR_DISABLE = 1
+[PARA] user_bytes = 512 * 8 = 4096 bytes bcrc_bytes = 0 hlba_bytes = 4 * 8 = 32 bytes
+## PAGE 416
+[PARA] aux_bytes = 0 meta_bytes = 32 bytes meta_mcrc_bytes = 4 bytes au_ecc_bytes = 0 au_mcrc_bytes = 6 bytes flash_xfr_cnt_p = 4096 + 32 + 32 + 4 + 6 = 4170 bytes USER_DATA_SIZE = 4096 bytes PARITY_SIZE = 4 + 6 = 10 bytes FLASH_XF_COUNT = 4170 + 4170%2 = 4170 bytes
+[PARA] 27.10.5Flash Transfer Count Example 3
+[PARA] The following example shows the flash transfer count of an 8K AU.
+[PARA] CW_PER_AU = 4 HOST_SECTOR_SIZE = 1024 bytes NUM_HOST_SECTOR = 8 BCRC_EN = 0 HLBA_SIZE = 4 bytes HLBA_STRIP_MODE = 1 AUX_META_SEL = 0 META_SIZE = 32 bytes META_MCRC_EN = 1 AU_MCRC_EN = 1 AU_MCRC_SIZE_OPT = 0 ECC_ITR_DISABLE = 1
+[PARA] user_bytes = 1024 * 8 = 8192 bytes bcrc_bytes = 0 hlba_bytes = 0 aux_bytes = 0 meta_bytes = 32 bytes meta_mcrc_bytes = 4 bytes au_ecc_bytes = 0 au_mcrc_bytes = 4 bytes flash_xf_count_p = 8192 + 32 + 4 + 4 = 8232 bytes
+[PARA] USER_DATA_SIZE = 8192 bytes PARITY_SIZE = 8 bytes
+## PAGE 417
+[PARA] FLASH_XF_COUNT = 8232 + 8232%2 = 8232 bytes
+[PARA] 27.10.6Flash Transfer Count Example 4
+[PARA] The following example shows the flash transfer count of a 4K AU with user data ECC on.
+[PARA] CW_PER_AU = 2 HOST_SECTOR_SIZE = 512 bytes NUM_HOST_SECTOR = 8 BCRC_EN = 1 HLBA_SIZE = 4 bytes HLBA_STRIP_MODE = 1 AUX_META_SEL = 0 META_SIZE = 32 bytes META_MCRC_EN = 1 AU_MCRC_EN = 1 AU_MCRC_SIZE_OPT = 0 ECC_ITR_DISABLE = 0 ITR_CODE_SEL = 0 ITR0_PAR_SIZE = 210
+[PARA] user_bytes = 512 * 8 = 4096 bytes bcrc_bytes = 4 * 8 = 32 bytes hlba_bytes = 0 aux_bytes = 0 meta_bytes = 32 bytes meta_mcrc_bytes = 4 bytes au_ecc_bytes = 210 * 2 = 420 bytes au_mcrc_bytes = 4 bytes flash_xf_count_p = 4096 + 32 + 32 + 4 + 420 + 4 = 4588 bytes
+[PARA] USER_DATA_SIZE = 4096 bytes PARITY_SIZE = 4 + 420 + 4 = 428 bytes FLASH_XF_COUNT = 4588 + 4592%2 = 4588 bytes
+[PARA] 27.10.7Flash Transfer Count Example 5
+[PARA] The following example shows the flash transfer count of an 8K AU with user ECC enabled.
+[PARA] CW_PER_AU = 4
+## PAGE 418
+[PARA] HOST_SECTOR_SIZE = 1024 bytes NUM_HOST_SECTOR = 8 BCRC_EN = 1 HLBA_SIZE = 0 bytes HLBA_STRIP_MODE = 0 AUX_META_SEL = 0 META_SIZE = 32 bytes META_MCRC_EN = 0 AU_MCRC_EN = 1 AU_MCRC_SIZE_OPT = 1 ECC_ITR_DISABLE = 0 ITR_CODE_SEL = 0 ITR0_PAR_SIZE = 210
+[PARA] user_bytes = 1024 * 8 = 8192 bytes bcrc_bytes = 4 * 8 = 32 bytes hlba_bytes = 0 aux_bytes = 0 meta_bytes = 32 bytes meta_mcrc_bytes = 0 au_ecc_bytes = 210 * 4 = 840 bytes au_mcrc_bytes = 6 flash_xf_count_p = 8192 + 32 + 32 + 840 + 6 = 9102 bytes
+[PARA] USER_DATA_SIZE = 8192 bytes PARITY_SIZE = 840 + 4 = 844 bytes FLASH_XF_COUNT = 9102 + 9102%2 = 9102 bytes
+[PARA] 27.10.8Firmware Codeword Size Check
+[PARA] The codeword size in(R1700C02Ah[13:0]) is based on the
+[PARA] ECU_AU_FORMAT_CW_SIZE
+[PARA] selection in(R1700C01Eh[4:0]) and
+[PARA] ECU_AU_FORMAT_CONF_PTR
+[PARA] ECU_AU_FORMAT_CW_SIZE_SEL(Firmware can check the codeword size
+[PARA] R1700C01Eh[13:11]).
+[PARA] in the ECU by performing the following procedure:
+[PARA] 1.Select the AU format set to read and write by programmingECU_AU_FORMAT_CONF_PTR (R1700C01Eh[4:0]).
+[PARA] 2.Select the codeword to read by programming(R1700C01Eh
+[PARA] ECU_AU_FORMAT_CW_SIZE_SEL
+[PARA] [13:11]).
+## PAGE 419
+[PARA] 3.Set(R1700C01Eh[8]) to 1h, then wait for it to be cleared by the ECU_AU_FORMAT_CHK_EN hardware.
+[PARA] 4.Read(R1700C02Ah[13:0]).
+[PARA] ECU_AU_FORMAT_CW_SIZE
+## PAGE 420
+[H2] 27.11ECU Status and Error Handling
+[PARA] In the ECU, there are three types of errors or statuses:
+[BULLET] Data related errors or statuses—The firmware can be programmed to finish the rest of traffic
+[BULLET] or to abort. For this type of error, the ECU asserts an AU fail to the sequencer with a valid AU_ID.
+[BULLET] Fatal error—The user must reset the ECU/NAND flash controller or issue an immediate abort
+[BULLET] command to the NAND flash controller. For this type of error, the ECU asserts an ECU interrupt without AU_ID information.
+[BULLET] Statistical status—The firmware can program the ECU statistical registers to reset the
+[BULLET] statistical status.
+[PARA] 27.11.1Data Related Errors
+[PARA] The ECU updates the data related errors for each AU and asserts an AU fail to the sequencer with a valid AU_ID. The encoder status is reported to the ECU encoder status registers, and the decoder status is reported to the decoder status registers.
+[PARA] 27.11.1.1Encoder Data Related Errors
+[PARA] The ECU encoder can have the following statuses:
+[BULLET] AXI Error
+[BULLET] HLBA Mismatch Error
+[BULLET] Encoder DPP Error
+[BULLET] MPECC Error
+[BULLET] Resume ECU
+[PARA] AXI Error
+[PARA] The data from the AXI has 1-bit parity per 8-bit data. The ECU checks the AXI parity at the encoding path.
+[PARA] HLBA Mismatch Error
+[PARA] The ECU can be configured to check HLBA status during program operations. The HLBA
+[PARA] compare mismatch status is reported to(R1700C040h[5]).
+[PARA] ECU_ENC_HLBA_MMATCH
+[PARA] Encoder DPP Error
+[PARA] The ECU adds CRC or parity checking for the memories in the encoder and reports an error
+[PARA] to(R1700C040h[2]). The specific DPP errors of each memory are ECU_ENC_DPP_ERR reported toECU Encoder DPP Status(R1700C048h). These errors include the following:
+[BULLET] ECU_LDPC_ENC_CMEM_DPP_ERR(R1700C048h[15])—DPP error for the LDPC encoder code
+[BULLET] memory
+[BULLET] ECU_ENC_CW_BUF_DPP_ERR(R1700C048h[14])—DPP error for encoder code word buffer
+[BULLET] ECU_SCR_SEED_MAP_DPP_ERR(R1700C048h[10])— DPP error of the scrambler seed
+[BULLET] mapping table memory.

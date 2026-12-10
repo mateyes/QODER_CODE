@@ -1,0 +1,478 @@
+## PAGE 651
+[TABLE_CAPTION] Table 30-24  ONFI Source Synchronous Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | AC Spec 20/33/50/66/83/100 MHz (50/30/20/15/12/10 ns) | Timing Control
+  | tAC | Access window of DQ[7:0] from CLK | 20 ns maximum | Don’t care DQ[7:0] becomes input mode much earlier
+  | tADL | Address cycle to data loading time | 100/100/70/70/70/70 ns minimum | register setting tCAD x (T8 + 1) = (T1+T2) x T3) x (T8+1)
+  | tCADf/tCADs | Command, Address, Data delay | 25 ns or 45 ns minimum | register setting (T1 + T2) x T3
+  | tCAH | Command/Address DQ hold time | 10/5/4/3/2.5/2 ns minimum | T2
+  | tCALH | CLE and ALE hold time | 10/5/4/3/2.5/2 ns minimum | T2
+  | tCALS | CLE and ALE setup time | 10/5/4/3/2.5/2 ns minimum | T1
+  | tCAS | Command/Address DQ setup time | 10/5/4/3/2.5/2 ns minimum | T1
+  | tCCS | Change column setup time | 500 ns or value in parameter page | register setting tCAD x T5 = ((T1 + T2) x T3) x T5
+  | tCH | CE_N hold time | 10/5/4/3/2.5/2 ns minimum | T2
+  | tCS | CE_N setup time | 35/25/15/15/15/15 ns minimum | register setting (T1 + T2) x (TCS + 1)
+  | tDH | Data DQ hold time | 5/2.5/1.7/1.3/1.1/0.9 ns minimum | T1/T2 setting
+  | tDQSCK | Access window of DQS from CLK | 20 ns maximum | Don’t care. DQ[7:0] is latched by DQS signal
+  | tDQSD | W/R_N low to DQS/DQ driven by device | 20 ns max | Don’t care. DQS input signal is masked by control signal
+  | tDQSH | DQS input high pulse width | 0.4 tCK minimum 0.6 tCK maximum | T2
+  | tDQSHZ | W/R_N high to DQS/DQ tri-state by device | 20 ns max | Don’t care. DQS input signal is masked by control signal
+  | tDQSL | DQS input low pulse width | 0.4 tCK minimum 0.6 tCK maximum | T1
+  | tDQSQ | DQS-DQ skew, DQS to last DQ valid per access | 5/2.5/1.7/1.3/1.0/0.85 ns max | Register setting T7 per channel
+  | tDQSS | Data input to first DQS latching transition | 0.75 tCK minimum 1.25 tCK maximum | No issue
+  | tDS | Data DQ setup time | 5/3/2/1.5/1.1/0.9 ns minimum | T1/T2 setting
+## PAGE 652
+[TABLE_CAPTION] Table 30-24  ONFI Source Synchronous Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | AC Spec 20/33/50/66/83/100 MHz (50/30/20/15/12/10 ns) | Timing Control
+  | tDSH | DQS falling edge to CLK rising - hold time | 0.2 tCK minimum | No issue
+  | tDSS | DQS falling edge to CLK rising - setup time | 0.2 tCK minimum | No issue
+  | tDVW | Output data valid window | tDVW = tQH - tDQSQ 10.5/7.4/4.9/3.65/2.96/2.45T7 per channel ns | Register setting
+  | tFEAT | Busy time for SET FEATURE and GET FEATURE | 1 µs max | Controlled by firmware
+  | tHP | Half-clock period | minimum tCKL/tCKH | T1/T2
+  | tITC | Interface and Timing Mode Change time | 1 µs maximum | Controlled by firmware
+  | tJIT | Deviation of a given tCK from tCK | 0.7/0.7/0.7/0.6/0.6/0.5 ns minimum/maximum | PLL
+  | tQH | DQ-DQS hold, DQS to first DQ to go non-valid | tQH = tHP - tQHS 21.5/12.9/8.6/6.45/5.16/4.3 ns | Register setting T7 per channel
+  | tQHS | Data hold skew factor | 6/3/2/1.5/1.2/1.0 ns maximum | Register setting T7 per channel
+  | tRHW | Data output cycle to command/address or data input cycle | 100 ns minimum | Register setting tCAD + T4
+  | tRR | Ready to data output cycle (data only) | 20 ns minimum | Not using R/B signal
+  | tRST | Device reset time (READ/PROG/ERASE) | 5/10/500 µs maximum | Controlled by firmware
+  | tWB | CLK rising edge to SR[6] low | 100 ns maximum | Register setting tCAD + T4
+  | tWHR | Command/Address or data input cycle to data output cycle | 80/60/60/60/60/60 ns minimum | Register setting tCAD x T5 = ((T1+T2) x T3) x T5
+  | tWPRE | DQS write preamble | 1.5 tCK minimum | Register setting (T1 + T2) x 1.5 + TWPRE
+  | tWPST | DQS write postamble | 1.5 tCK minimum | Register setting (T1 + T2) x (TWPST - 1)
+  | tWRCK | W/R_N low to data output cycle | 20 ns minimum | Does not have this timing
+  | tWW | WP_N transition to command cycle | 100 ns minimum | tCAD + T4
+## PAGE 653
+[PARA] 30.4.2.4Timing Parameter Reference Guide
+[PARA] Table 30-25 and Table 30-26 are timing register–setting reference guides for ONFI source synchronous devices in Sequencer mode operations.
+[PARA] Table 30-25 is for a device with tCADf timing.
+[PARA] Table 30-26 is for the device with tCADs timing.
+[PARA] These tables are for reference only, so the actual clock frequency and the timing register setting must be determined by the target NAND flash device requirement and the system configuration.
+[TABLE_CAPTION] Table 30-25  NAND Flash Timing Register Setting Reference (ONFI Source Synchronous Device with
+[TABLE]
+  | tCADf = 25 ns) Speed Mode | Mode0 (20 MHz) |  |  | Mode1 (33 MHz) |  |  | Mode2 (50 MHz) |  |  | Mode3 (66 MHz) |  |  | Mode4 (83 MHz) |  |  |  | Mode5 (100 | MHz) | 
+  | FC_CLK1 (MHz) |  | 160 |  |  | 133 |  |  | 200 |  |  | 133 |  |  |  | 166 |  |  | 200 | 
+[PARA] RegisterActualActualActualActualActualActua
+[PARA] Register settingRegisterRegisterRegisterRegisteRegisterl Time
+[PARA] valueTimeTimeTimeTimeTimevalue
+[PARA] (ns)valuevaluevaluer value(ns)(ns)
+[PARA] (ns)(ns)(ns)
+[PARA] NFID_T1_SEQ_S3h251h15.041h100h7.520h6.020h5 YN
+[PARA] NFID_T2_SEQ_S3h251h15.041h100h7.520h6.020h5 YN
+[PARA] NFID_T3_SEQ_S0h500h30.081h401h30.082h36.142h30 YN
+[PARA] NFID_T4_SEQ_S0h1002h120.322h1004h105.285h108.436h100 YN
+[PARA] NFID_T5_SEQ_S3h2006h210.564h2006h210.565h216.876h210 YN
+[PARA] NFID_T8_SE1h1003h120.321h802h90.241h72.292h90 Q(R1700E032h [3:0])
+[PARA] NFID_TCS0h500h30.080h20ns0h15.041h24.101h20 (R1700E034h [3:0])
+[PARA] NFID_TWPST3h2tCK3h2tCK3h2tCK3h2tCK3h2tCK3h2tCK (R1700E036h [3:0])
+[PARA] NFID_TWPRE0h1.5tCK0h1.5tCK0h1.5tCK0h1.5tCK0h1.5tCK0h1.5tC
+[PARA] (R1700E038hK [7:4])
+[TABLE_CAPTION] Table 30-26  NAND Flash Timing Register Setting Reference (ONFI Source Synchronous Device with
+[TABLE]
+  | tCADs = 45 ns) Speed Mode | Mode0 (20 MHz) |  |  |  | Mode1 (33 MHz) |  |  |  | Mode2 (50 MHz) |  |  |  | Mode3 (66 MHz) |  |  |  | Mode4 (83 MHz) |  |  |  | Mode5 (100 MHz) |  |  | 
+  | FC_CLK1 (MHz) | Registe |  | 160 | Actual |  |  | 133 | Actual |  |  | 200 | Actual |  |  | 133 | Actual |  |  | 166 | Actual |  |  | 200 | Actual
+  | Register setting | r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns)
+  | NFID_T1_SEQ_S |  | 3h |  | 25 |  | 1h |  | 15.04 |  | 1h |  | 10 |  | 0h |  | 7.52 |  | 0h |  | 6.02 |  | 0h |  | 5
+  | YN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T2_SEQ_S |  | 3h |  | 25 |  | 1h |  | 15.04 |  | 1h |  | 10 |  | 0h |  | 7.52 |  | 0h |  | 6.02 |  | 0h |  | 5
+  | YN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 654
+[TABLE_CAPTION] Table 30-26  NAND Flash Timing Register Setting Reference (ONFI Source Synchronous Device with
+[TABLE]
+  | tCADs = 45 ns)(continued) Speed Mode | Mode0 (20 MHz) |  |  |  | Mode1 (33 MHz) |  |  |  | Mode2 (50 MHz) |  |  |  | Mode3 (66 MHz) |  |  |  | Mode4 (83 MHz) |  |  |  | Mode5 (100 MHz) |  |  | 
+  | FC_CLK1 (MHz) | Registe |  | 160 | Actual |  |  | 133 | Actual |  |  | 200 | Actual |  |  | 133 | Actual |  |  | 166 | Actual |  |  | 200 | Actual
+  | Register setting | r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns) | Registe r value |  |  | Time (ns)
+  | NFID_T3_SEQ_S |  | 0h |  | 50 |  | 1h |  | 60.16 |  | 2h |  | 60 |  | 2h |  | 45.12 |  | 3h |  | 48.19 |  | 4h |  | 50
+  | YN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T4_SEQ_S |  | 0h |  | 100 |  | 1h |  | 120.32 |  | 1h |  | 100 |  | 3h |  | 105.28 |  | 4h |  | 108.43 |  | 4h |  | 100
+  | YN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T5_SEQ_S |  | 3h |  | 200 |  | 3h |  | 240.64 |  | 3h |  | 240 |  | 4h |  | 225.6 |  | 4h |  | 240.96 |  | 3h |  | 200
+  | YN |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T8_SEQ |  | 1h |  | 100 |  | 1h |  | 120.32 |  | 1h |  | 120 |  | 1h |  | 90.24 |  | 1h |  | 96.39 |  | 1h |  | 100
+  | (R1700E032h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3:0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_TCS |  | 0h |  | 50ns |  | 0h |  | 30.08ns |  | 0h |  | 20ns |  | 0h |  | 15.04ns |  | 1h |  | 24.10ns |  | 1h |  | 15
+  | (R1700E034h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3:0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_TWPST |  | 3h |  | 2tCK |  | 3h |  | 2tCK |  | 3h |  | 2tCK |  | 3h |  | 2tCK |  | 3h |  | 2tCK |  | 3h |  | 2tCK
+  | (R1700E036h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3:0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_TWPRE0h1.5tCK0h1.5tCK0h1.5tCK0h1.5tCK0h1.5tCK0h1.5tCK |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | (R1700E038h |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [7:4]) 30.4.2.5Timing Diagrams |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | This subsection presents ONFI source synchronous timing diagrams for different cycles.It |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | contains the following figures: Source Synchronous Mode Command Cycle Source Synchronous Mode Address Cycle Source Synchronous Mode Data Output Cycle (Data Input Cycle From NAND Flash Device Perspective) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 655
+[BULLET] Source Synchronous Mode Data Input Cycle (Data Output Cycle From NAND Flash Device
+[BULLET] Perspective)
+[FIG_CAPTION] Figure 30-13  Source Synchronous Mode Command Cycle
+[FIGURE img/fig_p0655_117.png]
+[FIG_CAPTION] Figure 30-14  Source Synchronous Mode Address Cycle
+[FIGURE img/fig_p0655_393.png]
+## PAGE 656
+[FIG_CAPTION] Figure 30-15  Source Synchronous Mode Data Output Cycle (Data Input Cycle From NAND Flash
+[FIGURE img/fig_p0656_87.png]
+[PARA] Device Perspective)
+[FIG_CAPTION] Figure 30-16  Source Synchronous Mode Data Input Cycle (Data Output Cycle From NAND Flash
+[FIGURE img/fig_p0656_383.png]
+[PARA] Device Perspective)
+## PAGE 657
+[PARA] 30.4.3JEDEC Toggle 1 Device Interface Timing Parameters
+[PARA] This section describes the timing parameters for JEDEC Toggle 1 device interfaces. It includes the following topics:
+[BULLET] Timing Parameter Control Registers
+[BULLET] Main Timing Parameters
+[BULLET] Other Timing Parameters
+[BULLET] Timing Parameter Reference Guide
+[PARA] 30.4.3.1Timing Parameter Control Registers
+[PARA] The NAND interface timing for the JEDEC Toggle 1 device is controlled by T1 through T9 parameters, as listed in Table 30-27. Indirect mode and Sequencer mode have interface timing controlled by different registers.
+[PARA] The field(R1700E034h[15]) allows DQS/RE to run at FC_CLK1 speed. When
+[PARA] NFID_SAME_DR
+[PARA] NFID_SAME_DR(R1700E034h[15]) is 0, T1~T4 controls WE/RE/DQS width and T1~T4 are
+[PARA] used as base timing control parameters. When(R1700E034h[15]) is 1,
+[PARA] NFID_SAME_DR
+[PARA] T1~T4 are used as base timing control parameters.
+[TABLE_CAPTION] Table 30-27  JEDEC Toggle 1 Device Timing Parameters
+[TABLE]
+  | Parameter | Indirect Mode |  |  | Sequencer Mode |  | 
+  | T1 | NFID_T1_IND_JDC |  |  | NFID_0_T1_SEQ_JDC |  | 
+  | T2 | NFID_T2_IND_JDC |  |  | NFID_0_T2_SEQ_JDC |  | 
+  | T3 | NFID_T3_IND_JDC |  |  | NFID_0_T3_SEQ_JDC |  | 
+  | T4 | NFID_T4_IND_JDC |  |  | NFID_0_T4_SEQ_JDC |  | 
+  | T7 | NFID_DELAY_TEST_CH0 NFID_DELAY_TEST_CH7 |  | through | NFID_DELAY_TEST_CH0 NFID_DELAY_TEST_CH7 |  | through
+  | T8 | NFID_T8_IND | (R1700E032h[11:8]) |  | NFID_T8_SEQ | (R1700E032h[3:0]) | 
+  | T9 | NFID_T9_IND | (R1700E032h[15:12]) |  | NFID_T9_SEQ | (R1700E032h[7:4]) | 
+  | Configure the miscellaneous timing usingFlash Interface Timing Control 6(R1700E032h) |  |  |  |  |  | 
+  | through Flash Interface Timing Control 9 |  |  | (R1700E038h). |  |  | 
+## PAGE 658
+[PARA] 30.4.3.2Main Timing Parameters
+[PARA] This section describes the main timing parameters for JEDEC Toggle 1 devices:
+[TABLE_CAPTION] Table 30-28  JEDEC Toggle 1 Device Interface Timing Parameters
+[TABLE]
+  | Parameter | Description |  | Set-up |  |  |  | Comments |  |  |  | 
+  | T1 | RE_N signal low pulse width and DQS signal low/high push width |  | Check the JEDEC/Toggle RE_NDQS set the T1 value using FC_CLK1frequency so that the timing becomes T1 x 1/ FC_CLK1 | / | specification, and . |  | For example, = 15 ns and high/low = 6.5 ns, then the firmware must set FC_CLK1 0h. | to 133 MHz and T1 to | RE_N/DQS |  | cycle
+  | T2 FC_CLK1 FC_CLK1 | RE_N signal high pulse width |  | Check the JEDEC/Toggle RE_Nspecification, and setns and high/low = 6.5 ns, then the T2 value using frequency so that the timingFC_CLK1 = 133MHz and T2 = becomes T2 x 1/ |  |  | . | For example, RE_N cycle = 15 the firmware must set 0h. |  |  |  | 
+  | T3 FC_CLK1 FC_CLK1 | WE_N | signal low pulse width | Check the JEDEC/Toggle WE_Nspecification, and setns and high/low = 12.5 ns, then the T3 value using frequency so that the timing= 133 MHz and T3 = 1h. becomes T3 x 1/ |  |  | . | For example, the firmware must setFC_CLK1 |  | WE_N | cycle =30 | 
+  | T4 FC_CLK1 FC_CLK1 | WE_N | signal low pulse width | Check the JEDEC/Toggle WE_Nspecification, and setns and high/low = 12.5 ns, then the T4 value using frequency so that the timing= 133 MHz and T4 = 1h. becomes T4 x 1/ |  |  | . | For example, the firmware must setFC_CLK1 |  | WE_N | cycle = 30 | 
+  | T7 30.4.3.3Other Timing Parameters | DELAY_TEST_S DQS-DQ skew for read data latch timing |  | Check Toggle1 tDQSQ (DQS-DQ skew) specification. DLL Control 1 for Channel 0 (R1700E280h) throughDLL Monitor CH7 |  |  |  | Valid when NFID_BYPASS_EN_CHx = 1 |  |  |  | 
+  | Other NAND flash signal timing parameters are controlled by T1 to T9 settings, as shown in |  |  |  |  |  |  |  |  |  |  | 
+  | Table 30-29 . |  |  |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 30-29  JEDEC Toggle 1 Device Other Timing Parameters
+[TABLE]
+  | Parameter | Description | JEDEC/Toggle AC Spec 33/40/66/83/100 MHz | Timing Control
+  | tRC | Read cycle time | 30/25/15/12.5/10 ns min | Fixed to 1T
+  | tWC | Write cycle time | 25 ns min | T3 + T4
+  | tREH/tRP | RE_N high/low time | 13/11/6.5/5/4 ns min | Fix to FC_CLK1/2
+  | tWH/tWP | WE_N high/low time | 11 ns min | T3/T4
+  | tCALS | CLE/ALE setup time | 15 ns min | T3 + T4 (first cycle) or T3
+  | tCALH | CLE/ALE hold time | 5 ns min | T4
+## PAGE 659
+[TABLE_CAPTION] Table 30-29  JEDEC Toggle 1 Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | JEDEC/Toggle AC Spec 33/40/66/83/100 MHz | Timing Control
+  | tCDQSH | DQS hold time for data input finish | 100 ns min | (T4 + 1 + TWPSTH × 4 + 1) × FC_CLK1
+  | tCS | CE setup time | 20 ns min | (T3 + T4) x (TCS + 1)
+  | tCH | CE hold time | 5 ns min | (T3 + T4) x 8
+  | tCAS | Command/Address setup time | 5 ns min | T3
+  | tCAH | Command/Address hold time | 5 ns min | T4
+  | tDS | Data setup time | 4/3.3/2/1.1/0.9 ns min | T1/2 or T2/2
+  | tDH | Data hold time | 3.6/3/1.8/1.1/0.9 ns min | T1/2 or T2/2
+  | tADL | Address to data loading time | 300 ns min | (T3 + T4) x (T8 + 1)
+  | tRR | Ready to RE low | 20/20/20/10/10 ns min | (T2 + T1) x 2
+  | tCR | CE to RE delay | 10 ns min | Does not have this timing
+  | tAR | ALE to RE delay | 10 ns min | Does not have this timing
+  | tCLR | CLE to RE delay | 10 ns min | Covered by tWHR
+  | tDSC | Data strobe cycle time | 30/25/15/12.5/10 ns min | T1 + T2
+  | tDSL (tDQSL) | DQS input low pulse width | 13/11/6.5/5/4 ns min | T1
+  | tDSH (tDQSH) | DQS input high pulse width | 13/11/6.5/5/4 ns min | T2
+  | tWHR/tWHR2 | WE_N high to RE_N low random data output | 120/300 ns min | (T3 + T4) x (T9 + 1)
+  | tDQSD | RE_N to DQS and DQ delay | 25 ns min | Don’t care
+  | tRPRE | Read preamble | 15 ns min | (T1 + T2) x (TRPRE + 1)
+  | tRPST | Read postamble | tDQSD + 0.5 x tRC | (T1 + T2) x TRPST
+  | tRPSTH | Read postamble hold time | 5 ns | (TRPSTH + 1) x 2 x FC_CLK1
+  | tWPRE | Write preamble | 15 ns min | Covered by tADL
+  | tWPST | Write postamble | 6.5 ns min | TWPST + 1
+  | tWPSTH | Write postamble hold time | 5 ns | TWPSTH
+  | tDQSQ | Output skew among data output and corresponding QS | 2.5/2/1.4/1/0.8 ns max | DLL per channel
+  | tQHS | DQ hold skew factor | 2.5/2/1.4/1/0.8 ns max | DLL per channel
+## PAGE 660
+[TABLE_CAPTION] Table 30-29  JEDEC Toggle 1 Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | JEDEC/Toggle AC Spec 33/40/66/83/100 MHz | Timing Control
+  | tQH | Output hold time from DQS | tREH/tRP - tQHS | DLL per channel
+  | tRST | Resetting time (READ/PROG/ERASE) | 5/10/500 µs | No issue, F/W can handle it
+  | tCCS 30.4.3.4Timing Parameter Reference Guide | Change column setup time |  | (T3 + T4 + 2) × (tCCS + 2) tCCS isNFID_TCCS (R1700E030h[11:8])
+  | Table 30-30 is a timing register setting reference guide for JEDEC Toggle 1 devices in |  |  | 
+  | Sequencer mode operation. This table is for reference only, so the actual clock frequency |  |  | 
+  | and the timing register setting must be determined by the target NAND flash device |  |  | 
+  | requirement and the system configuration. |  |  | 
+[TABLE_CAPTION] Table 30-30  NAND Flash Timing Register Setting Reference (JEDEC Toggle 1 Device)
+[TABLE]
+  | Speed Mode |  | 33 MHz |  |  | 40 MHz |  |  | 66 MHz |  |  | 83 MHz |  | 100 MHz |  | 
+  | FC_CLK1 (MHz) |  | 133 |  |  | 160 |  |  | 133 |  |  | 166 |  |  | 200 | 
+[PARA] RegisterActualActualActualActualActual
+[PARA] Register settingRegisterRegisterRegisterRegisterTime
+[PARA] valueTimeTimeTimeTimevalue
+[PARA] (ns)valuevaluevalue(ns)(ns)
+[PARA] (ns)(ns)
+[PARA] NFID_0_T1_SEQ_J1h15.041h12.5ns0h7.520h6.020h5 DC
+[PARA] NFID_0_T2_SEQ_J1h15.041h12.5ns0h7.520h6.020h5 DC
+[PARA] NFID_0_T3_SEQ_J1h15.041h12.51h15.042h18.072h15 DC
+[PARA] NFID_0_T4_SEQ_J1h15.041h12.51h15.041h12.052h15 DC
+[PARA] NFID_T8_SEQ9h300.811h3009h300.89h301.209h300 (R1700E032h[3:0])
+[PARA] NFID_T9_SEQ9h300.811h3009h300.89h301.209h300 (R1700E032h[7:4])
+[PARA] NFID_TCS0h30.080h25ns0h30.080h30.120h30 (R1700E034h[3:0])
+[PARA] NFID_TRPRE0h30.080h25ns0h15.041h24.101h20 (R1700E038h[11:8])
+[PARA] NFID_TRPST2h60.152h50ns3h45.113h36.143h30 (R1700E036h[11:8])
+[PARA] NFID_TRPSTH0h15.04ns0h12.5ns0h15.04ns0h12.05ns0h10 (R1700E036h [15:12])
+[PARA] NFID_TWPST0h7.52ns1h12.5ns0h7.52ns1h12.05ns1h10 (R1700E036h[3:0])
+[PARA] NFID_TWPSTH0h7.52ns0h6.25ns0h7.52ns0h6.02ns0h5 (R1700E036h[7:4])
+[PARA] Configure the miscellaneous timing usingFlash Interface Timing Control 6(R1700E032h)
+[PARA] through(R1700E038h). Flash Interface Timing Control 9
+## PAGE 661
+[PARA] 30.4.4JEDEC Toggle2/3/4, NV DDR2/3 Device Interface Timing Parameters
+[PARA] This section describes the timing parameters for JEDEC Toggle 2/NV DDR2 device interfaces. It contains the following topics:
+[BULLET] Timing Parameter Control Registers
+[BULLET] Main Timing Parameters
+[BULLET] Other Timing Parameters
+[BULLET] Timing Parameter Reference Guide
+[PARA] 30.4.4.1Timing Parameter Control Registers
+[PARA] NAND interface timing for JEDEC Toggle 2/3/4/NV DDR2/3 device is controlled by T1 through T9 parameters, as listed in Table 30-31. Indirect mode and Sequencer mode have interface timing controlled by different registers.
+[TABLE_CAPTION] Table 30-31  JEDEC Toggle 2/NV DDR2 Device Timing Parameters
+[TABLE]
+  | Parameter | Indirect Mode |  |  | Sequencer Mode | 
+  | T1 | NFID_T1_IND_JDC |  |  | NFID_0_T1_SEQ_JDC | 
+  | T2 | NFID_T2_IND_JDC |  |  | NFID_0_T2_SEQ_JDC | 
+  | T3 | NFID_T3_IND_JDC |  |  | NFID_0_T3_SEQ_JDC | 
+  | T4 | NFID_T4_IND_JDC |  |  | NFID_0_T4_SEQ_JDC | 
+  | T7 NFID_DELAY_TEST_CH7 | NFID_DELAY_TEST_CH0 through |  |  | NFID_DELAY_TEST_CH0 throughNFID_DELAY_TEST_CH7 | 
+  | T8 | NFID_T8_IND | (R1700E032h[11:8]) |  | NFID_T8_SEQ | (R1700E032h[3:0])
+  | T9 | NFID_T9_IND | (R1700E032h[15:12]) |  | NFID_T9_SEQ | (R1700E032h[7:4])
+  | Configure the miscellaneous timing usingFlash Interface Timing Control 6(R1700E032h) |  |  |  |  | 
+  | through Flash Interface Timing Control 9 30.4.4.2Main Timing Parameters |  |  | (R1700E038h). |  | 
+  | This section describes the main timing parameters for Toggle 2/3/4/NV DDR2/3 devices: |  |  |  |  | 
+[TABLE_CAPTION] Table 30-32  JEDEC Toggle 2/NV DDR2 Device Interface Timing Parameters
+[TABLE]
+  | Parameter | Description | Set-up |  | Comments
+  | T1 FC_CLK1 FC_CLK1 |  | Check the JEDEC/Toggle2/3/4 DQSspecification, and set thelow pulse, which is always fixed at T1 value using frequency so that the timing becomes T1 x 1/ | . | T1 does not control RE_N/DQS 1T.
+  | T2 FC_CLK1 FC_CLK1 |  | Check the JEDEC/Toggle2/3/4 DQSspecification, and set thehigh pulse, which is always fixed T2 value using frequency so that the timing becomes T2 x 1/ | . | T2 does not control RE_N/DQS at 1T.
+## PAGE 662
+[TABLE_CAPTION] Table 30-32  JEDEC Toggle 2/NV DDR2 Device Interface Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description |  | Set-up |  |  | Comments
+  | T3 | WE_N width | signal low pulse | Set the T3 value using FC_CLK1 timing becomes T3 x 1/ FC_CLK1 | frequency so that the | . | Refer to section 30.3.1,Clock Speed Configuration.
+  | T4 | WE_N width | signal low pulse | Set the T4 value using FC_CLK1 timing becomes T4 x 1/ FC_CLK1 | frequency so that the | . | Refer to section 30.3.1,Clock Speed Configuration.
+  | T7 30.4.4.3Other Timing Parameters | DELAY_TEST_S (DQS-DQ skew for read data latch timing) |  | Check Toggle2/3/4/NV DDR2/3 tDQSQ (DQS-DQ skew) specification. DLL Control 1 for Channel 0 (R1700E280h) throughDLL Monitor CH7 |  |  | Valid when NFID_BYPASS_EN_CHx = 1.
+  | Other NAND flash signal timing parameters are controlled by T1 to T9 settings, as shown in |  |  |  |  |  | 
+  | Table 30-33 |  |  |  |  |  | 
+[TABLE_CAPTION] Table 30-33  JEDEC Toggle 2/NV DDR2 Device Other Timing Parameters
+[TABLE]
+  | Parameter | Description | JEDEC/Toggle 2 AC Spec 100/133/166/200 MHz | Timing Control
+  | tRC | Read cycle time | 10/7.5/6/5 ns min | Fixed to FC_CLK1
+  | tWC | Write cycle time | 25 ns min | T3 + T4 + 2
+  | tREH/tRP | RE_N high/low time | 4/3/2.4/2 ns min | Fix to FC_CLK1/2
+  | tWH/tWP | WE_N high/low time | 11 ns min | (T3+1)/(T4+1)
+  | tCALS | CLE/ALE setup time | 15 ns min | T3 + T4 (first cycle) or T3
+  | tCALH | CLE/ALE hold time | 5 ns min | T4
+  | tCDQSH | DQS hold time for data input finish | 100 ns min | (T4 + 1 + TWPSTH × 4 + 1) × FC_CLK1
+  | tCS | CE setup time | 20 ns min | ((T3+T4+2) x (TCS+1)) + T4+1
+  | tCH | CE hold time | 5 ns min | T4+2
+  | tCAS | Command/Address setup time | 5 ns min | T3
+  | tCAH | Command/Address hold time | 5 ns min | T4
+  | tDS | Data setup time | 0.9/0.75 /0.55/0.4 ns min | T1/2 or T2/2
+  | tDH | Data hold time | 0.9/0.75/0.55/0.4 ns min | T1/2 or T2/2
+  | tADL | Address to data loading time | 300 ns min | ((T3+T4+4) x (TADL+1))+T4+1
+## PAGE 663
+[TABLE_CAPTION] Table 30-33  JEDEC Toggle 2/NV DDR2 Device Other Timing Parameters(continued)
+[TABLE]
+  | Parameter | Description | JEDEC/Toggle 2 AC Spec 100/133/166/200 MHz | Timing Control |  | 
+  | tRR | Ready to RE low | 20 ns min | (T2 + T1) x 2 |  | 
+  | tCR | CE to RE delay | 10 ns min | Does not have this timing |  | 
+  | tAR | ALE to RE delay | 10 ns min | Does not have this timing |  | 
+  | tCLR | CLE to RE delay | 10 ns min | Covered by tWHR |  | 
+  | tDSC FC_CLK1 | Data strobe cycle time | 10/7.5/6/5 ns min | Fixed to 1 |  | cycle time
+  | tDSL (tDQSL) FC_CLK1 | DQS input low pulse width | 4/3/2.4/2 ns min | Fixed to | /2 | 
+  | tDSH (tDQSH) FC_CLK1 | DQS input high pulse width | 4/3/2.4/2 ns min | Fixed to | /2 | 
+  | tWHR/tWHR2 | WE_N high to RE_N low random data output | 120/300 ns min | (T3 + T4) x (T9 + 1) |  | 
+  | tDQSD/tDQSRE | RE_N to DQS and DQ delay | 25 ns min | Don’t care |  | 
+  | tRPRE | Read preamble | 15 ns min | (T1 + T2 + 2) x (TRPRE + 1) |  | 
+  | tRPST | Read postamble | tDQSD + 0.5 x tRC | (T1 + T2 + 2) x (TRPST+1) |  | 
+  | tRPSTH | Read postamble hold time | 5 ns | (TRPSTH + 1) x 2 x FC_CLK1 |  | 
+  | tWPRE | Write preamble | 15 ns min | Covered by tADL |  | 
+  | tWPST | Write postamble | 6.5 ns min | TWPST + 1 |  | 
+  | tWPSTH | Write postamble hold time | 5 ns | TWPSTH |  | 
+  | tDQSQ | Output skew among data output and corresponding QS | 0.8/0.6/0.5/0.4 ns max | DLL per channel |  | 
+  | tQHS | DQ hold skew factor | 0.8/0.6/0.5/0.4 ns max | DLL per channel |  | 
+  | tQH | Output hold time from DQS | tREH/tRP - tQHS | DLL per channel |  | 
+  | tRST | Resetting time (READ/PROG/ERASE) | 10/30/200 µs | No issue, F/W can handle it |  | 
+  | tCCS | Change column setup time |  | (T3 + T4 + 4) x (tCCS +2) tCCS isNFID_TCCS (R1700E030h[11:8]) |  | 
+## PAGE 664
+[PARA] 30.4.4.4Timing Parameter Reference Guide
+[PARA] Table 30-34 is a timing register setting reference guide for Toggle 2/NV DDR2 devices in Sequencer mode operation. This table is for reference only, so the actual clock frequency and the timing register setting must be determined by the target NAND flash device requirement and the system configuration.
+[TABLE_CAPTION] Table 30-34  Sequencer Mode Timing Register Setting Guide for Toggle 2/NV DDR2 Devices
+[TABLE]
+  | Speed Mode |  |  |  | 133 MHz |  |  |  | 166 MHz |  |  |  |  | 200 MHz |  |  | 
+  | FC_CLK1 (MHz) |  |  |  | 133 |  |  |  |  | 166 |  |  |  |  | 200 |  | 
+  | Register setting |  |  | Register value |  | Actual Time | (ns) | Register value |  |  | Actual Time | (ns) | Register value |  |  | Actual Time | (ns)
+  | NFID_0_T1_SEQ_JDC |  |  | 0h |  |  | 7.52 | 0h |  |  |  | 6.02 | 0h |  |  |  | 5
+  | NFID_0_T2_SEQ_JDC |  |  | 0h |  |  | 7.52 | 0h |  |  |  | 6.02 | 0h |  |  |  | 5
+  | NFID_0_T3_SEQ_JDC |  |  | 1h |  |  | 15.04 | 2h |  |  |  | 18.07 | 2h |  |  |  | 15
+  | NFID_0_T4_SEQ_JDC |  |  | 1h |  |  | 15.04 | 1h |  |  |  | 12.05 | 2h |  |  |  | 15
+  | NFID_DELAY_TEST_CH0 |  |  |  |  |  |  | Refer to Table 30-31 |  |  |  |  |  |  |  |  | 
+  | through NFID_DELAY_TEST_CH7 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_T8_SEQ |  | (R1700E032h[3:0]) | 9h |  |  | 300.8 | 9h |  |  |  | 301.20 | 9h |  |  |  | 300
+  | NFID_T9_SEQ |  | (R1700E032h[7:4]) | 9h |  |  | 300.8 | 9h |  |  |  | 301.20 | 9h |  |  |  | 300
+  | NFID_TCS | (R1700E034h[3:0]) |  | 0h |  |  | 30.08 | 0h |  |  |  | 30.12 | 0h |  |  |  | 30
+  | NFID_TRPRE |  | (R1700E038h[11:8]) | 0h |  |  | 15.04 | 1h |  |  |  | 24.10 | 1h |  |  |  | 20
+  | NFID_TRPST |  | (R1700E036h[11:8]) | 3h |  |  | 45.11 | 3h |  |  |  | 36.14 | 3h |  |  |  | 30
+  | NFID_TRPSTH |  | (R1700E036h[15:12]) | 0h |  |  | 15.04ns | 0h |  |  |  | 12.05ns | 0h |  |  |  | 10
+  | NFID_TWPST |  | (R1700E036h[3:0]) | 0h |  |  | 7.52ns | 1h |  |  |  | 12.05ns | 1h |  |  |  | 10
+  | NFID_TWPSTH |  | (R1700E036h[7:4]) | 0h |  |  | 7.52ns | 0h |  |  |  | 6.02ns | 0h |  |  |  | 5
+  | Configure the miscellaneous timing usingFlash Interface Timing Control 6(R1700E032h) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | through | Flash Interface Timing Control 9 |  |  | (R1700E038h). |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 665
+[H2] 30.5NAND Flash Interface Driver Register Setting Reference Guide
+[PARA] This section provides an overview of the NAND flash interface driver register settings.
+[PARA] Table 30-35 is a reference guide to the different modes with different devices and the corresponding registers that control them.
+[TABLE_CAPTION] Table 30-35  NAND Flash Register Setting Reference
+[TABLE]
+  | Mode |  |  |  |  | Sequencer |  |  |  | ONFI | Indirect |  | SQRA ONFI | Direct
+  | NAND Flash I/F |  |  |  |  |  |  |  |  | source | Asynchr | JEDEC/T | source | Asynchr
+  | Type |  | Asynchronous |  |  |  |  | JEDEC/Toggle1 |  | synchro nous | onous | oggle | synchro nous | onous
+  | Typical Vendor | SamsungMicronONFISamsungToshibaMicronAny/ Toshiba |  |  |  |  |  |  |  |  |  | Samsung | Micron | Any
+  | Mode Set up | 2h |  |  | 2h | 2h |  | 2h | 2h | 2h | 1h | 1h | 2h | 0h
+  | NFID_OP_MOD |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | E(R1700E000h |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [1:0]) |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ( NFID_FLASH_ | 1h |  |  | 0h | 2h |  | 5h | 5h | 6h | 0h | 5h | 6h | 0h
+  | TYPE_H |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | (R1700E000h[8]), |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_FLASH_T |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | YPE_L |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | (R1700E000h[3:2]) |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_FSEQ_E |  |  |  |  |  | 1h |  |  |  | N/A | N/A | 1h | N/A
+  | N(R1700E040h[0]) |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_SQRA_E |  |  |  |  |  | 0h |  |  |  | N/A | N/A | 1h | N/A
+  | N(R1700E03Eh |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [3]) |  |  |  |  |  |  |  |  |  |  |  |  | 
+[PARA] Flash Sequencer Command Port 1NFID_CHANNEL_DIR_IND
+[PARA] (R1700E042h) throughFlash
+[PARA] Sequencer Command Port 6(R1700E04Ch)(R1700E002h[11:8])
+[PARA] NFID_DEVICE_DIR_IND (R1700E002h[7:0])
+[PARA] Flash Sequencer Status Byte Control 1(R1700E084h) throughReadFlash Indirect AccessFlash
+[PARA] Status Mask for DES_RDSR Type 2(R1700E088h)Configuration(R1700E020h)Direct
+[PARA] throughFlash Indirect AccessAccess Data Port High(R1700E02Eh)Control
+[PARA] Port 1
+[TABLE](续)
+  | Interface Control |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | (R1700E 00Ch) bits [7:0]
+[PARA] Flash Sequencer Flash Sequencer Command Port 7NFID_F
+[PARA] (R1700E090h)
+[PARA] throughLASH_ Flash Sequencer Command Port 12(R1700E09Ah)
+[PARA] ADDR_ DATA_ DIR (R1700E 00Eh [7:0])
+[TABLE](续)
+  | NAND Flash Write Protect Control |  |  |  | NFID_WP_N_CTRL |  |  | (R1700E00Ch[4]) |  |  |  |  |  |  |  |  | 
+## PAGE 666
+[TABLE_CAPTION] Table 30-35  NAND Flash Register Setting Reference(continued)
+[TABLE]
+  | Mode |  |  |  | Sequencer |  |  |  | ONFI | Indirect |  | SQRA ONFI | Direct
+  | NAND Flash I/F |  |  |  |  |  |  |  | source | Asynchr | JEDEC/T | source | Asynchr
+  | Type |  | Asynchronous |  |  | JEDEC/Toggle1 |  |  | synchro nous | onous | oggle | synchro nous | onous
+  | Typical Vendor 1 | SamsungMicronONFISamsungToshibaMicronAny/ Toshiba Flash Interface Configuration 1 (R1700E000h) andFlash Interface Timing Control 2 Flash Sequencer Interface Timing Channel 0 Configuration Flash Sequencer Interface Timing Channel 7 Configuration | ( R1700E060h) | through |  | Flash Interface Timing Control 4 (Toggle 1/Toggle2/NV-DDR2 Flash Interface Data Latch Timing Control Channel 0 and Channel 1 Flash Interface Data Latch Timing Control Channel 6 and Channel 7 | Device) | through | Flash Interface Timing Control 4 (NV-DDR(Asynchr(Toggle1(NV-DDR Device)onousDevice)Device) | Flash Interface Timing Control 3 Device and SDR Device) NFID_E N_AW_ IND (R1700E 002h[12]) | Samsung Flash Interface Timing Control 3 Flash Interface Timing Control 5 (R1700E0 30h) | Micron Flash Interface Timing Control 4 Flash Interface Data Latch Timing Control Channel 0 and Channel through Flash | Any N/A N/A
+  | NAND I/F Timing |  |  |  |  |  |  |  |  |  |  | Interface | 
+  | Setup 7 (R1700E032h[7:4]) |  |  | NFID_T9_SEQ NFID_T8_SEQ |  |  |  |  |  | NFID_T9_IND ( |  | Data Latch Timing Control Channel 6 and Channel NFID_T 9_SEQ | N/A
+[TABLE](续)
+  |  |  |  |  |  |  | ( R1700E032h[3:0]) |  |  |  | R1700E032h |  |  | 
+[PARA] [15:12])(R1700E
+[TABLE](续)
+  |  | Flash Sequencer Interface Timing Control 1(R1700E070h) |  |  |  |  | Flash Interface Timing Control 7(R1700E034h) Flash Interface Timing Control 9(R1700E038h) Flash Sequencer Interface Timing | Control 1(R1700E070h) | through |  | NFID_T8_IND ( R1700E032h[11:8]) N/A | N/A | 032h [7:4]) NFID_T 8_SEQ (R1700E 032h [3:0]) N/A | N/A
+[PARA] Polling Timerthroughthrough
+[TABLE](续)
+  | Setup | Flash Sequencer Interface Timing Control 6(R1700E07Ah) |  |  |  |  | Flash Sequencer Interface Timing (Use the first counter (bits [15:8]) | Control 6(R1700E07Ah) | only) |  |  |  |  | 
+## PAGE 667
+[TABLE_CAPTION] Table 30-35  NAND Flash Register Setting Reference(continued)
+[TABLE]
+  | Mode |  |  |  | Sequencer |  |  | ONFI |  | Indirect |  | SQRA ONFI | Direct
+  | NAND Flash I/F |  |  |  |  |  |  | source | Asynchr |  | JEDEC/T | source | Asynchr
+  | Type |  | Asynchronous |  |  | JEDEC/Toggle1 |  | synchro nous | onous |  | oggle | synchro nous | onous
+  | Typical Vendor | SamsungMicronONFISamsungToshibaMicronAny/ Toshiba Flash Sequencer Channel 0 to Channel 3 LUN Information |  |  |  |  |  |  | N/A |  | Samsung N/A | Micron N/A | Any N/A
+  | Multi-LUN |  |  |  | through |  |  |  |  |  |  |  | 
+  | Operation | Flash Sequencer Channel 4 to Channel 7 LUN Information Flash Sequence r Channel 0 Block Boundary Informatio n |  | N/A | N/A | N/A | N/A | N/A | N/A |  | N/A | N/A | N/A
+  | Samsung old | (R1700E0 |  |  |  |  |  |  |  |  |  |  | 
+  | multi-plane | A0h) |  |  |  |  |  |  |  |  |  |  | 
+  | sequence | through Flash Sequence r Channel 7 Block Boundary Informatio n |  |  |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 30-36  Sequencer and SQRA Toggle2 and NV DDR2
+[TABLE]
+  | Mode |  |  |  |  | Sequencer |  |  |  |  |  |  | SQRA |  |  | 
+  | NAND flash I/F |  |  | Toggle2 |  |  |  | NV DDR2 |  |  | Toggle2 |  |  |  | NV DDR2 | 
+  | Type |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Mode Set up |  |  |  |  |  |  |  |  | 2h |  |  |  |  |  | 
+  | NFID_OP_MOD |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | E(R1700E000h |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [1:0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ( NFID_FLASH_T |  |  |  | 7h |  |  |  | 4h |  |  | 7h |  |  |  | 4h
+  | YPE_H |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | (R1700E000h[8]), |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_FLASH_T |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | YPE_L |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | (R1700E000h[3:2]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_FSEQ_EN |  |  |  |  |  |  |  |  | 1h |  |  |  |  |  | 
+  | (R1700E040h[0]) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID_SQRA_E |  |  |  |  |  | 0h |  |  |  |  |  | 1h |  |  | 
+  | N(R1700E03Eh[3]) (R1700E04Ch) | Flash Sequencer Command Port 1 Flash Sequencer Status Byte Control 1(R1700E084h)Flash Indirect Access Configuration(R1700E020h) | throughFlash Sequencer Command Port 6 |  |  | through |  | (R1700E042h) |  | NFID_CHANNEL_DIR_IND NFID_DEVICE_DIR_IND |  |  | through | (R1700E002h[11:8]) (R1700E002h[7:0]) |  | 
+  | Interface Control | Flash Sequencer Flash Sequencer Command Port 7 Flash Sequencer Command Port 12(R1700E09Ah) | Read Status Mask for DES_RDSR Type 2 |  |  | (R1700E088h) (R1700E090h) through |  |  |  | Flash Indirect Access Data Port High(R1700E02Eh) |  |  |  |  |  | 
+## PAGE 668
+[TABLE](续)
+  | Mode |  |  |  |  | Sequencer |  |  |  |  |  |  | SQRA |  |  | 
+  | NAND flash I/F Type |  |  | Toggle2 |  |  |  | NV DDR2 |  |  | Toggle2 |  |  |  | NV DDR2 | 
+  | NAND Flash Write Protect Control |  | Flash Interface Timing Control 4 (Toggle |  | 1/Toggle2/NV-DDR2 Device) |  |  | NFID_WP_N_CTRL |  | (R1700E00Ch[4]) Flash Interface Timing Control 4 (NV-DDR Device) |  |  |  |  |  | 
+[PARA] Flash Interface Data Latch Timing Control Channel 0 and Channel 1(R1700E010h)
+[PARA] and
+[PARA] NAND I/F TimingFlash Interface Data Latch Timing Control Channel 2 and Channel 3(R1700E012h
+[TABLE](续)
+  | Setup |  |  |  |  |  |  | NFID_T9_SEQ |  | (R1700E032h[7:4]) |  |  |  |  |  | 
+[PARA] NFID_T8_SEQ(R1700E032h[3:0]) Flash Interface Timing Control 7(R1700E034h)
+[PARA] through
+[PARA] Flash Interface Timing Control 9(R1700E038h)
+[TABLE](续)
+  |  |  | Flash Sequencer Interface Timing Control 1 |  |  | (R1700E070h) through |  |  |  |  |  |  | N/A |  |  | 
+  | Polling Timer Setup |  | Flash Sequencer Interface Timing Control 6 |  |  |  |  |  |  |  |  |  |  |  |  | 
+[PARA] (R1700E07Ah) (Use the first counter (bits [15:8]) only)
+[TABLE](续)
+  | Multi-LUN | Flash Sequencer Channel 0 to Channel 3 LUN |  |  |  |  |  |  |  |  |  |  | N/A |  |  | 
+  | Operation |  |  |  |  | Information |  |  |  |  |  |  |  |  |  | 
+## PAGE 669
+[H2] 30.6Additional Functions
+[PARA] This section discusses the following topics:
+[BULLET] NAND Flash Interface Driver Power Down
+[BULLET] All CE Enable Mode
+[BULLET] Multi-volume Support
+[BULLET] NFID Descriptor Scheduling
+[BULLET] NAND Time-Out Detection
+[BULLET] One Shot Programming with Regular Descriptors
+[PARA] 30.6.1NAND Flash Interface Driver Power Down
+[PARA] RAB_CLKandare automatically powered down when(R1700E000h[7])
+[PARA] FC_CLK1NFID_PD_EN
+[PARA] = 1h.
+[PARA] 30.6.1.1Distributed Clock
+[PARA] Figure 30-17 shows the NAND flash interface driver block with respect to clock connection.
+[FIG_CAPTION] Figure 30-17  NAND Flash Interface Driver Clock Connection
+[FIGURE img/fig_p0669_336.png]
+## PAGE 670
+[PARA] 30.6.1.2Power Down Conditions
+[PARA] Table 30-37 describes the power-down conditions for various flash register values.
+[TABLE_CAPTION] Table 30-37  NAND Flash Interface Driver Power Down Conditions
+[TABLE]
+  | Register Value | Power Down Conditions |  | 
+  | NFID_PD_EN(R1700E000h[7]) | • | RAB_CLK | in Direct mode control module is free-running.
+  | = 0h | • • | FC_CLK1 free-running. FC_CLK1 free-running. | in Indirect mode control module is in Sequencer mode control module is
+  | NFID_PD_EN(R1700E000h[7]) | • | RAB_CLK | in Direct mode control module is killed during
+  | = 1h | • • | IDLE FC_CLK1 not in Indirect mode. FC_CLK1 when Idle in Sequencer mode or when not in Sequencer mode. | in Indirect mode control module is killed when in Sequencer mode control module is killed
+  | NFID_PD_CH(R1700E080h | • | FC_CLK1 | for corresponding channel in Sequencer mode
+  | [3:0]) = FFh 30.6.2All CE Enable Mode |  | control module is statically killed. | 
+  | All CE Enable mode is enabled by programmingAll CE Enable Control(R1700E108h), |  |  | 
+  | where each channel has an individual All CE enable bit. |  |  | 
+  | During normal operation, All CE mode is disabled. Only one CE specified by the sequencer |  |  | 
+  | descriptor is asserted. If All CE mode is enabled, all eight CE[7:0] per channel are active at |  |  | 
+  | the same time. When All CE mode is enabled, the firmware must be programmed to issue |  |  | 
+  | the descriptor for CE0 to activate all eight CEs. The descriptors with other CEs (CE1–CE7) |  |  | 
+  | does not work with All CE mode. This mode does not work with Encoded CE. |  |  | 

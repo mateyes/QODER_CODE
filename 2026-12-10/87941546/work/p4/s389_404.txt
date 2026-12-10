@@ -1,0 +1,437 @@
+## PAGE 389
+[PARA] 27.8.7.1Deep-Retry Decoder
+[PARA] Figure 27-39 shows the deep-retry decoding data path. There is one deep-retry decoder for
+[PARA] all four ECU channels. Themodule generates a log-likelihood ratio (LLR), which can
+[PARA] LLR_GEN
+[PARA] be used by the LDPC retry decoder to boost decoding performance.
+[FIG_CAPTION] Figure 27-39  LDPC Deep Retry Decoding Data Path
+[FIGURE img/fig_p0389_149.png]
+## PAGE 390
+[PARA] 27.8.7.2Deep-Retry Flow
+[PARA] Figure 27-40 shows the overall flow for deep-retry decoding.
+[FIG_CAPTION] Figure 27-40  ECU LDPC Deep-Retry Flow
+[FIGURE img/fig_p0390_124.png]
+[PARA] In Figure 27-40, the Interrupt Handler shows the uncorrectable error interrupt handler procedure. The user can trigger deep-retry decoding as many times as possible until the codeword is converged. The ECU also provides controls that allow the firmware to abort the deep-retry flow in case the codeword cannot be converged. The ECU handles deep-retry decoding separately while other ongoing AU decoding continues. The throughput performance degradation caused by deep-retry decoding is minimal because deep-retry decoding is rarely performed.
+[PARA] The deep-retry decoding procedure consists of the following stages:
+[PARA] 1.The firmware triggers the ECU to read victim codewords multiple times, and the LLR generator generates soft information (specifically, bin index information). 2.The firmware can perform manual erasure marking (ERAM) or bad bit line detection (BBLD) to further improve the quality of the soft information before moving to the next stage. 3.The firmware programs the LLR mapping table. 4.The firmware triggers the RDEC.
+## PAGE 391
+[PARA] 27.8.7.3RTM Operation Flow
+[PARA] The following retry options are available:
+[BULLET] Legacy Deep-Retry can be initiated after an AU decoding failure in normal read operation
+[BULLET] Direct Deep-Retry, unlike legacy Deep-Retry which is triggered only after normal read
+[BULLET] decoding has failed, allows the firmware to directly perform Deep-Retry on a bad or potentially bad AU on the first read directly. A normal AU decoding read is not required.
+[BULLET] Page Level Deep-Retry allows firmware to re-read multiple failed codewords in the same
+[BULLET] page together rather than re-reading each codeword individually.
+[PARA] Direct Deep-Retry and Page Level Deep-Retry give firmware more flexibility to perform Deep-Retry and reduce system latency.
+[PARA] Table 27-17 shows Sequencer and ECU registers related to RTM decoding flow.
+[TABLE_CAPTION] Table 27-17  RTM Operation Flow Registers
+[TABLE]
+  | Register/Field | Description
+  | ECU_ACTIVE_CW_MEMORY_BASE_ADDRESSActive Codeword Memory Size. | 
+  | (ECU_ACTIVE_CW_MEMORY_BASE_ADDRES | 
+  | S_LSB(R1700C620h[15:0]) and | 
+  | ECU_ACTIVE_CW_MEMORY_BASE_ADDRESS | 
+  | _MSB(R1700C622h[15:0])) | 
+  | ECU_AGGR_STATE_MEMORY_BASE_ADDREAggressor State Memory Base Address. | 
+  | SS | 
+  | (ECU_AGGR_STATE_MEMORY_BASE_ADDRE | 
+  | SS_LSB(R1700C628h[15:0]) and | 
+  | ECU_AGGR_STATE_MEMORY_BASE_ADDRE | 
+  | SS_MSB(R1700C62Ah[15:0])) | 
+  | ECU_BIN_INDEX_MEMORY_BASE_ADDRESSBin Index State Memory Base Address. | 
+  | (ECU_BIN_INDEX_MEMORY_BASE_ADDRESS | 
+  | _LSB(R1700C624h[15:0]) and | 
+  | ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_ | 
+  | MSB(R1700C626h[15:0])) | 
+  | ECU_CUR_AU_TID(R1700C06Eh[6:0]) | ECU Decoder status.
+  | ECU_CW_DEC_STATUS_PTR(R1700C054h | Detail Decoder Codeword Status Pointer.
+  | [9:8]) | 
+  | ECU_CW_MEMORY_SIZE(R1700C61Ch[15:0])Active Codeword Memory Size. | 
+  | ECU_CWX_UNCORR(R1700C052h[1]) | Current AU codeword pointed by ECU_CW_DEC_STATUS_PTR(R1700C054h[9:8]) is uncorrectable.
+  | ECU_DEC_RESUME(R1700C050h[0]) | The firmware writes a 1 to resume the ECU decoder.
+  | ECU_DRTM_ABORT_AU(R1700C120h[2]) | Deep-Retry AU Abort.
+  | ECU_DRTM_ABORT_AU_TID(R1700C122h | Deep-Retry Mode Aborted AU Tag ID.
+  | [5:0]) | 
+  | ECU_DRTM_BIN_IDX_GEN_DONE_INT | ECU interrupt status.
+  | (R1700C21Ah[2]) | 
+  | ECU_DRTM_DEC_DONE_INT(R1700C21Ah[0]) ECU interrupt status. | 
+  | ECU_DRTM_DEC_FAIL_INT(R1700C21Ah[1])ECU interrupt status. | 
+## PAGE 392
+[TABLE_CAPTION] Table 27-17  RTM Operation Flow Registers(continued)
+[TABLE]
+  | Register/Field |  |  |  |  |  | Description |  |  |  |  | 
+  | ECU_DRTM_DEC_START(R1700C120h[1]) |  |  |  |  |  | Start Deep-Retry. |  |  |  |  | 
+  | ECU_DRTM_MODE(R1700C120h[15]) |  |  |  |  |  | ECU Deep-Retry Mode. |  |  |  |  | 
+  | ECU_DRTM_ON_UNCORR(R1700C120h[0])ECU deep-retry mode control and configuration |  |  |  |  |  | register. |  |  |  |  | 
+  | ECU_RRD_RETRY_ALLOWED(R1700C050hRe-read and Retry Tag Available. |  |  |  |  |  |  |  |  |  |  | 
+  | [9]) |  |  |  |  |  |  |  |  |  |  | 
+  | ECU_RTM_RST_LLRGEN(R1700C600h[5]) |  |  |  |  |  | Retry Mode Reset LLR Generation. |  |  |  |  | 
+  | ECU_SEND_UNCORR_TODDR(R1700C006hSend Uncorrectable AU to DDR and internal SRAM. |  |  |  |  |  |  |  |  |  |  | 
+  | [7]) |  |  |  |  |  |  |  |  |  |  | 
+  | ECU_STOP_ON_UNCORR_AU(R1700C002hECU control and configuration register. |  |  |  |  |  |  |  |  |  |  | 
+  | [3]) |  |  |  |  |  |  |  |  |  |  | 
+  | ECU_RETRY_DECODING_AU_FAILURE_VECTRTM decoding status when |  |  |  |  |  |  |  |  |  |  | 
+  | OR(R1700C12Ah[7:0]) |  |  |  |  |  | ECU_DRTM_DEC_DONE_INT triggered. |  |  | (R1700C21Ah[0]) is |  | 
+  | Legacy Mode RTM Setup |  |  |  |  |  |  |  |  |  |  | 
+  | The firmware performs the following steps for RTM decoding in legacy mode. These steps |  |  |  |  |  |  |  |  |  |  | 
+  | are based on the assumptions that there are two codewords per track for a 4K AU and two |  |  |  |  |  |  |  |  |  |  | 
+  | AUs per read track. In the following example, setting |  |  |  |  |  |  | TRK_ID | to 1h results in |  | TRK_ERR | being
+  | set to 1h, and a deep-retry read, or DRTM, is performed when TRK_ID |  |  |  |  |  |  |  |  | is 2h. Before the |  | 
+  | deep-retry read, no firmware re-read (FWRRD) or hardware re-read (HWRRD) operations |  |  |  |  |  |  |  |  |  |  | 
+  | are performed. |  |  |  |  |  |  |  |  |  |  | 
+  | 1. | Set cannot change during the Deep-Retry flow. | ECU_DRTM_MODE | (R1700C120h[15]) to 0h to disable Direct Deep-Retry mode. This bit |  |  |  |  |  |  |  | 
+  | 2.Set up the NAND flash controller components and registers to detect the need for Deep-Retry ECU_STOP_ON_UNCORR_AU | mode. a.Set up the NAND flash controller appropriately, including the sequencer, ECU, and b. | NAND flash control and configuration registers. The LDPC code must be enabled. Program ECU_SEND_UNCORR_TODDR(R1700C006h[7]) to 0h to trigger AU fail when normal decoding fails. |  |  | (R1700C002h[3]) to 1h and |  |  |  |  |  | 
+  | 3.Program the starting address of each LLRGEN external memory. ECU_CW_MEMORY_SIZE | a. | Set existing in the system. The unit is bytes and the size must be rounded up to 8-byte aligned. The firmware must make sure the total allocated external memory space is greater or equal to the following: |  | (R1700C61Ch[15:0]) to be the maximum codeword size |  |  |  |  |  |  | 
+[BULLET] MAX_DRTM_CW_NUM represents the maximum number of total codewords at the
+[BULLET] beginning of the Deep-Retry flow
+[BULLET] MAX_CW_RRD_NUM represents the maximum number of re-read operations for
+[BULLET] each codeword per round.
+## PAGE 393
+[BULLET] CW_SIZE represents the maximum codeword size that the firmware is using in the
+[BULLET] system. This number should be 8-byte aligned. b.SetECU_ACTIVE_CW_MEMORY_BASE_ADDRESS
+[TABLE](续)
+  |  |  | ( ECU_ACTIVE_CW_MEMORY_BASE_ADDRESS_LSB |  |  |  |  | (R1700C620h[15:0]) and |  |  |  | 
+[PARA] ECU_ACTIVE_CW_MEMORY_BASE_ADDRESS_MSB(R1700C622h[15:0])). The unit is 4-byte and the address should be 8-byte aligned. Total space required starting from ECU_ACTIVE_CW_MEMORY_BASE_ADDRESSis 816×ECU_CW_MEMORY_SIZE
+[PARA] ×
+[PARA] (R1700C61Ch[15:0]). c.SetECU_BIN_INDEX_MEMORY_BASE_ADDRESS
+[TABLE](续)
+  |  |  | ( ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_LSB |  |  |  |  | (R1700C624h[15:0]) and |  |  |  | 
+[PARA] ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_MSB(R1700C626h[15:0])). The unit is 4-byte and the address should be 8-byte aligned. Total space required starting from ECU_BIN_INDEX_MEMORY_BASE_ADDRESSis 88×ECU_CW_MEMORY_SIZE
+[PARA] ×
+[PARA] (R1700C61Ch[15:0]). d.SetECU_AGGR_STATE_MEMORY_BASE_ADDRESS
+[PARA] ((R1700C628h[15:0]) and ECU_AGGR_STATE_MEMORY_BASE_ADDRESS_LSB ECU_AGGR_STATE_MEMORY_BASE_ADDRESS_MSB(R1700C62Ah[15:0])). The unit is 4-byte and the address should be 8-byte aligned. Total space required starting from ECU_AGGR_STATE_MEMORY_BASE_ADDRESSis 88×ECU_CW_MEMORY_SIZE
+[PARA] ×
+[PARA] (R1700C61Ch[15:0]).
+[TABLE](续)
+  | 4. | Initialize the external memory to 0 for |  |  |  |  |  |  | , which begins at |  |  | 
+[PARA] BIN_INDEX_MEMORY
+[PARA] ECU_BIN_INDEX_MEMORY_BASE_ADDRESS(ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_LSB
+[PARA] (R1700C624h[15:0]) and(R1700C626h
+[PARA] ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_MSB
+[PARA] [15:0])) with a total size equal to(R1700C61Ch[15:0])8the total
+[PARA] ECU_CW_MEMORY_SIZE××
+[PARA] number of codewords that the firmware plans to recover using Deep-Retry.
+[PARA] 5.If(failed) interrupt is triggered, check(R1700C050h
+[PARA] TRK_ERRECU_RRD_RETRY_ALLOWED
+[PARA] [9]). If(R1700C050h[9]) = 1, the firmware can choose to perform ECU_RRD_RETRY_ALLOWED
+[TABLE](续)
+  |  | Deep-Retry flow for the failed AU by setting then resuming ECU. |  |  |  |  | ECU_DRTM_ON_UNCORR |  |  | (R1700C120h[0]) and |  | 
+[PARA] 6.If the decoding failed, read status registers to find out where the failure occurred. a.Firmware can only start Deep-Retry if the read-only fieldECU_RRD_RETRY_ALLOWED
+[TABLE](续)
+  |  |  | (R1700C050h[9]) = 1h. If must drop the Deep-Retry Flow for the current AU and perform Deep-Retry at a later time. |  | ECU_RRD_RETRY_ALLOWED |  |  |  | (R1700C050h[9]) = 0h, firmware |  |  | 
+[PARA] b.Whenis detected, read the sequencer registersTrack Overall Status 1
+[PARA] TRK_ERR (R1700D020h) andTrack Overall Status 2(R1700D024h)to determine which descriptor has an ECU error.
+[PARA] c.Read the current AU tag ID status from(R1700C06Eh[6:0]) and the
+[PARA] ECU_CUR_AU_TID
+[PARA] current AU CWX uncorrectable status from(R1700C052h[1]).
+[PARA] ECU_CWX_UNCORR
+[PARA] CWX_UNCORRshows the codeword status pointed to byECU_CW_DEC_STATUS_PTR (R1700C054h[9:8]).
+[TABLE](续)
+  |  | d. | Clear the | interrupt, in order to try the decoding operation again. |  |  |  |  |  |  |  | 
+[PARA] TRK_ERR
+[PARA] 7.Program(R1700C120h[0]) to 1h to indicate that firmware will
+[PARA] ECU_DRTM_ON_UNCORR
+[PARA] perform Deep-Retry on the failed AU.
+[TABLE](续)
+  | 8. | Resume ECU decoding by programming |  |  |  | ECU_DEC_RESUME |  |  | (R1700C050h[0]) to 1h. Before |  |  | 
+[PARA] setting(R1700C050h[0]), the firmware must setECU_DRTM_ON_UNCORR ECU_DEC_RESUME (R1700C120h[0]) to 1h so that the ECU records the information for the failed AU and
+## PAGE 394
+[PARA] prepares for the Deep-Retry flow. If(R1700C050h[9]) = 0h,
+[PARA] ECU_RRD_RETRY_ALLOWED
+[PARA] firmware must set(R1700C120h[0]) to 0h and abandon Legacy
+[PARA] ECU_DRTM_ON_UNCORR
+[PARA] Mode Deep-Retry for the failed AU.
+[PARA] Note:R1700C140h[6])must be set to 0h. ECU_FW_RRD_EN(
+[PARA] 9.In Page Level Deep-Retry, the ECU performs Deep-Retry from the first failed codeword to the last codeword inside an AU. For example, if firmware wants to perform Deep-Retry for an 8 KB AU (4 codewords) and only CW1 fails in normal decoding, the ECU performs Deep-Retry for CW1, CW2 and CW3. Program the firmware to issue the descriptor to re-read the entire AU, and the ECU automatically drops any unnecessary codewords.
+[PARA] 10.If there is another AU whenis set to 1h,will be set to 1h. Repeat step 6 and
+[PARA] TRK_IDTRK_ERR
+[PARA] step 7.
+[PARA] 11.Set(R1700C600h[5]) to reset LLR Generator. ECU_RTM_RST_LLRGEN 12.In preparation for initiating Deep-Retry mode decoding, collect soft information from the device.
+[PARA] a.Setfor the victim page to read. VREF_TAG b.Prepare the ECU Configuration FIFO entry, and program it into the ECU Configuration FIFO. The 8-byte entry format, where CIDX is the failed codeword index from step 6, substep c, is as follows: {7’h0, 25’h{VREF_TAG}, 1’h0, 4’h{mem_src_id}, 1’h{nand0mem1}, 1’h{victim0aggr1}, 7’h{icic_tag}, 3’h0, 7’h{CUR_AU_TID}, 7’h0, 1’h{LB}} c.Issue a VREF adjustment command to the victim NAND page. Then set the newTRK_ID to 2h for the soft data read descriptor. (Program the descriptor bit EC to 1.)
+[PARA] If the firmware needs to read the victim page multiple times, it uses the same= 2
+[PARA] TRK_ID
+[PARA] setting to repeat substep a through substep c. d.Set LB to 1 for the last read. Refer to section 27.8.7.10,AU Deep-Retry Decoding Examplesfor details.
+[PARA] e.Wait forto be 1h whenis 2h. Then wait for
+[PARA] TRK_DONETRK_ID ECU_DRTM_BIN_IDX_GEN_DONE_INT(R1700C21Ah[2]) to become 1h. Then set ECU_DRTM_BIN_IDX_GEN_DONE_INT(R1700C21Ah[2]) to 1h to clear the interrupt.
+[PARA] 13.Wait for the data transfer done interrupt and then clear the bin_idx_interrupt. 14.(Optional) Trigger ERAM operations. Refer to section 27.8.7.4,Manual Erasure Marking (ERAM) Operation Flowfor details. 15.Map the raw soft information to LLR information. Program entries to the LLR generator; refer to section 27.8.7.8,Program LLR Tablefor details.
+[PARA] 16.Trigger deep-retry decoding by writing a 1 to(R1700C120h[1]).
+[PARA] ECU_DRTM_DEC_START
+[PARA] 17.R1700C21Ah[0])orECU_DRTM_DEC_FAIL_INT
+[PARA] Wait for( ECU_DRTM_DEC_DONE_INT (R1700C21Ah[1]).
+[PARA] a.R1700C21Ah[0])is set to 1h.
+[PARA] If RTM decoding succeeds,(
+[PARA] ECU_DRTM_DEC_DONE_INT
+## PAGE 395
+[PARA] b.R1700C21Ah[0])and
+[PARA] If RTM decoding fails, both(
+[PARA] ECU_DRTM_DEC_DONE_INT
+[PARA] ECU_DRTM_DEC_FAIL_INT(R1700C21Ah[1]) are set to 1h. For each failed codeword index in the page, the corresponding bit ofECU_RETRY_DECODING_AU_FAILURE_VECTOR (R1700C12Ah[7:0]) is set to 1h. Any failed codewords can be aborted by performing step 20. For example, consider a 4 KB AU, 16 KB NAND Page, in which CW1 of AU0, CW1 of AU2, and CW0 of AU3 fail, as shown in Figure 27-41.
+[FIG_CAPTION] Figure 27-41  Page Level Deep-Retry Example AU
+[FIGURE img/fig_p0395_181.png]
+[PARA] The failed codeword and following codeword in the same AU are processed by Page Level Deep-Retry, as shown in Figure 27-42.
+[FIG_CAPTION] Figure 27-42  Page Level Deep-Retry Codewords
+[FIGURE img/fig_p0395_292.png]
+[PARA] Figure 27-43 shows the Deep-Retry status vector after RDEC decoding.
+[FIG_CAPTION] Figure 27-43  Page Level Deep-Retry Status Vector
+[PARA] RSVDAU0/CW1RSVDAU2/CW1AU3/CW0AU/3 CW1RSVDRSVD
+[PARA] 18.If(R1700C21Ah[1]) = 1h, go to step 19; otherwise, go to step 21. ECU_DRTM_DEC_FAIL_INT 19.Do one of the following:
+[BULLET] If the previous soft info is needed in the second round, go to step 12, substep a.
+[BULLET] Otherwise, go to step 11 for the next round retry.
+[BULLET] Go to the BBLD or ERAM flow.
+[BULLET] Abort failed codewords by performing step 20. 20.To abort failed codewords, perform the following steps:
+[PARA] a.Set(R1700C122h[5:0]) to the AU tag ID of the codeword to ECU_DRTM_ABORT_AU_TID be aborted.
+[PARA] b.Set(R1700C120h[2]) to 1h. ECU_DRTM_ABORT_AU
+[PARA] c.Wait until(R1700C120h[2]) resets to 0h.
+[PARA] ECU_DRTM_ABORT_AU
+[PARA] d.Repeat step a through step c until all desired codewords have been aborted, and go to step 22. 21.If there are other codewords that need deep-retry within the original track (TRK_ID = 1h) after RDEC is triggered, wait until the current Deep-Retry AU is done and start a new Deep-Retry flow.
+## PAGE 396
+[PARA] 22.Wait forwhen TRK_ID is 1h. The track done interrupt for the original track is
+[PARA] TRK_DONE triggered only when RTM decoding succeeds.
+[PARA] Direct Mode RTM Setup
+[PARA] Direct Deep-Retry allows firmware to trigger Deep-Retry flow directly without normal AU decoding failure.
+[PARA] The firmware performs the following steps for RTM decoding in Direct mode.
+[PARA] 1.Set(R1700C120h[15]) to 1h to enable Direct Deep-Retry mode. This bit ECU_DRTM_MODE cannot change during the Deep-Retry flow. 2.Set up the NAND flash controller components and registers to detect the need for Deep-Retry mode. a.Set up the NAND flash controller appropriately, including the sequencer, ECU, and NAND flash control and configuration registers. The LDPC code must be enabled.
+[PARA] b.Program(R1700C002h[3]) to 1h and
+[PARA] ECU_STOP_ON_UNCORR_AU
+[PARA] ECU_SEND_UNCORR_TODDR(R1700C006h[7]) to 0h to trigger AU fail when normal decoding fails. 3.Program the starting address of each LLRGEN external memory.
+[PARA] a.Set(R1700C61Ch[15:0]) to be the maximum codeword size ECU_CW_MEMORY_SIZE existing in the system. The units are bytes and the size should be rounded up to 8-byte aligned. The firmware must make sure the total allocated external memory space is greater or equal to the following:
+[BULLET] MAX_DRTM_CW_NUM represents the maximum number of total codewords at the
+[BULLET] beginning of the Deep-Retry flow
+[BULLET] MAX_CW_RRD_NUM represents the maximum number of re-read operations for
+[BULLET] each codeword per round.
+[BULLET] CW_SIZE represents the maximum codeword size that the firmware is using in the
+[BULLET] system. This number should be 8-byte aligned. b.SetECU_ACTIVE_CW_MEMORY_BASE_ADDRESS
+[PARA] ((R1700C620h[15:0]) and ECU_ACTIVE_CW_MEMORY_BASE_ADDRESS_LSB ECU_ACTIVE_CW_MEMORY_BASE_ADDRESS_MSB(R1700C622h[15:0])). The unit is 4-byte and the address should be 8-byte aligned. Total space required starting from ECU_ACTIVE_CW_MEMORY_BASE_ADDRESSis 816×ECU_CW_MEMORY_SIZE
+[PARA] ×
+[PARA] (R1700C61Ch[15:0]). c.SetECU_BIN_INDEX_MEMORY_BASE_ADDRESS
+[PARA] ((R1700C624h[15:0]) and ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_LSB ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_MSB(R1700C626h[15:0])). The unit is 4-byte and the address should be 8-byte aligned. Total space required starting from ECU_BIN_INDEX_MEMORY_BASE_ADDRESSis 88×ECU_CW_MEMORY_SIZE
+[PARA] ×
+[PARA] (R1700C61Ch[15:0]). d.SetECU_AGGR_STATE_MEMORY_BASE_ADDRESS
+[PARA] ((R1700C628h[15:0]) and ECU_AGGR_STATE_MEMORY_BASE_ADDRESS_LSB ECU_AGGR_STATE_MEMORY_BASE_ADDRESS_MSB(R1700C62Ah[15:0])). The unit is
+## PAGE 397
+[PARA] 4-byte and the address should be 8-byte aligned. Total space required starting from ECU_AGGR_STATE_MEMORY_BASE_ADDRESSis 88×ECU_CW_MEMORY_SIZE
+[PARA] ×
+[PARA] (R1700C61Ch[15:0]).
+[PARA] 4.Initialize the external memory to 0 for, which begins at
+[PARA] BIN_INDEX_MEMORY
+[PARA] ECU_BIN_INDEX_MEMORY_BASE_ADDRESS(ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_LSB
+[PARA] (R1700C624h[15:0]) and(R1700C626h
+[PARA] ECU_BIN_INDEX_MEMORY_BASE_ADDRESS_MSB
+[PARA] [15:0])) with a total size equal to(R1700C61Ch[15:0])8the total
+[PARA] ECU_CW_MEMORY_SIZE××
+[PARA] number of codewords that the firmware plans to recover using Deep-Retry.
+[PARA] 5.Check(R1700C050h[9]). IfECU_RRD_RETRY_ALLOWED
+[PARA] ECU_RRD_RETRY_ALLOWED (R1700C050h[9]) = 1, the firmware can choose to perform Deep-Retry flow for the new AU without a previous AU fail interrupt.
+[PARA] 6.Set(R1700C600h[5]) to reset LLR Generator. ECU_RTM_RST_LLRGEN 7.When starting Direct Mode Deep-Retry, the firmware must ensure that the total number of AUs in the Direct Mode Deep-Retry does not exceed the value given in the following equation: Total number of AUs ≤ 32 - Current total number of pending FWRRD AUs - Maximum HWRRD AUs that can be executed in ECU (configured byECU_MAX_HW_RRD_AU_NUM (R1700C140h[5:0])). 8.In preparation for initiating Deep-Retry mode decoding, collect soft information from the device.
+[PARA] a.Setfor the victim page to read. VREF_TAG b.Prepare the ECU Configuration FIFO entry, and program it into the ECU Configuration FIFO. The 8-byte entry format is as follows: {4’h0, RTM_1st_RD, 2’h0, 25’h{VREF_TAG}, DIR_RDEC_MODE, 4’h{mem_src_id}, 1’h{nand0mem1}, 1’h{victim0aggr1}, 7’h{icic_tag}, 3’h0, 7’h{CUR_AU_TID {4’b0, RDEC_AU_INDEX}}, 7’h0, 1’h{LB}}
+[PARA] c.Assign a different RDEC_AU_INDEX (set by(R1700C06Eh[6:0]) for
+[PARA] ECU_CUR_AU_TID
+[PARA] this procedure) to each individual AU inside a retry page. This is used to distinguish the AU inside the page d.Issue a VREF adjustment command to the victim NAND page. Then set the newTRK_ID to 2h for the soft data read descriptor. (Program the descriptor bit EC to 1.)
+[PARA] If the firmware needs to read the victim page multiple times, it uses the same= 2
+[PARA] TRK_ID
+[PARA] setting to repeat substep a through substep d. e.Set LB to 1 for the last read. Refer to section 27.8.7.10,AU Deep-Retry Decoding Examplesfor details.
+[PARA] f.Wait forto be 1h whenis 2h. Then wait for
+[PARA] TRK_DONETRK_ID ECU_DRTM_BIN_IDX_GEN_DONE_INT(R1700C21Ah[2]) to become 1h. Then set ECU_DRTM_BIN_IDX_GEN_DONE_INT(R1700C21Ah[2]) to 1h to clear the interrupt.
+[PARA] 9.Wait for the data transfer done interrupt and then clear the bin_idx_interrupt. 10.(Optional) Trigger ERAM operations. Refer to section 27.8.7.4,Manual Erasure Marking (ERAM) Operation Flow,  for details. 11.Map the raw soft information to LLR information. Program entries to the LLR generator; refer to section 27.8.7.8,Program LLR Tablefor details.
+## PAGE 398
+[PARA] 12.Trigger deep-retry decoding by writing a 1 to(R1700C120h[1]).
+[PARA] ECU_DRTM_DEC_START
+[PARA] 13.R1700C21Ah[0])orECU_DRTM_DEC_FAIL_INT
+[PARA] Wait for( ECU_DRTM_DEC_DONE_INT (R1700C21Ah[1]).
+[PARA] a.R1700C21Ah[0])is set to 1h.
+[PARA] If RTM decoding succeeds,(
+[PARA] ECU_DRTM_DEC_DONE_INT
+[PARA] b.R1700C21Ah[0])and
+[PARA] If RTM decoding fails, both(
+[PARA] ECU_DRTM_DEC_DONE_INT
+[PARA] ECU_DRTM_DEC_FAIL_INT(R1700C21Ah[1]) are set to 1h. For each failed codeword index in the page, the corresponding bit ofECU_RETRY_DECODING_AU_FAILURE_VECTOR (R1700C12Ah[7:0]) is set to 1h. Any failed codewords can be aborted by performing step 16.
+[PARA] 14.If(R1700C21Ah[1]) = 1h, go to step 15; otherwise, go to step 17. ECU_DRTM_DEC_FAIL_INT 15.Do one of the following:
+[BULLET] If the previous soft info is needed in the second round, go to step 8, substep a. Otherwise,
+[BULLET] go to step 6 for the next round retry.
+[BULLET] Go to the BBLD or ERAM flow.
+[BULLET] Abort failed codewords by performing step 16. 16.To abort failed codewords, perform the following steps:
+[PARA] a.Set(R1700C122h[5:0]) to the AU ID of the codeword to be ECU_DRTM_ABORT_AU_TID aborted.
+[PARA] b.Set(R1700C120h[2]) to 1h. ECU_DRTM_ABORT_AU
+[PARA] c.Wait until(R1700C120h[2]) resets to 0h.
+[PARA] ECU_DRTM_ABORT_AU
+[PARA] d.Repeat step a through step c until all desired codewords have been aborted, then go to step 18. 17.If there are other codewords that need deep-retry within the original track (TRK_ID = 1h) after RDEC is triggered, wait until the current Deep-Retry AU is done and start a new Deep-Retry flow.
+[PARA] 18.Wait forwhen TRK_ID is 1h. The track done interrupt for the original track is
+[PARA] TRK_DONE triggered only when RTM decoding succeeds.
+[PARA] 19.
+[PARA] 27.8.7.4Manual Erasure Marking (ERAM) Operation Flow
+[PARA] If deep-retry decoding fails, the firmware can manually mark certain bits to erasures, and then trigger the ECU RDEC.
+[PARA] Table 27-18 shows the registers related to manual erasure marking.
+[TABLE_CAPTION] Table 27-18  Registers for Manual Erasure Marking
+[TABLE]
+  | Register | Description | 
+  | ECU_RTM_ERASURE_LOC_WRITE_EN | Auto-reset. Clear all erasure locations. | 
+  | (R1700C608h[15]) |  | 
+  | ECU_RTM_ERASURE_LOC_RW_SEL | 0h: | Erasure location write mode
+  | (R1700C608h[13]) | 1h: | Erasure location read mode
+  | ECU_LLRGEN_MEM_PDFVSSR1700C608hProgram this field to 1h to trigger erasure location ( |  | 
+  | [9]) | read. | 
+## PAGE 399
+[TABLE_CAPTION] Table 27-18  Registers for Manual Erasure Marking
+[TABLE]
+  | Register |  | Description |  |  |  |  | 
+  | ECU_RTM_ERASURE_EN(R1700C608h[11])0h:Disable erasure decoding. |  | 1h:Enable erasure decoding. |  |  |  |  | 
+  | ECU_RTM_ERASURE_LOC(R1700C60Ah |  | Register port for erasure location read and write. |  |  |  |  | 
+  | [14:0]) |  |  |  |  |  |  | 
+  | ECU_RTM_NUM_ERASURE_CLR |  | Auto-reset signal. Write a 1 to this bit to reset |  |  |  |  | 
+  | (R1700C610h[15]) |  | RTM_NUM_ERASURE |  |  | in the associated register. |  | 
+  | The following steps show the detailed ERAM operation firmware flow for the LLR generator. |  |  |  |  |  |  | 
+  | 1. ECU_RTM_ERASURE_LOC_WRITE_EN | Clear the erasure memory by setting to 1h, and poll that field until it is reset to 0h by the hardware. |  |  |  |  | (R1700C608h[15]) | 
+  | 2. ECU_RTM_ERASURE_LOC_RW_SEL | Program |  | (R1700C608h[13]) to 0h. |  |  |  | 
+  | 3. ECU_RTM_ERASURE_LOC | Program the erasure location to |  |  | (R1700C60Ah[14:0]). |  |  | 
+  | 4. | Read the erasure location by setting |  |  |  |  | ( | to
+[PARA] ECU_RTM_ERASURE_LOC_READ_ENR1700C608h[10])
+[PARA] 1h, and poll that field until it is reset to 0h by the hardware. 5.For multiple erasures, repeat step 3 through step 5 as needed.
+[PARA] 27.8.7.5Bad Cell Detection Operation Flow
+[PARA] In NAND devices, some cells in the word-line may fail to program or erase and become stuck at some state. Bad cell detection (BCD) is an algorithm that can help identify such bad cells and then mark them as erasures. Figure 27-44 highlights the bad cell detection process as part of the RTM operation flow.
+[FIG_CAPTION] Figure 27-44  Bad Cell Detection Operation Flow
+[FIGURE img/fig_p0399_413.png]
+## PAGE 400
+[PARA] As shown in Figure 27-44, the firmware performs the following BCD steps:
+[PARA] 1.Read other pages in the same word-line as the victim page (transfer MD and CD codewords). For example, if the LD page is failed, try to read the CD and MD pages to identify stuck cells. As another example, if the MD page is failed, try to read the CD page to identify the stuck cell. 2.Collect the error bit locations. The firmware triggers the RDEC, and the ECU performs decoding and records corrected error bit locations. 3.Trigger the ECU LLR generator to run the stuck cell detection algorithm. Mark erasures after this operation is complete. 4.At this point, the firmware re-programs the LLR table (shown in the main RTM flow) to run victim codeword retry decoding.
+[PARA] Table 27-19 shows the registers related to BCD operation.
+[TABLE_CAPTION] Table 27-19  Registers Related to Bad Cell Detection
+[TABLE]
+  | Register |  |  |  |  | Description |  |  | 
+  | ECU_DRTM_HERR_COLLECTION_EN |  |  |  |  | Enable hard error location collection for BCD |  |  | 
+  | (R1700C120h [5:4]) |  |  |  |  | operation. |  |  | 
+  | ECU_RTM_BCD_EN(R1700C604h[10]) |  |  |  |  | Auto-reset signal. Write a 1 to enable BCD operation. |  |  | 
+  | The following steps show the detailed BCD operation firmware flow for the LLR generator: |  |  |  |  |  |  |  | 
+  | 1.Transfer soft information from the device. | a.Prepare the soft information for use in the BCD operation. Write a 1 to b.Configure the ECC configuration FIFO and read the MD page to IDEC. c. | ECU_DRTM_HERR_COLLECTION_EN Set | ( R1700C120h[5:4]) | ( |  | . | to 1h. | 
+[PARA] ECU_DRTM_HERR_COLLECTION_ENR1700C120h[5:4]) d.Call the Marvell library function getNextReadParameters to get the 25-bit supplemental information (or VREF TAG) for the MD page in the same word-line to read. e.Prepare the ECC Configuration FIFO entry, and program it into the ECC Configuration FIFO. The 8-byte entry format is {7’h0, 25’h{VREF TAG}, 18’h0, 7’h{CUR_AU_TID}, 2’h0, 2’h{CIDX}, 3’h0, 1’h{LB}}. f.If the victim page is an LD page, the CD page must be read for de-folding. Call the Marvell library function getNextReadParameters to get the 25-bit supplemental information (or VREF tag) for the CD page in the same word-line to read. If the CD page is not needed, go to step h. g.Prepare the ECC Configuration FIFO entry for the CD page, and program it into the ECC Configuration FIFO. The 8-byte entry format is {7’h0, 25’h{VREF TAG}, 18’h0, 7’h{CUR_AU_TID}, 2’h0, 2’h{CIDX}, 3’h0, 1’h{LB}}. h.Issue MD and/or CD page read descriptors with EC = 1.
+[PARA] 2.Wait for the data transfer done interrupt(R1700C21Ah
+[PARA] ECU_DRTM_BIN_IDX_GEN_DONE_INT
+[PARA] [2]).
+## PAGE 401
+[PARA] 3.Prepare the soft information for use in the BCD operation. Write a 1 to
+[PARA] ECU_DRTM_HERR_COLLECTION_EN(.
+[PARA] R1700C120h[5:4])
+[PARA] 4.Call the Marvell library function getBin2LLR for MD page decoding to get the LLR table entry, and program entries to the LLR generator. 5.Call the Marvell library function getBCDLUT to get the 8-byte BCD table entry, and program entries to the LLR generator. Refer to section 27.8.7.9,Program BCD Tablefor details. 6.Clear the erasure memory by writing a 1 toECU_RTM_ERASURE_LOC_WRITE_EN
+[PARA] (R1700C608h[15]), and poll(R1700C608h[15]) until it
+[PARA] ECU_RTM_ERASURE_LOC_WRITE_EN
+[PARA] is reset to 0 by the hardware.
+[PARA] 7.Program(R1700C604h[10]) to trigger the BCD operation and wait for the
+[PARA] ECU_RTM_BCD_EN
+[TABLE](续)
+  |  | hardware to auto-reset |  |  | (R1700C604h[10]). |  |  |  | 
+[PARA] ECU_RTM_BCD_EN
+[TABLE](续)
+  | 8. | Trigger deep-retry decoding by writing a 1 to |  |  |  | RTM_DEC_START |  | , and wait for | 
+[PARA] ECU_DRTM_DEC_DONE_INT(R1700C21Ah[0])or(R1700C21Ah
+[PARA] ECU_DRTM_DEC_FAIL_INT
+[PARA] [1]). 9.If there is a CD page, the firmware can trigger CD page decoding to collect error location as well, by repeating step 4, step 5, and step 7. 10.CD operation is complete at this point. The firmware must call the Marvell library function getBin2LLR for the victim page, and trigger the final retry decoding.
+[PARA] 27.8.7.6Bad Bit Line Detection Operation Flow
+[PARA] In NAND devices, certain bit-lines may fail to program or erase and therefore become stuck at some state. Bad bit line detection (BBLD) is an algorithm which can help identify and mark such bad bit lines as erasures. Figure 27-45 highlights the BBLD algorithm as part of the RTM operation flow.
+[FIG_CAPTION] Figure 27-45  Bad Bit-Line Detection Operation Flow
+[FIGURE img/fig_p0401_415.png]
+[PARA] The box labeled BBLD in Figure 27-45 shows the following BBLD steps:
+## PAGE 402
+[PARA] 1.Transfer the same-bit-line codewords. Read other pages in the same NAND block as the victim page. 2.Trigger the ECU LLR generator to run the identify bad bit lines procedure and collect error bit locations. Mark erasures after this operation is complete. 3.Reprogram the LLR table to run victim codeword retry decoding.
+[PARA] Table 27-20 shows the registers related to BBLD operation.
+[TABLE_CAPTION] Table 27-20  Registers Related to Bad Bit Line Detection
+[TABLE]
+  | Register |  |  |  |  |  | Description |  |  |  |  |  | 
+  | ECU_DRTM_HERR_COLLECTION_EN |  |  |  |  |  | Enable hard error location collection for BBLD |  |  |  |  |  | 
+  | (R1700C120h [5:4]) |  |  |  |  |  | operation. |  |  |  |  |  | 
+  | ECU_RTM_BBLD_CMP_EN(R1700C604h[8])Enable the comparing state of BBLD operation |  |  |  |  |  |  |  |  |  |  |  | 
+  | ECU_RTM_BBLD_ACCUM_CW_NUM |  |  |  |  |  | Value set by the hardware; indicates the number of |  |  |  |  |  | 
+  | (R1700C600h[15:8]) |  |  |  |  |  | codewords that were identified with errors. The firmware refers to this value to configure ECU_RTM_BBLD_THR(R1700C608h[7:0]). |  |  |  |  |  | 
+  | ECU_RTM_BBLD_THR(R1700C608h[7:0])Specify the threshold used as comparison for the |  |  |  |  |  | error accumulation number. |  |  |  |  |  | 
+  | The following steps show the detailed BBLD operation firmware flow for the LLR generator. |  |  |  |  |  |  |  |  |  |  |  | 
+  | 1. | Write 2h to |  |  |  |  |  | ( |  |  | . |  | 
+[PARA] ECU_DRTM_HERR_COLLECTION_ENR1700C120h[5:4])
+[PARA] 2.Clear the erasure memory by setting(R1700C608h[15])
+[PARA] ECU_RTM_ERASURE_LOC_WRITE_EN
+[PARA] to 1h. Then poll(R1700C608h[15]) until the hardware
+[PARA] ECU_RTM_ERASURE_LOC_WRITE_EN
+[PARA] resets it to 0h.
+[PARA] 3.Programto start the BBLD accumulation state and read other pages
+[PARA] RTM_BBLD_ACCUM_EN
+[PARA] in the same NAND block.
+[PARA] 4.Wait foror, or for the BBLD accumulation done interrupt
+[PARA] TRK_ERRTRK_DONE ECU_DRTM_HERR_COLLECTION_DONE_INT(R1700C21Ah[5]).
+[PARA] 5.Program 0h to(.
+[PARA] ECU_DRTM_HERR_COLLECTION_ENR1700C120h[5:4])
+[PARA] 6.Read(R1700C600h[15:8]) and configure
+[PARA] ECU_RTM_BBLD_ACCUM_CW_NUM ECU_RTM_BBLD_THR(R1700C608h[7:0]) to be a fraction ofECU_RTM_BBLD_ACCUM_CW_NUM (R1700C600h[15:8]).
+[PARA] 7.Pull downto exit the accumulation state.
+[PARA] RTM_BBLD_ACCUM_EN
+[PARA] 8.Program(R1700C604h[8]) to start running the BBLD algorithm and
+[PARA] ECU_RTM_BBLD_CMP_EN
+[PARA] poll(R1700C604h[8]) or until it is reset to 0 by the hardware. ECU_RTM_BBLD_CMP_EN
+[PARA] 9.Write a 1 to(R1700C608h[11]) to enable erasure marking.
+[PARA] ECU_RTM_ERASURE_EN
+[PARA] BBLD operation is complete at this point. The firmware must run a regular retry to get the victim bin index information for final decoding.
+[PARA] 27.8.7.7LLR Bypass Mode
+[PARA] Certain NAND devices may be able to provide soft information (either bin index or direct LLR) instead of raw data. The firmware can set the LLR generator to Bypass mode and allow soft information to be fed directly to the RDEC.
+## PAGE 403
+[BULLET] If the direct LLR is provided by the NAND devices, the firmware can set
+[BULLET] ECU_RTM_LLR_TABLE_BYPASS(R1700C600h[3]) before issuing the data transfer command. In this case, step 12-a, step 12-b, step 14 and step 15 in section 27.8.7.3,RTM Operation Flow, can be skipped.
+[BULLET] If the bin index is provided by the NAND devices, and the user still wants the LLR generator
+[BULLET] to perform bin index to LLR mapping, the firmware can disable bin index generation by writing
+[TABLE](续)
+  |  | a 1 to |  |  |  |  | (R1700C6E0h[2]) before triggering the RTM |  |  |  |  |  | 
+[PARA] ECU_LLR_BIN_INDEX_GEN_BYPASS decoding.
+[PARA] 27.8.7.8Program LLR Table
+[PARA] Table 27-21 shows the registers related to LLR table programming.
+[TABLE_CAPTION] Table 27-21  Registers Related to LLR Table Programming
+[TABLE]
+  | Register |  | Description |  |  | 
+  | ECU_RTM_LLR_TABLE_RST(R1700C600hLLR generator control and status. |  |  |  |  | 
+  | [0]) |  |  |  |  | 
+  | ECU_RTM_LLR_TABLE_RD_WRB |  | LLR generator control and status. |  |  | 
+  | (R1700C600h[1]) |  |  |  |  | 
+  | ECU_RTM_LLR_TABLE_PRGRAM_EN |  | LLR generator control and status. |  |  | 
+  | (R1700C600h[2]) |  |  |  |  | 
+  | DGE_RTM_LLR_TBL_RWDATA_IO |  | LLR generator table read/write data input/output. |  |  | 
+  | (R1700C602h[15:0]) |  |  |  |  | 
+  | In normal operation, the table memory in the LLR generator is used to store the LLR mapping |  |  |  |  | 
+  | table. The following steps program the table memory in the LLR generator. |  |  |  |  | 
+  | 1. | Enable table programming by writing a 1 to [2]). |  | ECU_RTM_LLR_TABLE_PRGRAM_EN |  | (R1700C600h
+  | 2. ECU_RTM_LLR_TABLE_RD_WRB | Write a 0 to ECU_RTM_LLR_TABLE_RST(R1700C600h[0]). |  | (R1700C600h[1]) and toggle |  | 
+  | 3. DGE_RTM_LLR_TBL_RWDATA_IO | Program LLR entries into values must be multiples of 5. |  |  | (R1700C602h[15:0]). Written | 
+  | 4.Disable table programming by writing a 0 toECU_RTM_LLR_TABLE_PRGRAM_EN 27.8.7.9Program BCD Table | (R1700C600h[2]). |  |  |  | 
+  | Table 27-22 shows the registers related to BCD table programming. |  |  |  |  | 
+[TABLE_CAPTION] Table 27-22  Registers Related to BCD Table Programming
+[TABLE]
+  | Register | Description | 
+  | ECU_RTM_BCD_LUT_RD_WRB | 0h: | BCD look-up table write mode.
+  | (R1700C60Ch[1]) | 1h: | BCD look-up table read mode.
+  | ECU_RTM_BCD_LUT_RST(R1700C60Ch[0])Auto reset signal. Write a 1 to erase the content of | the BCD look-up table. | 
+  | ECU_RTM_BCD_LUT_DATA(R1700C612h | Deep-retry mode BCD table read and write data IO. | 
+  | [15:0]) |  | 
+## PAGE 404
+[PARA] The following steps program the BCD table for LLR generator.
+[PARA] 1.Write a 0 to(R1700C60Ch[1]) for table write.
+[PARA] ECU_RTM_BCD_LUT_RD_WRB
+[PARA] 2.Write a 1 to(R1700C60Ch[0]) to erase the BCD table memory.
+[PARA] ECU_RTM_BCD_LUT_RST
+[PARA] 3.Program(R1700C612h[15:0]) four times to create four 2-byte
+[PARA] ECU_RTM_BCD_LUT_DATA
+[PARA] entries, for a total of 8 bytes.
+[PARA] 27.8.7.10AU Deep-Retry Decoding Examples
+[PARA] This section contains examples of AU deep-retry decoding.
+[PARA] Configurations
+[PARA] hostSectorSize8=512; ecu2HostRatio=4; metaSize8=8; cwPerAu=1; metaEccEn=0; mMcrcEn=0; auMcrcEn=0; metaT=0; Iterative Code Parity size = 210B
+[PARA] AU_SIZE
+[PARA] Codeword0_Size8=2112+210=2322B; AU_SIZE=2322B; The NAND type is an SLC device (1 bit per cell).
+[PARA] Error Conditions
+[BULLET] AU_TID = 1. The value of AU_TID is returned from the ECU status register when there is an
+[BULLET] on-the-fly decoding failure. The value is fed back to the ECU during a soft data transfer.
+[BULLET] CW_IDX = 0. The CW_IDX value is returned from the ECU status register.
+[PARA] Retry Parameters
+[PARA] There are three re-reads involving Vref0, Vref1, and Vref2.
+[PARA] Retry Procedure
+[PARA] The firmware performs the following retry procedure:
+[PARA] 1.Set up the EC Configuration FIFO addressesand.
+[PARA] ECFG_STARTECFG_END
+[PARA] 2.Perform the Vref0 re-read: a.Issue a Vref adjust command to adjust the NAND page Vref to Vref0.
+[PARA] b.Program the EC Configuration FIFO. The address isand the data is 100h.
+[PARA] ECFG_START
+[PARA] c.Program the EC Configuration FIFO. The address is+ 4, and the data is
+[PARA] ECFG_START
+[PARA] FFFFFFh (Vref0).

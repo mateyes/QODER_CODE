@@ -1,0 +1,324 @@
+## PAGE 533
+[PARA] 29.3.1Descriptor Chain and CE Chain
+[PARA] The generic descriptor format allows using several descriptors to construct a NAND flash interface sequence. A descriptor chain allows chaining a set of contiguous generic format descriptors with the same CH/ DEV/LUN values to avoid interleaving with other sequences during hardware optimization. When descriptors are chained, the hardware maintains the executing order to keep the NAND flash interface sequence. Figure 29-18 shows how to
+[PARA] construct a descriptor chain by using[23]. A descriptor chain must always be closed
+[PARA] OPTION
+[PARA] by setting[23] to 0 at the end of the chain.
+[PARA] OPTION
+[FIG_CAPTION] Figure 29-18  Descriptor Chain Example
+[FIGURE img/fig_p0533_200.png]
+[PARA] The descriptor chain has the following limitations:
+[BULLET] The Read type generic descriptor with> 0 and= 0 cannot be the beginning or
+[PARA] XF_COUNTPA
+[BULLET] middle of the chain.
+[BULLET] The Read type generic descriptor can be the end of the chain or not part of a chain at all.
+[BULLET] The single-LUN and multi-LUN selection must be consistent within the whole chain.
+## PAGE 534
+[PARA] A CE chain is used to force CE_N for descriptors. Figure 29-19 shows the characteristics of
+[PARA] OPTION[24]. A CE chain should be released by setting[24] to 0 at the end of the chain.
+[PARA] OPTION
+[PARA] A CE chain should be used only when a descriptor chain is used, and the CE chain should be defined within the descriptor chain. In other words, the CE chain cannot be defined across multiple descriptor chains.
+[FIG_CAPTION] Figure 29-19  CE Chain Example
+[FIGURE img/fig_p0534_156.png]
+[PARA] 29.3.2Auxiliary Data or Metadata
+[PARA] The firmware can provide up to 12 bytes (4 bytes per step) of auxiliary data to the sequencer such that the auxiliary data is attached to the host data and stored into the NAND flash device. An example of auxiliary data is LBA data that contains the logical address information of the user data.
+[PARA] On the other hand, the firmware can provide up to 512 bytes of metadata to the DDR and
+[PARA] internal SRAMbuffer to be attached to the host data.(R1700D004h[3])
+[PARA] SQCR_AUX_META_SEL
+[PARA] determines whether the auxiliary data or metadata is used. When metadata is used, the firmware can provide reference data to the sequencer auxiliary compare FIFO. The reference data is compared with the part of metadata, and the sequencer generates an interrupt when there is mismatch.
+[PARA] 29.3.2.1Auxiliary Data Mode
+[PARA] The firmware uses auxiliary data when(R1700D004h[3])= 1.
+[PARA] SQCR_AUX_META_SEL
+## PAGE 535
+[PARA] Setting(R1700D004h[2:1]) sets the auxiliary data size to 0, 4, 8, or 12 SQCR_AUX_SIZE_OPT bytes. When the auxiliary data size is set to 0 bytes, it disables the auxiliary data feature. The hardware performs auxiliary data insertion/extraction/comparison only when SQCR_AUX_SIZE_OPT(R1700D004h[2:1]) is set to 4, 8, and 12 bytes.
+[PARA] For Program operations, the firmware provides auxiliary data to the auxiliary insert FIFO per AU, and then the sequencer sends the auxiliary data to the ECU so that it is attached at the beginning of the user data. See section 29.4.1.4,Auxiliary FIFO, for auxiliary data locations.
+[PARA] For Auxiliary Data Comparison Mode, the firmware can program SQCR_AUX_CMP_REF_MASK_1(R1700D0D0h[31:0]) throughSQCR_AUX_CMP_REF_MASK_3 (R1700D0D8h[31:0]) to choose the bit to compare.
+[PARA] Figure 29-20 through Figure 29-23 show data flow in different auxiliary data modes
+[PARA] ((R1700D004h[2:1]) = 4 bytes). SQCR_AUX_SIZE_OPT
+[FIG_CAPTION] Figure 29-20  Auxiliary Data Insertion
+[FIGURE img/fig_p0535_261.png]
+## PAGE 536
+[FIG_CAPTION] Figure 29-21  Auxiliary Data Comparison
+[FIGURE img/fig_p0536_87.png]
+[FIG_CAPTION] Figure 29-22  Auxiliary Data Extraction
+[FIGURE img/fig_p0536_371.png]
+## PAGE 537
+[FIG_CAPTION] Figure 29-23  Auxiliary Data Ignore
+[FIGURE img/fig_p0537_87.png]
+[PARA] Figure 29-24 and Figure 29-25 show examples of(R1700D004h[2:1])
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] andin the auxiliary data comparison mode. REF_MASK
+[FIG_CAPTION] Figure 29-24  Auxiliary Data Comparison ((R1700D004h[2:1]) = 4B, REF_MASK =
+[FIGURE img/fig_p0537_330.png]
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] FFFF_FFFF_FFFF_FFFF_0000_0000h)
+[FIG_CAPTION] Figure 29-25  Auxiliary Data Comparison ((R1700D004h[2:1]) = 8B, REF_MASK =
+[FIGURE img/fig_p0537_504.png]
+[PARA] SQCR_AUX_SIZE_OPT
+## PAGE 538
+[PARA] 29.3.2.2Metadata Mode
+[PARA] The firmware uses metadata through the system AXI memory whenSQCR_AUX_META_SEL (R1700D004h[3]) = 0.
+[PARA] The comparison feature still can be used through the sequencer by setting SQCR_AUX_SIZE_OPT(R1700D004h[2:1]) to 4, 8, or 12 bytes and setting the AHM bit. The firmware provides reference data to the sequencer auxiliary compare FIFO, which is sent to ECU and compared with read data. The sequencer generates an interrupt when there is a mismatch.
+[PARA] The compare location is controlled by(R1700D0D0h[31:0])
+[PARA] SQCR_AUX_CMP_REF_MASK_1
+[PARA] through(R1700D0D8h[31:0]). SQCR_AUX_CMP_REF_MASK_3
+[PARA] Figure 29-26 and Figure 29-28 show examples of(R1700D004h[2:1])
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] andin the metadata comparison mode. REF_MASK
+[FIG_CAPTION] Figure 29-26  Metadata Comparison ((R1700D004h[2:1]) = 4B, REF_MASK =
+[FIGURE img/fig_p0538_267.png]
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] FFFF_FFFF_FFFF_FFFF_0000_FFFFh)
+[FIG_CAPTION] Figure 29-27  Metadata Comparison ((R1700D004h[2:1]) = 8B, REF_MASK =
+[FIGURE img/fig_p0538_424.png]
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] FFFF_FFFF_FFFF_0000_FFFF_FFFFh)
+## PAGE 539
+[FIG_CAPTION] Figure 29-28  Metadata Comparison ((R1700D004h[2:1]) = 12B, REF_MASK =
+[FIGURE img/fig_p0539_87.png]
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] AAAA_0000_0000_FFFF_FFFF_FFFFh)
+[PARA] 29.3.3Host LBA Data
+[PARA] When theparameter of the descriptor is set during Program operations, the sequencer
+[PARA] HC
+[PARA] compares reference LBA data from the firmware with the LBA data embedded in the user data, and generates an interrupt when there is a mismatch. The firmware provides 8 bytes
+[PARA] or 4 bytes (when(R1700D004h[4]) = 1) of sequencers LBA data per AU
+[PARA] SQCR_LBA_4B_MODE
+[PARA] to the Host LBA compare FIFO in the sequencer.
+[PARA] When(R1700D004h[0]) = 1, two sequencers LBA data are used SQCR_HLBA_TWO_LBA_EN for each AU. The firmware must write two sequencers LBA data per AU into the Host LBA
+[PARA] compare FIFO. When(R1700D004h[0]) = 1,
+[PARA] SQCR_HLBA_TWO_LBA_EN
+[PARA] ECU_AUFMT_AU_NUM_HOST_SECTOR(R1700C014h[9:0]) must be an even value.
+[PARA] When firmware is using a mix of 4-byte and 8-byte HLBA in the system, it must set SQCR_LBA_4B_MODE(R1700D004h[4]) to 0h to accommodate the 8-byte maximum HLBA size. Regardless of whether a 4-byte or 8-byte HLBA AU Format being used, when the HLBA comparison or insert is enabled, the sequencer always fetches an 8-byte HLBA for each AU. For the 4-byte HLBA AU formats in the Sequencer Host LBA Compare FIFO, firmware needs to write 4 bytes of dummy data. The ECU drops the corresponding 4 bytes of dummy data for the 4-byte HLBA AUs and only uses the first valid 4-byte HLBA for the operation.
+## PAGE 540
+[PARA] Figure 29-29 shows data flow for Host LBA data comparison.
+[FIG_CAPTION] Figure 29-29  Host LBA Data Comparison
+[FIGURE img/fig_p0540_106.png]
+[PARA] 29.3.4NAND Flash Page-to-AU Ratio
+[PARA] When the AU size is not the same as the NAND flash page size, the number of AU transfers
+[PARA] is determined by thefield of the descriptor. Thefield of the descriptor
+[PARA] AU_NUMXF_COUNT
+[PARA] should be set such that the data transfer size from the NAND flash device matches with the
+[PARA] number of.cannot be bigger than one NAND flash device page size.
+[PARA] AU_NUMAU_NUM
+[PARA] For a multi-plane descriptor,is applied to each plane. In Figure 29-30, if the
+[PARA] AU_NUM
+[PARA] descriptor is a two-plane multi-plane descriptor with= 1, then the total data transfer
+[PARA] AU_NUM
+[PARA] is four AUs (two AUs with the first plane and two AUs with the second plane).
+[PARA] Figure 29-30 shows the number of AU is transferred for Program and Read operations.
+[FIG_CAPTION] Figure 29-30  AU Number
+[FIGURE img/fig_p0540_531.png]
+## PAGE 541
+[PARA] 29.3.5RAID Command
+[PARA] The sequencer supports RAID operation by specifying theandfields
+[PARA] RAID_CMD0RAID_BUF_ID
+[PARA] of the regular descriptor andandfields of the generic descriptor.
+[PARA] RAID_CMDRAID_BUF_ID
+[PARA] For the regular formats, because there are four sets of RAID commands and RAID buffer ID, the sequencer can support up to four multi-plane operations with RAID functions, where each NAND flash plane is controlled by one of four RAID sets. The RAID command of each set can be set differently for multi-plane operations—the exception is that the RAID command with no NAND flash interface activity cannot be mixed with RAID command with NAND flash interface activity by one multi-plane descriptor. See the columns labeled ECU to NFID and NFID to ECU in Table 29-8 and Table 29-9 for these two types of commands.
+[PARA] For the generic format, the sequencer can support as many as planes for RAID commands since the generic descriptor is defined per plane.
+[PARA] The////fields indicate which RAID buffer is RAID_ID0RAID_ID1RAID_ID2RAID_ID3RAID_BUF_ID
+[PARA] used between 256 RAID buffers. When the descriptor transfers multiple AUs withset
+[PARA] AU_NUM
+[PARA] bigger than 0, the first AU is assigned with the value of thefield, and the
+[PARA] RAID_BUF_ID
+[PARA] subsequent AUs are assigned with incremental values of the. For a multi-plane
+[PARA] RAID_BUF_ID
+[PARA] descriptor,is applied to each plane incrementally.
+[PARA] RAID_BUF_ID
+[PARA] Figure 29-30 shows RAID buffer partition and howis assigned based on the
+[PARA] RAID_BUF_ID
+[PARA] AU_NUM. See chapter 27,Error Correction Control, for more details about RAID buffer partition.
+[FIG_CAPTION] Figure 29-31   RAID_BUF_ID control
+[FIGURE img/fig_p0541_374.png]
+[PARA] The 88SS1321 supports the following RAID commands:
+[BULLET] RAID bypass transfer
+[BULLET] RAID start transfer
+[BULLET] RAID start only
+[BULLET] RAID XOR transfer
+## PAGE 542
+[BULLET] RAID XOR only
+[BULLET] RAID parity-out transfer
+[BULLET] RAID stripe end
+[BULLET] RAID turn around
+[PARA] The RAID stripe end command must be used when the same RAID buffer that is being used by one data direction is reused again by the other data direction without having RAID parity-out transfer command. For example, if RAID buffer 0 is being used for a Read operation and if the firmware want to flush the RAID buffer content back to the NAND device, the firmware issues RAID stripe end command and then issues Read parity-out transfer command with Program descriptor. RAID stripe end command does not invoke any data transfer by itself, but indicates that the RAID buffer data is used for opposite direction data transfer.
+[PARA] Table 29-8 shows the RAID functions and data handling in different locations during Program operations.
+[TABLE_CAPTION] Table 29-8  RAID Data Handling in Program Operation
+[TABLE]
+  | RAID | DDR and Internal SRAM | RAID Buffer | ECU to NFID
+  | Command | buffer to ECU |  | 
+  | RAID Bypass | Data is transferred from the | No RAID buffer activity. | The data from the DDR and
+  | Transfer | DDR and internal SRAM buffer to the ECU. |  | internal SRAM buffer is transferred to the NAND flash interface and programmed to the NAND flash device.
+  | RAID StartData is transferred from theThe data from the DDR andThe data from the DDR and |  |  | 
+  | Transfer | DDR and internal SRAM buffer to the ECU. | internal SRAM buffer is copied to the RAID buffer without XOR. | internal SRAM buffer is transferred to the NAND flash interface and programmed to the NAND flash device.
+  | RAID StartData is transferred from theThe data from the DDR andNo NAND flash interface |  |  | 
+  | Only* | DDR and internal SRAM buffer to the ECU. | internal SRAM buffer is copied to the RAID buffer without XOR. | activity.
+  | RAID XORData is transferred from theThe data from the DDR andThe data from the DDR and |  |  | 
+  | Transfer | DDR and internal SRAM buffer to the ECU. | internal SRAM buffer is XORed with the data in the RAID buffer and stored intointerface and programmed to the same RAID buffer. | internal SRAM buffer is transferred to the NAND flash the NAND flash device.
+  | RAID XORData is transferred from theThe data from the DDR andNo NAND flash interface |  |  | 
+  | Only* | DDR and internal SRAM buffer to the ECU. | internal SRAM buffer is XORed with the data in the RAID buffer and stored into the same RAID buffer. | activity.
+## PAGE 543
+[TABLE_CAPTION] Table 29-8  RAID Data Handling in Program Operation
+[TABLE]
+  | RAID | DDR and Internal SRAM | RAID Buffer | ECU to NFID
+  | Command | buffer to ECU |  | 
+  | RAID | No data transfer. | No RAID buffer activity. | The data from the RAID
+  | Parity-Out |  |  | buffer is transferred to the
+  | Transfer |  |  | NAND flash interface and programmed to the NAND flash device.
+  | RAID Stripe | No data transfer. | No RAID buffer activity. | No NAND flash interface
+  | End* |  | Close the current RAID stripe to free up the RAID buffer for the next RAID stripe operation. | activity.
+  | Table 29-9 lists four RAID functions and the data handling in different locations during Read |  |  | 
+  | operations. See chapter 27,Error Correction Control, for details about RAID functions. |  |  | 
+[TABLE_CAPTION] Table 29-9  RAID Data Handling in Read Operation
+[TABLE]
+  | RAID | ECU to DDR and Internal | RAID Buffer | NFID to ECU
+  | CommandSRAM buffer |  |  | 
+  | RAID Bypass | Data from the NAND flash | No RAID buffer activity. | The data from the NAND
+  | Transfer | interface is transferred to the DDR and internal SRAM buffer. |  | flash device is transferred to the ECU.
+  | RAID StartData from the NAND flashThe data from the NAND flashThe data from the NAND |  |  | 
+  | Transfer | interface is transferred to the DDR and internal SRAM buffer. | interface is copied to the RAID buffer without XOR | flash device is transferred to the ECU.
+  | RAID StartNo DDR and internal SRAMThe data from the NAND flashThe data from the NAND |  |  | 
+  | Only | buffer activity. | interface is copied to the RAID buffer without XOR. | flash device is transferred to the ECU.
+  | RAID XORData from the NAND flashThe data from the NAND flashThe data from the NAND |  |  | 
+  | Transfer | interface is transferred to the DDR and internal SRAM buffer. | interface is XORed with the data in the RAID buffer and stored into the same RAID buffer. | flash device is transferred to the ECU.
+  | RAID XORNo DDR and internal SRAMThe data from the NAND flashThe data from the NAND |  |  | 
+  | Only | buffer activity. | interface is XORed with the data in the RAID buffer andthe ECU. stored into the same RAID buffer. | flash device is transferred to
+  | RAID | Data from the RAID buffer is | No RAID buffer activity. | No NAND flash interface
+  | Parity-Out | transferred to the DDR and |  | activity.
+  | Transfer* | internal SRAM buffer |  | 
+  | RAID Stripe | No data transfer. | No RAID buffer activity. Close | No NAND flash interface
+  | End* |  | the current RAID stripe to free up the RAID buffer for the next RAID stripe operation. | activity.
+## PAGE 544
+[PARA] *For RAID commands with no NAND flash interface activity, the following fields in the descriptor are not valid: RR, DC, SA, EM, BM, CH, DEV, , CMD_ENH, START_COL_ADDR, START_ROW_ADDR_*, XS, CS,READY, PA, SET_PARAM, PREFIX_3B, OPTION, CMD1, CMD2, SCMD, FAIL.
+[PARA] The RAID turn-around (TA) feature causes the firmware to postpone RAID stripe execution, thereby storing the internal RAID XOR result back into the DDR and internal SRAM. The firmware then reads the internal RAID XOR result back into the RAID memory to continue the postponed RAID stripe. Because the internal RAID XOR result is not actual AU data, it cannot be sent to the normal data formatting path. The AXI-ECU data formatter (AEDF) module should be bypassed, and only MPECC Gen/Check modules are needed for data protection.
+[PARA] Figure 29-32 illustrates the concept of the RAID turn-around (TA) feature.
+[FIG_CAPTION] Figure 29-32  RAID Turn-Around Feature
+[FIGURE img/fig_p0544_238.png]
+[PARA] DDRRAID
+[PARA] MPECC
+[PARA] AXI-W
+[PARA] Gen
+[PARA] Step 1. RAID parity-out for TA
+[PARA] 29.3.6Streaming and Media Queue
+[PARA] The sequencer controls data flow control in by hardware and firmware using streaming and media queue controls.
+[PARA] Before starting data transfer between the buffer and the NAND flash device, streaming control checks if the data is available in the buffer during a Program operation or if the space is available in the buffer during a Read operation. If streaming is not approved, the sequencer holds the data transfer until streaming is approved.
+[PARA] The media queue control reports the completion of data transfer to the buffer after the data transfer is finished between buffer and the NAND flash device. When it receives the media queue, the hardware releases the space occupied by the data during a Program operation or sends notice to the front-end side to start data transfer between the Host and the buffer during a Read operation.
+[PARA] The following modes are available:
+## PAGE 545
+[BULLET] Hardware Streaming Mode
+[BULLET] Command Enhancement
+[BULLET] Firmware Streaming Mode
+[PARA] 29.3.6.1Hardware Streaming Mode
+[PARA] In hardware streaming, the streaming controller module communicates with the sequencer to handle the streaming and media queue. To use hardware streaming, program the following registers:
+[BULLET] SQCR_MQ_SW_EN_P1(R1700D000h[2]) = 0 The port 1 media queue is set to Hardware mode.
+[BULLET] SQCR_MQ_SW_EN_P0(R1700D000h[1]) = 0
+[BULLET] The port 0 media queue is set to Hardware mode.
+[PARA] To enable hardware streaming, set theanddescriptor parameters. Also program
+[PARA] STMQ
+[PARA] AU_SEGandshould also be programmed, andshould be set with valid values.
+[PARA] HPHP
+[PARA] Hardware Streaming Control
+[PARA] When thedescriptor parameter is set, the sequencer checks the buffer status by
+[PARA] ST
+[PARA] communicating with the streaming controller before executing the descriptor. The sequencer executes the descriptor when there is enough buffer space (for Read operations) or enough buffer data (for Program operations). Otherwise, descriptor execution is paused until the buffer becomes available.
+[PARA] The buffer segment is specified by. The streaming controller monitors data transfer
+[PARA] AU_SEG
+[PARA] through the buffer segment specified byand controls the buffer count to be linked to the
+[PARA] AU_SEG
+[PARA] host side data transfer.The streaming controller allows each streaming port or each buffer segment to maintain its own buffer counter without interference from other buffer segments.
+[PARA] Hardware Media Queue Control
+[PARA] When thedescriptor parameter is set, the sequencer sends the media queue message
+[PARA] MQ
+[PARA] to the streaming controller when the descriptor is complete. Descriptor completion is defined
+[PARA] by the value of(R1700D020h[12:2]).
+[PARA] SQCR_NUM_DES_PROC
+[PARA] HPand a hardware-generated streaming tag are delivered to the streaming controller as parameters of the media queue to provide the following information:
+[BULLET] HP—MQ port, 0 for Program operations and 1 for Read operations
+[BULLET] Hardware-generated streaming tag—Streaming tag to handle out-of-order execution and
+[BULLET] completion
+[PARA] If the descriptor has an error and the ER bit was set to 1 inTrack Descriptor Done Register, the media queue message handling is different depending on the value ofSQCR_EN_ERR_MQ
+[PARA] (R1700D000h[7]). If(R1700D000h[7]) = 0h, the sequencer sends media
+[PARA] SQCR_EN_ERR_MQ
+[PARA] queue messages only for the descriptors without error, but not for the failed descriptor. If SQCR_EN_ERR_MQ(R1700D000h[7]) = 1, the sequencer sends a media queue message regardless of the error status of the descriptor.
+## PAGE 546
+[PARA] If(R1700D000h[7]) = 0h, the front-end side does not know whether the SQCR_EN_ERR_MQ data transfer finished or not because there is no media queue message from the sequencer. When the firmware retries the failed descriptor, the firmware should not set the ST bit because streaming checking is already performed by the previous failed descriptor. Instead, the firmware set the MQ bit such that the media queue message is successfully delivered to the front end.
+[PARA] Because there are two media queue FIFOs for streaming port 0 and streaming port 1, the sequencer arbitrates media queue message posting when there are messages waiting in
+[PARA] both FIFO. The arbitration method is determined by(R1700D000h
+[PARA] SQCR_MQ_ARB_MODE
+[PARA] [9:8]).
+[PARA] See the streaming controller spec for detailed information about media queues.
+[PARA] 29.3.6.2Firmware Streaming Mode
+[PARA] In Firmware Streaming mode, the sequencer does not check streaming and assumes that the buffer data or buffer space is already available when the descriptor is programmed. The firmware must be programmed so there is enough buffer data or buffer space before programming the descriptor into the sequencer.
+[PARA] The sequencer still can post media queue information to the media queue FIFO so that the firmware reads out the media queue information at the completion of the descriptor.
+[PARA] Descriptor completion is defined in(R1700D020h[12:2]). To enable
+[PARA] SQCR_NUM_DES_PROC
+[PARA] media queue in Firmware Streaming mode, program the following registers:
+[BULLET] SQCR_MQ_SW_EN_P1(R1700D000h[2]) = 1 The port 1 media queue is set to Software mode. Media queue information for the Read operation is consumed by the firmware.
+[BULLET] SQCR_MQ_SW_EN_P0(R1700D000h[1]) = 1 The port 0 media queue is set to Software mode. Media queue information for the Program operation is consumed by the firmware.
+[PARA] For Firmware Streaming mode, program thedescriptor parameter to 0.
+[PARA] ST
+[PARA] Set thedescriptor parameter to 1 with validto allow the firmware to receive media
+[PARA] MQHP
+[PARA] queue information. Programto 0 for Program operation ([1:0] = 01b) and
+[PARA] HPDES_TYPE
+[PARA] programto 1 for Read operation ([1:0] = 00b). Separate media queue mode
+[PARA] HPDES_TYPE
+[PARA] controls for port 0 and port 1 allow one streaming port to be in Firmware Streaming mode while the other streaming port is in Hardware Streaming mode.
+## PAGE 547
+[PARA] Table 29-10 illustrates options in the Firmware Streaming mode.
+[TABLE_CAPTION] Table 29-10  Media Queue Posting for Firmware Streaming Mode
+[TABLE]
+  | Mode | Program Operation | Read Operation
+  | SQCR_MQ_SW_EN_P | Hardware streaming. | Hardware streaming.
+  | 0(R1700D000h[1]) = 0 | The hardware checks streaming | The hardware checks streaming
+  | SQCR_MQ_SW_EN_P | approval, and handles the media | approval, and handles the media queue.
+  | 1(R1700D000h[2]) = 0queue. |  | 
+  | SQCR_MQ_SW_EN_P | Firmware streaming. | Hardware streaming.
+  | 0(R1700D000h[1]) = 0 | The hardware assumes that buffer | The hardware checks streaming
+  | SQCR_MQ_SW_EN_Pdata/space is available at the receptionapproval and handles media queue. |  | 
+  | 1(R1700D000h[2]) = 1of the descriptor. The hardware inserts | media queue information into media queue FIFO 1 so that the firmware can read out the contents. | 
+  | SQCR_MQ_SW_EN_P | Hardware streaming. | Firmware streaming.
+  | 0(R1700D000h[1]) = 1 | The hardware checks streaming | The hardware assumes that buffer
+  | SQCR_MQ_SW_EN_P | approval, and handles the media | data/space is available at the reception
+  | 1(R1700D000h[2]) = 0 | queue. | of the descriptor. The hardware inserts media queue information into media queue FIFO 0 so that the firmware can read out the contents.
+  | SQCR_MQ_SW_EN_P | Firmware streaming. | Firmware streaming.
+  | 0(R1700D000h[1]) = 1 | The hardware assumes that buffer | The hardware assumes that buffer
+  | SQCR_MQ_SW_EN_Pdata/space is available at the receptiondata/space is available at the reception |  | 
+  | 1(R1700D000h[2]) = 1of the descriptor. The hardware insertsof the descriptor. The hardware inserts | media queue information into mediamedia queue information into media queue FIFO 1 so that the firmware canqueue FIFO 0 so that the firmware can read out the contents. | read out the contents.
+  | If the firmware does not use media queue information, programto 0h. The parameterHP MQ |  | 
+  | isot used. |  | 
+  | n |  | 
+  | Firmware Streaming Control |  | 
+  | No streaming control is performed by the sequencer hardware because the ST bit is set to 0. |  | 
+  | Firmware Media Queue Control |  | 
+  | If the MQ bit is set to 1, media queue information is inserted into the media queue FIFO as |  | 
+  | shown in Table 29-10. The firmware reads out the media queue information at the track |  | 
+  | interrupt. |  | 
+  | See section 29.4.1.9,Media Queue FIFO, for more information. 29.3.7ECU Deep-Retry |  | 
+  | When a track error occurs as a result of a Read uncorrectable error, the firmware performs |  | 
+  | a deep-retry operation by applying several techniques to utilize soft information and recover |  | 
+  | the uncorrectable data. |  | 
+## PAGE 548
+[PARA] For a deep-retry operation, the firmware provides a descriptor with the EC bit set to 1 and the PT bit set according to ECU guidelines. The firmware should provide slow retry information into the slow retry FIFO, where the parameters of slow retry FIFO entry (TID, CIDX, LB, VTAG) are obtained from the ECU module when the uncorrectable error occurred. When the sequencer issues a deep-retry descriptor with the EC bit set to 1, the sequencer fetches the deep-retry information from the slow retry FIFO.
+[PARA] When hardware streaming is used, the deep-retry descriptor should have the ST bit set to 0 and the MQ bit set to 1 because the streaming is already approved by the previous failed descriptor but the media queue information should be generated by the deep-retry descriptor.
+[PARA] To perform a deep-retry operation with higher priority, use the descriptor FIFO with higher priority for deep-retry operation.
+[PARA] See section 29.4.1.6,AU Status FIFO, and the ECU spec for detailed information about ECU deep-retry.
+[PARA] 29.3.8Command Enhancement
+[PARA] The command enhancement fields of descriptors (,, and) can be
+[PARA] ENH5CMD_ENHCMD_ENH[2:0]
+[PARA] used to further control Read/Program/Read Status for Regular descriptor format. The fields provide the following features:
+[BULLET] 1-Byte Prefix Commandfor all type
+[BULLET] Second Command Byte Selectfor Read
+[BULLET] Change Read Column/Change Read Column Enhanced/Random Data Outputfor Read
+[BULLET] One Descriptor per Planefor Program
+[BULLET] Polling Time Controlfor Read Status
+[PARA] The generic descriptor format has more flexibility in controlling NAND flash devices without the help of the command enhancement fields. The generic descriptor format is recommended when possible.
+[PARA] 29.3.8.11-Byte Prefix Command
+[PARA] CMD_ENH[5:4] is used to issue a 1-byte prefix command byte for any type of operation with a regular descriptor. The firmware can choose the prefix command from two register choices,
+[PARA] NFID_PREBYTE0(R1700E044h[15:8]) and(R1700E04Ch[15:8]).
+[PARA] NFID_PREBYTE1
+[PARA] 29.3.8.2Second Command Byte Select
+[PARA] For Read operations, the firmware can issue a different command byte for the second
+[PARA] command cycle by controlling[3]. When[3] = 1,NFID_RBYTE9
+[PARA] CMD_ENHCMD_ENH
+[PARA] (R1700E09Ah[15:8]) is used for the second command byte.

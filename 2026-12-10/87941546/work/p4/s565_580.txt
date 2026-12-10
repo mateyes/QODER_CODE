@@ -1,0 +1,368 @@
+## PAGE 565
+[TABLE_CAPTION] Table 29-17  ECC Configuration FIFO Entry Fields(continued)
+[TABLE]
+  | Field | Description | 
+  | FIRST_READ | First Read. In direct deep-retry mode, this bit should be set to 1 for the first re-read for the AU and cleared to 0 for all other reads for that AU. | 
+  | FLC_DIS | Disable FLC Address Fetch. 0h:SEQ fetches SSD table for this AU/Descriptor and pushes it to ECU. 1h:SEQ does not fetch SSD table for this AU/Descriptor. | 
+  | FW_RRD | Firmware Re-read. 0h:Not a firmware-requested re-read. 1h:Firmware-requested re-read. | 
+  | HW_RRD_DES_TMP_GRP[3:Hardware Re-read Descriptor Template Group Select. |  | 
+  | 0] |  | 
+  | HW_RRD_EN | Hardware Re-read Enable. Refer to section 32.2.2.5,Hardware Re-read Descriptor Template, for detail about configuring the descriptor templates used for hardware re-read. 0h:Not a hardware-requested re-read. 1h:Hardware-requested re-read. | 
+  | ITAG[8:0] | ICIC Tag. This field is the tag for the ICIC feature. {nand0mem1, victim0aggr1, icic_tag[6:0]} | 
+  | LB | Last Read for Bin Index Generation. This field is used in deep-retry mode (both direct and legacy) to indicate that this AU is the last AU to be read for bin index generation. | 
+  | MEM_SRC_ID[3:0] | Memory Source ID. Not used. Keep this field programmed to 0h | 
+  | TID[6:0] | ECU tag ID. | 
+  | DRT_AU_ID[2:0] TID[6:0] | Deep-Retry AU ID. When DIR_DRT = 1, this field is used instead of This field is used as the RDEC_AU_INDEX value. The firmware should provide a different RDEC_AU_INDEX value for each AU inside a retry page. | .
+  | VTAG[48:0] 29.4.1.3ECU Command Look-up Tables | Voltage Tag. This field is the voltage tag reference for the deep-retry feature. | 
+  | The sequencer has a set of command tables that communicate with the ECU block. After a |  | 
+  | primary descriptor fetch from one of the descriptor FIFOs, the descriptor parameters are |  | 
+  | parsed. The descriptor parameters needed for the ECU are filtered and sent to the ECU |  | 
+  | command look-up tables. |  | 
+  | The ECU command look-up tables are as follows: AU Decoder Command LUT |  | 
+## PAGE 566
+[BULLET] AU Encoder Command LUT
+[PARA] AU Decoder Command LUT
+[PARA] The AU Decoder Command LUT temporarily stores ECC decoder related information. The
+[PARA] location is determined by(R1700D140h[31:0]) and it must be 4-byte aligned.
+[PARA] SQCR_START
+[PARA] The size is determined by(R1700D144h[15:0]) and the total FIFO size is
+[PARA] SQCR_SIZE
+[PARA] SQCR_SIZE(R1700D144h[15:0])24 bytes. To avoid FIFO overflow, keep theSQCR_SIZE
+[PARA] ×
+[PARA] (R1700D144h[15:0]) as the default value.
+[PARA] Sequencer supports different ADEC and ANEC command FIFO sizes. The ADEC command FIFO starting address is ADEC_START ([31:0]). AENC command FIFO starting address is ANEC_START ([31:0]).
+[PARA] The firmware calculates the required memory size as follows:
+[TABLE_CAPTION] Table 29-18  ADEC Command LUT Size Configuration
+[TABLE]
+  | ADEC Command FIFO sizeDisable AUCP 1-plane regular read |  |  | 960 byte × Channel number |  |  |  | Enable AUCP PBA Scrambler Seed 1040 byte × Channel number
+  | (D010[21:20] = 0h) |  |  |  |  |  |  | 
+  | 2-plane regular read |  |  | 1040 byte × Channel number |  |  |  | 1120 byte × Channel number
+  | (D010[21:20] = 1h) |  |  |  |  |  |  | 
+  | 4-plane regular read |  |  | 1200 byte × Channel number |  |  |  | 1280 byte × Channel number
+  | (D010[21:20] = 2h) |  |  |  |  |  |  | 
+  | 8-plane regular read |  |  | 1520 byte × Channel number |  |  |  | 1600 byte × Channel number
+  | (D010[21:20] = 3h) |  |  |  |  |  |  | 
+  | AU Encoder Command LUT |  |  |  |  |  |  | 
+  | The AU Encoder Command LUT temporarily stores ECC encoder-related information. The |  |  |  |  |  |  | 
+  | location is determined by |  |  | SQCR_AENC_START |  | (R1700D120h[31:0]) and it must be 4-byte |  | 
+  | aligned. The size is determined by SQCR_AENC_SIZE |  |  |  |  |  | (R1700D124h[15:0]) and the total size | 
+  | is | SQCR_AENC_SIZE | (R1700D124h[15:0]) |  | 24 bytes. To avoid overflow, keep the × |  |  | 
+  | SQCR_AENC_SIZE(R1700D124h[15:0]) as the default value. |  |  |  |  |  |  | 
+  | The firmware calculates the required memory size as follows: |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 29-19  AENC Command LUT Size Configuration
+[TABLE]
+  | AENC Command FIFO size | Disable AUCP | Enable AUCP PBA Scrambler Seed
+  | 1-plane regular read (D010[23:22]=0h) | 960 byte × Channel number | 1040 byte × Channel number
+  | 2-plane regular read (D010[23:22]=1h)1040 byte × Channel number1120 byte × Channel number |  | 
+  | 4-plane regular read (D010[23:22]=2h)1200 byte × Channel number1280 byte × Channel number |  | 
+  | 8-plane regular read (D010[23:22]=3h)1520 byte × Channel number1600 byte × Channel number |  | 
+## PAGE 567
+[PARA] Figure 29-37 shows the descriptor FIFO and ECU command LUT structure.
+[FIG_CAPTION] Figure 29-37  Descriptor FIFO and ECU Command LUT Structure
+[FIGURE img/fig_p0567_106.png]
+## PAGE 568
+[PARA] 29.4.1.4Auxiliary FIFO
+[PARA] Three auxiliary FIFOs are as follows:
+[BULLET] Auxiliary Insert FIFO
+[BULLET] Auxiliary Compare FIFO
+[BULLET] Auxiliary Extract FIFO
+[PARA] An auxiliary FIFO contains 4, 8, or 12 bytes of auxiliary data to be inserted, compared, or
+[PARA] extracted by the sequencer, based on(R1700D004h[2:1]).
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] There is no hardware indication for a FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+[PARA] Table 29-20 shows the descriptor programming to select either linked list, auxiliary insert FIFO, or auxiliary extract FIFO as the location for AUX data.
+[TABLE_CAPTION] Table 29-20  AUX Data Location Options
+[TABLE]
+  | Operation |  | AHM | AUX_META_SEL |  |  | AUX Feature |  |  |  |  | AUX Data Location* |  | 
+  | Program |  | 0Xb |  | 1h |  | AUX insertion |  |  |  |  | Insert auxiliary data from linked list |  | 
+  | Program |  | 1Xb |  | 1h |  | AUX insertion |  |  |  |  | Insert auxiliary data from the auxiliary insert FIFO |  | 
+  | Program |  | X |  | 0h |  | No AUX |  |  |  |  | No auxiliary data |  | 
+  | Read |  | 0h |  | 1h |  | AUX extraction |  |  |  |  | Extract auxiliary data to linked list |  | 
+  | Read |  | 1h |  | 1h |  | AUX extraction |  |  |  |  | Extract auxiliary data to the auxiliary extract FIFO |  | 
+  | Read |  | 2h |  | 1h |  | AUX comparison/ AUX extraction |  |  |  |  | Extract auxiliary data to linked list and compare with the auxiliary data in the auxiliary comparison FIFO |  | 
+  | Read |  | 3h |  | 1h |  | No AUX |  |  |  |  | Remove auxiliary data |  | 
+  | Read |  | X |  | 0h |  | No AUX |  |  |  |  | No auxiliary data |  | 
+  | *When AUX data is stored in DDR and internal SRAM, the firmware should manage the SSD table to allocate extra space for the AUX data. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The firmware sets up the auxiliary data LUT as follows: |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | 1. SQCR_AUX_LUT_START | Configure |  |  |  |  |  | (R1700D290h[31:0]). |  |  |  |  |  | 
+  | 2. SQCR_MAX_AU_PER_DES MP_NUM×AU_NUM | Configure AU in one descriptor. For regular descriptors, this is usually descriptors, the maximum AU number is multi-plane. |  |  |  |  |  |  | (R1700D298h[14:8]) to indicate the maximum number of |  | AU_NUM | because the sequencer does not support |  | . For generic
+  | 3.Calculate the needed memory size with the following formula. | AUX LUT size = 20 SQCR_AUX_SIZE_OPT(R1700D004h[2:1]). |  |  | × | Channel Number |  |  |  | × | SQCR_MAX_AU_PER_DES |  | (R1700D298h[14:8])× | 
+## PAGE 569
+[PARA] Auxiliary Insert FIFO
+[PARA] For an auxiliary insert FIFO, the firmware provides auxiliary data to the FIFO, and the sequencer inserts it at the beginning of the user data.
+[PARA] An auxiliary insert FIFO is provided for each of the four descriptor FIFO sets. For descriptor FIFO set 0, the auxiliary insert FIFO location and size are determined bySQCR_AIF_START
+[PARA] (R1700D050h[31:0]) and(R1700D054h[31:0]).(R1700D058h
+[PARA] SQCR_AIF_ENDSQCR_AIF_PTR
+[PARA] [31:0]) indicates the FIFO location where the sequencer reads out the auxiliary data. Because this FIFO has a circular FIFO structure, the pointer is rolled back toSQCR_AIF_START
+[PARA] (R1700D050h[31:0]) when it reaches(R1700D054h[31:0]). Before the
+[PARA] SQCR_AIF_END
+[PARA] sequencer starts an operation, the pointer should be set to point the beginning of the first auxiliary data.
+[PARA] SQCR_AIF_START(R1700D050h[31:0]),(R1700D054h[31:0]), and
+[PARA] SQCR_AIF_END
+[PARA] SQCR_AIF_PTR(R1700D058h[31:0]) should be aligned to the number of bytes programmed
+[TABLE](续)
+  | in Auxiliary insert FIFO configuration registers for descriptor FIFO set 1, 2, and 3 are in the following locations: Figure 29-38 shows the auxiliary insert FIFO data format: | SQCR_AUX_SIZE_OPT Auxiliary Insert FIFO 1 Start Address(R1700D430h) Auxiliary Insert FIFO 1 End Address(R1700D434h) Auxiliary Insert FIFO 1 Pointer(R1700D438h) Auxiliary Insert FIFO 2 Start Address(R1700D480h) Auxiliary Insert FIFO 2 End Address(R1700D484h) Auxiliary Insert FIFO 2 Pointer(R1700D488h) Auxiliary Insert FIFO 3 Start Address(R1700D4C0h) Auxiliary Insert FIFO 3 End Address(R1700D4C4h) Auxiliary Insert FIFO 3 Pointer(R1700D4C8h) |  |  | (R1700D004h[2:1]). |  |  |  |  |  |  |  |  | 
+[FIG_CAPTION] Figure 29-38  Auxiliary Insert FIFO Data (Per AU)
+[FIGURE img/fig_p0569_481.png]
+[PARA] Note:This auxiliary insert FIFO data also exists for all of the descriptor FIFO sets.
+[PARA] Auxiliary Compare FIFO
+[PARA] For the auxiliary compare FIFO, the firmware provides auxiliary data to the FIFO, and the sequencer compares this data with the auxiliary data or metadata of the user data read from the NAND flash device. The sequencer generates an interrupt if there is a mismatch.
+## PAGE 570
+[PARA] An auxiliary compare FIFO is provided for each of the four descriptor FIFO sets. The FIFO structure and behavior are similar toAuxiliary Insert FIFOwhile usingSQCR_ACF_START
+[PARA] (R1700D060h[31:0]),(R1700D064h[31:0]), andSQCR_ACF_PTR
+[PARA] SQCR_ACF_END
+[PARA] (R1700D068h[31:0]) for descriptor FIFO set 0.
+[PARA] Auxiliary compare FIFO configuration registers for descriptor FIFO sets 1, 2, and 3 are in the following locations:
+[BULLET] Auxiliary Compare FIFO 1 Start Address(R1700D440h)
+[BULLET] Auxiliary Compare FIFO 1 End Address(R1700D444h)
+[BULLET] Auxiliary Compare FIFO 1 Pointer(R1700D448h)
+[BULLET] Auxiliary Compare FIFO 2 Start Address(R1700D48Ch)
+[BULLET] Auxiliary Compare FIFO 2 End Address(R1700D490h)
+[BULLET] Auxiliary Compare FIFO 2 Pointer(R1700D494h)
+[BULLET] Auxiliary Compare FIFO 3 Start Address(R1700D4CCh)
+[BULLET] Auxiliary Compare FIFO 3 End Address(R1700D4D0h)
+[BULLET] Auxiliary Compare FIFO 3 Pointer(R1700D4D4h)
+[PARA] Figure 29-39 shows the auxiliary compare FIFO data format:
+[FIG_CAPTION] Figure 29-39  Auxiliary Compare FIFO Data (Per AU)
+[FIGURE img/fig_p0570_339.png]
+[PARA] Note:This auxiliary insert FIFO data also exists for all of the descriptor FIFO sets.
+[PARA] Auxiliary Extract FIFO
+[PARA] For the auxiliary extract FIFO, the sequencer extracts auxiliary data from the user data read from NAND flash device. The sequencer pushes the extracted auxiliary data into the FIFO so that firmware can read it. The FIFO structure and behavior are similar to the behavior
+[PARA] described in sectionAuxiliary Insert FIFOwhile using(R1700D070h
+[PARA] SQCR_AEF_START
+[PARA] [31:0]),(R1700D074h[31:0]), and(R1700D078h[31:0]).
+[PARA] SQCR_AEF_ENDSQCR_AEF_PTR
+[PARA] SQCR_AEF_START(R1700D070h[31:0]),(R1700D074h[31:0]), and
+[PARA] SQCR_AEF_END
+[PARA] SQCR_AEF_PTR(R1700D078h[31:0]) should be aligned to the number of bytes programmed
+[PARA] in(R1700D004h[2:1]). SQCR_AUX_SIZE_OPT
+[PARA] Auxiliary extract FIFO can execute out-of-order data extraction or in-order data extraction.
+[PARA] The field(R1700D010h[5]) controls the extraction order.
+[PARA] SQCR_XTRCT_EN
+[PARA] When(R1700D010h[5]) is set to 0h, the sequence of extracted data is out SQCR_XTRCT_EN of order, meaning the extracted data is not in the same as the order of the descriptor program.
+## PAGE 571
+[PARA] When(R1700D010h[5]) is set to 1h, the sequence of extracted data is in SQCR_XTRCT_EN order, meaning the sequence of extracted data is the same as the order of the descriptor program.
+[PARA] In the in-order data extraction mode, no header information is stored in the FIFO, which saves 4 bytes of space for each entry. In-order data extraction mode does not support mixing normal descriptor with fast descriptors.
+[PARA] In the in-order data extraction mode, no header information is stored in the FIFO, which saves 4 bytes of space for each entry. In-order data extraction mode does not support enabling multiple descriptor FIFOs.
+[PARA] For in-order data extraction with track cancellation enabled ((R1700D010h
+[PARA] SQCR_XTRCT_EN
+[PARA] [5]) = 1,(R1700D000h[23]) = 0), setSQCR_AUX_XTRCT_SKP_EN SQCR_TRK_CCL_DIS (R1700D00Ch[17]) to skip the AUX data for the canceled track. Otherwise, the initialized value from the auxiliary extract FIFO is used as the AUX data for the canceled track.
+[PARA] In Figure 29-40, shows both out-of-order and in-order extraction.
+[FIG_CAPTION] Figure 29-40  Auxiliary Extract FIFO In-Order Data (Per AU)
+[FIGURE img/fig_p0571_292.png]
+## PAGE 572
+[FIG_CAPTION] Figure 29-41  Auxiliary Extract FIFO Out-of-Order Data (Per AU)
+[FIGURE img/fig_p0572_87.png]
+[PARA] 29.4.1.5Host LBA FIFO
+[PARA] The Host LBA FIFO contains 8 bytes of LBA data to be inserted or compared. In the 4-byte
+[PARA] mode ((R1700D004h[4]) = 1), the FIFO contains 4 bytes of LBA data to SQCR_LBA_4B_MODE be compared.
+[PARA] The firmware sets up the HLBA data LUT as follows:
+[PARA] 1.Configure(R1700D294h[31:0]).
+[PARA] SQCR_HLBA_LUT_START_L
+[PARA] 2.Configure(R1700D298h[14:8]) to indicate the maximum number of
+[PARA] SQCR_MAX_AU_PER_DES
+[PARA] AU in one descriptor. For regular descriptors, this is usually. For generic
+[PARA] MP_NUM×AU_NUM
+[PARA] descriptors, the maximum AU number isbecause the sequencer does not support
+[PARA] AU_NUM
+[PARA] multi-plane. 3.Calculate the needed memory size with the following formula.
+[PARA] HLBA LUT size = 20Channel Number(R1700D298h[14:8])×
+[PARA] ××SQCR_MAX_AU_PER_DES
+[PARA] HLBA_SIZE
+## PAGE 573
+[PARA] Host LBA Compare FIFO
+[PARA] The Host LBA compare FIFO contains 8 bytes or 4 bytes (4B mode) of reference LBA data, which is compared with the LBA data embedded in the user data during Program operations. The sequencer generates an interrupt if there is a mismatch.
+[PARA] There is no hardware indication of FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+[PARA] A Host LBA compare FIFO is provided for each of the four descriptor FIFO sets. For descriptor FIFO set 0, the FIFO location and size are determined bySQCR_HCF_START
+[PARA] (R1700D080h[31:0]) and(R1700D084h[31:0]). Both address values should
+[PARA] SQCR_HCF_END
+[PARA] be 8 bytes aligned or 4 bytes aligned (4B mode), and the total FIFO size is (SQCR_HCF_END
+[PARA] (R1700D084h[31:0]) –(R1700D080h[31:0]) + 8) bytes or (SQCR_HCF_END
+[PARA] SQCR_HCF_START
+[PARA] (R1700D084h[31:0]) –(R1700D080h[31:0]) + 4) bytes (4B mode).
+[PARA] SQCR_HCF_START
+[PARA] SQCR_HCF_PTR(R1700D088h[31:0]) indicates the FIFO location where the sequencer reads out the sequencers LBA data. Because this FIFO has a circular FIFO structure, the pointer
+[PARA] is rolled back to(R1700D080h[31:0]) when it reachesSQCR_HCF_END
+[PARA] SQCR_HCF_START
+[PARA] (R1700D084h[31:0]). Before the sequencer starts an operation, the pointer should be set to point to the beginning of the first sequencers LBA data.
+[PARA] Host LBA compare FIFO configuration registers for descriptor FIFO sets
+[PARA] 1, 2, and 3 are in the following locations:
+[BULLET] HLBA Compare FIFO 1 Start Address(R1700D450h)
+[BULLET] HLBA Compare FIFO 1 End Address(R1700D454h)
+[BULLET] HLBA Compare FIFO 1 Pointer(R1700D458h)
+[BULLET] HLBA Compare FIFO 2 Start Address(R1700D498h)
+[BULLET] HLBA Compare FIFO 2 End Address(R1700D49Ch)
+[BULLET] HLBA Compare FIFO 2 Pointer(R1700D4A0h)
+[BULLET] HLBA Compare FIFO 3 Start Address(R1700D4D8h)
+[BULLET] HLBA Compare FIFO 3 End Address(R1700D4DCh)
+[BULLET] HLBA Compare FIFO 3 Pointer(R1700D4E0h)
+[PARA] Figure 29-42 shows the Host LBA compare FIFO data format:
+[FIG_CAPTION] Figure 29-42  Host LBA Compare FIFO Data (per FAU)
+[FIGURE img/fig_p0573_525.png]
+[PARA] Note:This Host LBA compare FIFO data also exists for the fast descriptor FIFO.
+## PAGE 574
+[PARA] 29.4.1.6AU Status FIFO
+[PARA] When the ECU processes an AU, it generate status measures for that AU (for example, the number of error bits corrected by the IDEC). This information can be helpful in improving the firmware operations. For example, by looking at certain metrics of an AU containing an uncorrectable codeword, the firmware can choose a better strategy for the next error recovery.
+[PARA] For regular descriptor format, this feature is enabled by setting SQCR_AU_STATUS_FIFO_LOGGING_EN(R1700D004h[14]).
+[PARA] For generic descriptor format, this feature is enabled by setting SQCR_AU_STATUS_FIFO_LOGGING_EN(R1700D004h[14]) and setting the EE bit in the descriptor.
+[PARA] Each entry in the AU status FIFO contains eight bytes of information from the ECU. The sequencer pushes the information into the FIFO so the firmware can read it.
+[PARA] The FIFO location and size are determined by(R1700D0A0h
+[PARA] SQCR_AU_STATUS_FIFO_START
+[PARA] [31:0]) and. Both address values should be 12-byte aligned, and
+[PARA] SQCR_AU_STATUS_FIFO_END
+[PARA] the total FIFO size is (–SQCR_AU_STATUS_FIFO_START
+[PARA] SQCR_AU_STATUS_FIFO_END
+[PARA] (R1700D0A0h[31:0]))12 bytes.
+[PARA] ×
+[PARA] SQCR_AU_STATUS_FIFO_PTRindicates the location within the FIFO where the sequencer pushes out the status of the next AU. Because this FIFO has a circular FIFO structure, the
+[PARA] pointer is rolled back to(R1700D0A0h[31:0]) when it reaches
+[PARA] SQCR_AU_STATUS_FIFO_START
+[PARA] SQCR_AU_STATUS_FIFO_END. Before the sequencer starts an operation, the pointer should be set to point to the location from which the firmware wants to have the first status information pushed.
+[PARA] There is no hardware indication of FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+[PARA] Set(R1700D004h[12]) to 1h to report status for all AUs. Clear SQCR_AU_STATUS_FIFO_ALL_AU SQCR_AU_STATUS_FIFO_ALL_AU(R1700D004h[12]) to 0h to only report status for the first AU in each plane.
+[PARA] AU information is logged per AU and every AU in the descriptor has its own entry.
+## PAGE 575
+[PARA] Figure 29-43 shows the AU status FIFO data format for the two modes selected by
+[PARA] programming(R1700D00Ch[23:22]).
+[PARA] SQCR_ALF_MODE
+[FIG_CAPTION] Figure 29-43  AU Status FIFO Data (per AU)
+[FIGURE img/fig_p0575_118.png]
+[PARA] Table 29-21 describes the fields in the AU status FIFO.
+[TABLE_CAPTION] Table 29-21  AU Status FIFO Field Descriptions
+[TABLE]
+  | Name | Definition
+  | AU Row Address[27:0] | AU Row Address.
+  | DEV[3:0] | Device from which the AU is read.
+  | CH[3:0] | Channel from which the AU is read.
+  | MP_ID[2:0] | MP ID for the AU.
+  | TRK_ID[10:0] | Track ID from which the AU is read.
+  | DES_ID[9:0] | Descriptor ID for the AU.
+  | AU_ID[2:0] | AU ID for the AU.
+## PAGE 576
+[TABLE_CAPTION] Table 29-21  AU Status FIFO Field Descriptions(continued)
+[TABLE]
+  | Name | Definition | 
+  | AU Log Data[58:0] ECU_AUFMT_ITR_AULOG_CW_SELECT | AU Log Data. [58]:ERASE_PAGE_STATUS This bit indicates whether the AU is determined to come from a potential erased page. Refer to section 27.13.6,Erase Page Detection Mode, for more details. [57]:AU_CW_OVERLIMIT_STATUS This bit indicates if at least one codeword in the AU contains more than a certain number of erroneous bits. Refer toCW Over-Limitfor more details. [56]:LDPC_SYNDROME_OVERLIMIT_STATUS This bit indicates if the final syndrome weight of at least a codeword in the AU is greater than a given threshold. [55:52]:IDEC_DECODING_STATUS This field indicates the IDEC decoding status of each codeword in the AU. An IDEC_DECODING_STATUS of 1 indicates that the codeword was decoded successfully by IDEC. [51:48]:RDEC_DECODING_STATUS This field indicates the RDEC decoding status of each codeword in the AU. An RDEC_DECODING_STATUS of 1 indicates that the codeword was decoded successfully by RDEC. This status is only applicable to RDEC in 1-bit decoding mode. [47:44]:IDEC_BAD_CW_ABORTED_FLAG [43:40]:RDEC_FAST_RETRY_BAD_CW_ABORTED_FLAG These fields indicate whether the decoding of a codeword was aborted. Refer section 27.8.4.5,Abort Likely Failed Codewords, for more details. [39:30]:ECNT0TO1_OR_SVALUE_SELECTED_CW_1 Total 0-to-1 bits corrected if CW1 is successfully decoded. Syndrome weight S_Value for unsuccessfully decoded CW1. [29:20]:ECNT1TO0_OR_SYNDWT_SELECTED_CW_1 Total 1-to-0 bits corrected if CW1 is successfully decoded. Syndrome weight for last unsuccessful decoding attempt for CW1. [19:10]:ECNT0TO1_OR_SVALUE_SELECTED_CW_0 Total 0-to-1 bits corrected if CW0 is successfully decoded. Syndrome weight S_Value for unsuccessfully decoded CW0. [9:0]:ECNT1TO0_OR_SYNDWT_SELECTED_CW_0 Total 1-to-0 bits corrected if CW0 is successfully decoded. Syndrome weight for last unsuccessful decoding attempt for CW0. Use [11:8]) to select the codeword for which these status fields are logged. | (R1700C020h
+## PAGE 577
+[PARA] 29.4.1.7NAND Busy Time Monitoring FIFO
+[PARA] The NAND busy time monitoring FIFO contains 8 bytes of NAND busy time monitoring information from the NAND flash interface. The sequencer pushes the NAND busy time monitoring information into the FIFO so the firmware can read it. The FIFO location and size
+[PARA] are determined by(R1700D1E0h[31:0]) andSQCR_BTMF_END
+[PARA] SQCR_BTMF_START
+[PARA] (R1700D1E4h[31:0]). Both address values should be eight bytes aligned, and the total FIFO
+[PARA] size is ((R1700D1E4h[31:0]) –(R1700D1E0h[31:0]) +
+[PARA] SQCR_BTMF_ENDSQCR_BTMF_START 8) bytes.
+[PARA] indicates the FIFO location where the sequencer pushes out the NAND busy time monitoring information. Because this FIFO has a circular FIFO structure, the pointer is rolled back to
+[PARA] SQCR_BTMF_START(R1700D1E0h[31:0]) when it reaches(R1700D1E4h
+[PARA] SQCR_BTMF_END
+[PARA] [31:0]). Before the sequencer starts an operation, the pointer should be set to point to the location where the firmware wants to have the first error count information pushed.
+[PARA] There is no hardware indication of FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+[PARA] The 8-byte NAND busy time monitoring FIFO data has the following format, as shown in Figure 29-44:
+[FIG_CAPTION] Figure 29-44  NAND Busy Time Monitoring FIFO Data (per Descriptor)
+[FIGURE img/fig_p0577_330.png]
+[PARA] 29.4.1.8NAND Parameter FIFO
+[PARA] The NAND parameter FIFO contains 4 bytes of NAND flash parameter data read from the NAND flash device when using a generic descriptor with= 1. The sequencer pushes the
+[PARA] PA
+[PARA] NAND flash parameter into the FIFO so the firmware can read it out.
+[PARA] There is no hardware indication for the FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+[PARA] The FIFO location and size are determined by(R1700D1C0h[31:0]) and
+[PARA] SQCR_GETP_START
+[PARA] SQCR_GETP_END(R1700D1C4h[31:0]). Both address values should be 8 bytes aligned, and
+[PARA] the total FIFO size is ((R1700D1C4h[31:0]) –SQCR_GETP_START
+[PARA] SQCR_GETP_END
+[PARA] (R1700D1C0h[31:0]) + 8) bytes.
+[PARA] SQCR_GETP_PTR(R1700D1C8h[31:0]) indicates the FIFO location where the sequencer pushes the NAND flash parameter. Because this FIFO has a circular FIFO structure, the
+[PARA] pointer is rolled back to(R1700D1C0h[31:0]) when it reaches
+[PARA] SQCR_GETP_START
+[PARA] SQCR_GETP_END(R1700D1C4h[31:0]). Before the sequencer starts operation, the pointer should be set to point to the location where the firmware wants to have the first NAND flash parameter pushed.
+## PAGE 578
+[PARA] The 8-byte NAND flash parameter data has the following format, as shown in Figure 29-45:
+[FIG_CAPTION] Figure 29-45  NAND Flash Parameter FIFO Data (per Descriptor)
+[FIGURE img/fig_p0578_106.png]
+[PARA] The order of the NAND flash parameter stored in the FIFO can be different from the order of descriptor issue. The firmware must check the track ID and descriptor ID to determine which descriptor the NAND flash parameter belongs to. The descriptor ID is set to 0 for the first descriptor for the track, and increments by one per each descriptor.
+[PARA] 29.4.1.9Media Queue FIFO
+[PARA] The media queue FIFOs contain 4 bytes of media queue message when= 1. The
+[PARA] MQ
+[PARA] sequencer pushes the media queue message into the FIFOs upon descriptor completion. The media queue FIFOs are as follows:
+[BULLET] Media Queue Port 0 FIFO
+[BULLET] Media Queue Port 1 FIFO
+[PARA] Media Queue Port 0 FIFO
+[PARA] The FIFO location is determined by(R1700D180h[31:0]) and it should be
+[PARA] SQCR_MQP1_START
+[PARA] 4 bytes aligned. The FIFO size is determined by(R1700D164h[15:0]) and
+[PARA] SQCR_MQP0_SIZE
+[PARA] the total FIFO size is(R1700D164h[15:0])4 bytes.
+[PARA] SQCR_MQP0_SIZE×
+[PARA] When(R1700D000h[1]) = 0, the media queue Port 0 FIFO temporarily SQCR_MQ_SW_EN_P0 stores media queue messages for MQ port 0. The FIFO size should be bigger than 0. If the FIFO is full too often, the firmware should increase the FIFO size.
+[PARA] When(R1700D000h[1]) = 1, media queue port 0 FIFO stores media SQCR_MQ_SW_EN_P0 queue messages for the descriptor with= 0.
+[PARA] HP
+[PARA] There is no hardware indication for the FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+[PARA] SQCR_MQP0_PUSH_PTR(R1700D170h[31:0]) indicates the FIFO location where the sequencer pushes the media queue message. Because this FIFO has a circular FIFO
+[PARA] structure, the pointer is rolled back to(R1700D180h[31:0]) when it
+[PARA] SQCR_MQP1_START
+[PARA] reaches the total FIFO size.
+[PARA] The 4-byte media queue message has the following format, as shown in Figure 29-46:
+[FIG_CAPTION] Figure 29-46  Media Queue Port 0 FIFO Data (per descriptor)
+[FIGURE img/fig_p0578_613.png]
+## PAGE 579
+[PARA] Media Queue Port 1 FIFO
+[PARA] The FIFO location is determined by(R1700D180h[31:0]) and it should be
+[PARA] SQCR_MQP1_START
+[PARA] 4 bytes aligned. The FIFO size is determined by(R1700D184h[15:0]) and
+[PARA] SQCR_MQP1_SIZE
+[PARA] the total FIFO size is(R1700D184h[15:0])4 bytes.
+[PARA] SQCR_MQP1_SIZE×
+[PARA] When(R1700D000h[2]) = 0, media queue port 1 FIFO temporarily SQCR_MQ_SW_EN_P1 stores media queue messages for MQ port 1. The FIFO size should be bigger than 0. If the FIFO is full too often, the firmware should increase the FIFO size.
+[PARA] When(R1700D000h[2]) = 1, media queue port 0 FIFO stores media SQCR_MQ_SW_EN_P1 queue messages for the descriptor with= 1.
+[PARA] HP
+[PARA] There is no hardware indication for the FIFO full status. The firmware must maintain enough FIFO space and avoid FIFO overflow.
+[PARA] indicates the FIFO location where the sequencer pushes the media queue message. Because this FIFO has a circular FIFO structure, the pointer is rolled back to SQCR_MQP1_START(R1700D180h[31:0]) when it reaches the total FIFO size.
+[PARA] The 4-byte media queue message has the following format, as shown in Figure 29-47:
+[FIG_CAPTION] Figure 29-47  Media Queue Port 1 FIFO Data (per descriptor)
+[FIGURE img/fig_p0579_316.png]
+[PARA] 29.4.1.10Miscellaneous FIFOs
+[PARA] Miscellaneous FIFOs are used for sequencer internal operations. Miscellaneous FIFOs include the following:
+[BULLET] AU Encoder Command LUT
+[BULLET] AU Decoder Command LUT
+[BULLET] AENC Look-up Table FIFO
+[BULLET] ADEC Look-up Table FIFO
+[PARA] AENC Look-up Table FIFO
+[PARA] The AENC look-up table FIFO temporarily stores look-up table data. The FIFO location is
+[PARA] determined byand it should be 4 bytes aligned. The FIFO size is
+[PARA] SQCR_AENC_LUT_SADDR
+[PARA] 1536 bytes.
+[PARA] ADEC Look-up Table FIFO
+[PARA] The ADEC look-up table FIFO temporarily stores look-up table data. The FIFO location is
+[PARA] determined by(R1700FC10h[31:0]) and it should be 4 bytes aligned.
+[PARA] RRD_SEQ_LUT_ST_ADDR
+[PARA] The FIFO size is 1536 bytes.
+## PAGE 580
+[PARA] 29.4.2Sequencer Track Memory
+[PARA] Track memory stores the track status for sequencer operation. The firmware can assign it to any AXI connected memories. The location is determined bySQCR_TRKM_START (R1700D1A0h[31:0]). It should be 4 bytes aligned and requires a certain size based on SQCR_TRK_CONF(R1700D000h[14:12]).
+[PARA] For a data-protected memory, the firmware should initialize the unwritten area before using it as track memory. The initialization is performed by writing any data to the whole track memory area after a power-on reset and before starting any sequencer operation.
+[PARA] 29.4.3Sequencer Miscellaneous Memory
+[PARA] Two miscellaneous memories are used for sequencer internal operation. One is the track cancellation memory, whose size is 256 bytes, and the other is the track LOS memory, whose size is 512 bytes. These two memories are sequencer dedicated memory. Although the firmware does not need to allocated those memories, it should initialize the memory in either of the following cases:
+[BULLET] After a power-on-reset and before starting any sequencer operation
+[BULLET] After the sequencer is aborted and before starting a new sequencer operation
+[PARA] Track cancellation memory is initialized by programming bits [26:20] ofSQCR_TRK_CCL_PTR
+[PARA] (R1700D200h[26:16]) from 0 to 127 while keeping(R1700D200h
+[PARA] SQCR_TRK_CCL_CLEAR
+[PARA] [27]) programmed to 1 and(R1700D200h[28]) programmed to
+[PARA] SQCR_TRK_CCL_CLEAR_SNG
+[PARA] 0. While this is a 32-bit Register, access to these bits must use a single 16-bit Write. Programming with one routine clears the memory in groups of 16 tracks. For example,
+[PARA] programming(R1700D200h[26:16]) with 000h while keeping
+[PARA] SQCR_TRK_CCL_PTR
+[PARA] SQCR_TRK_CCL_CLEAR(R1700D200h[27]) programmed to 1 clears the memory for tracks 0
+[PARA] to 15. Programming(R1700D200h[26:16]) with 010h while keeping
+[PARA] SQCR_TRK_CCL_PTR
+[PARA] SQCR_TRK_CCL_CLEAR(R1700D200h[27]) programmed to 1 clears the memory for tracks 16
+[PARA] to 31. Therefore programming bits [26:20] of(R1700D200h[26:16]) from
+[PARA] SQCR_TRK_CCL_PTR
+[PARA] 0 to 127 initializes the memory for all 2048 tracks. If the number of tracks used by the
+[PARA] firmware is less than 2048 based on(R1700D000h[14:12]), it can initialize
+[PARA] SQCR_TRK_CONF
+[PARA] only the required portion.
+[PARA] 29.4.4Sequencer Counters
+[PARA] The following counters are used for sequencer operations and checking the sequencer status.
+[BULLET] Descriptor Counter
+[BULLET] NAND Flash Interface Counters
+[BULLET] ECU Counters

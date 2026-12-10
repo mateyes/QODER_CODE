@@ -1,0 +1,360 @@
+## PAGE 453
+[PARA] Segment Management
+[PARA] Streaming transfer is managed by the ESAT block, the Streaming block, and the FLC. Each register contains a field that shows the segment with which it is to be connected.
+[FIG_CAPTION] Figure 27-72  Segment Sector Count Control
+[FIGURE img/fig_p0453_136.png]
+[PARA] Flash Controller Segment 0 to 15
+[PARA] The flash controller segment reads and writes the data transferred between the flash controller and the data buffer. One or more subsegments form the flash controller segment through the subsegment link address. The following segment linked list registers point to the current subsegment:
+[BULLET] SEG0_LLIST_PTR.
+[BULLET] SEG1_LLIST_PTR.
+[BULLET] SEG15_LLIST_PTR.
+[PARA] The following segment transfer pointer registers indicate the next location for data access:
+[BULLET] Segment 0 Transfer Pointer
+[BULLET] Segment 1 Transfer Pointer
+[BULLET] Segment 15 Transfer Pointer.
+[PARA] The pointer value automatically increments by transfer length of ECC address pushing.
+[PARA] Linked List
+[PARA] The FLC treats multiple subsegments (64K maximum) scattered on the data buffer as one continuous Flash segment space. The buffer linked list subsegments do not need to execute in sequence.
+## PAGE 454
+[PARA] The value of the registerstoindicates the current
+[PARA] SEG0_LLIST_PTRSEG15_LLIST_PTR
+[PARA] subsegment.
+[PARA] When the value of the fieldsto, depending on which Flash
+[PARA] SEG0_XFR_PTRSEG15_XFR_PTR
+[PARA] segment is selected, equals the value of the current subsegment end address register, then
+[PARA] SEGx_LLIST_PTRis loaded with the next subsegment number found inand
+[PARA] RD_NXT_LINK_PTR
+[PARA] WR_NXT_LLIST_PTR.
+[PARA] Subsegment Programming
+[PARA] The user must define the AXI region for the subsegment entries. The entries contain the start address and the next link information. The allocated region is programmed in the FLC
+[PARA] registersRead Subsegment Descriptor Table Start Addressforoperations andWrite
+[PARA] READ
+[PARA] SSD Table Start Addressforoperations.
+[PARA] WRITE
+[PARA] The descriptor table of the AXI stores the subsegment descriptors in the following sequential order: first the subsegment 0 descriptor, then the subsegment 1 descriptor, then the subsegment 2 descriptor and so on.
+[PARA] Each descriptor has three words, in the following order (see also Figure 27-73):
+[BULLET] Word 1: Next link information ()
+[PARA] NEXT_LL_PTR
+[BULLET] Word 2: Start address ()
+[PARA] START_ADDR
+[BULLET] Word 3: End address ().
+[PARA] END_ADDR
+## PAGE 455
+[PARA] The user, however, may store some extra information in the descriptor. The total size of the
+[PARA] descriptor must be programmed in the FLC register.
+[PARA] Subsegment Descriptor Mode
+[FIG_CAPTION] Figure 27-73  Subsegment Descriptor Table and Data Region in SDRAM
+[FIGURE img/fig_p0455_118.png]
+[PARA] Subsegment Descriptor Counter
+[PARA] Theis used for metadata handling and indicates Subsegment Descriptor Counter Delta for Write Path the number of SSD tables available in buffer memory. The counter value is incremented by the firmware and decremented by the hardware during each SSD fetch.
+[PARA] The fieldsandare used to enable and disable this feature.
+[PARA] SSD_CNT_RD_ENSSD_CNT_WR_EN
+[PARA] When the SSD counter is enabled (and= 1h), the firmware
+[PARA] SSD_CNT_RD_ENSSD_CNT_WR_EN
+[PARA] can configure the value oforto decide the value that is
+[PARA] RD_SSD_CNT_DLTWR_SSD_CNT_DLT
+[PARA] added to the counter. This counter is decreased every time the hardware fetches SSD. When the counter is 0, the FLC stops both fetching the SSD and pushing the address to the ECC.
+## PAGE 456
+[PARA] The firmware must increase the counter according to how many times the FLC fetches SSD, and not according to the amount of AUs. For example, if the sequencer issues three AUs to the FLC and there is no AU crossing subsegment, the FLC fetches SSD three times and the
+[PARA] firmware must configureorto 3. However, if the last AU
+[PARA] RD_SSD_CNT_DLTWR_SSD_CNT_DLT
+[PARA] crosses two subsegments, the FLC needs an additional fetch for this AU and the firmware
+[PARA] must configureorto 4.
+[PARA] RD_SSD_CNT_DLTWR_SSD_CNT_DLT
+[PARA] Figure 27-74 shows an example of metadata handling with the SSD counter.
+[FIG_CAPTION] Figure 27-74  Metadata Handling with the SSD Counter
+[FIGURE img/fig_p0456_187.png]
+[PARA] Example of Flash Linked List
+## PAGE 457
+[PARA] Figure 27-75 details the architecture of the flash linked list.
+[FIG_CAPTION] Figure 27-75  Flash Linked List Architecture
+[FIGURE img/fig_p0457_106.png]
+[PARA] Figure 27-76 provides an example of the linked list. The figure shows the(transfer to
+[PARA] READ
+[PARA] host) using the subsegments 0, 5, and 30.
+[PARA] This read has the following steps:
+[PARA] 1.Program the start address of the descriptor table inRead Subsegment Descriptor Table Start Addressto40001000h.
+[PARA] Note:It is assumed here that the descriptor table starts from 1000h, and descriptor size is 12 bytes.
+[PARA] 2.Program the descriptor size into 10000h.
+[PARA] Subsegment Descriptor Mode
+[PARA] 3.Program the first descriptor entry of the subsegment 5: Write to AXI address 40001000h + (512) = 0000001Dh.
+[PARA] ×
+[PARA] The entry is the next link point to 30.
+[PARA] Note:It is assumed here that the subsegment 5 starts from 1000h, ends at 13FFh, and has the next link to the subsegment 30.
+[PARA] 4.Program the second descriptor entry of the subsegment 5: Write to AXI address 40001000h + (512 + 4) = 00001000h.
+[PARA] ×
+[PARA] The entry is the subsegment 5 start address. 5.Program the third descriptor entry of the subsegment 5: Write to AXI address 4000_1000h + (512 + 8) = 000013FFh.
+[PARA] ×
+[PARA] The entry is the subsegment 5 end address. 6.Repeat Steps 3 to 5 for subsegment 0. 7.Repeat Steps 3 to 5 for subsegment 30.
+[PARA] 8.Load the registerwith the start transfer address.
+[PARA] Segment 0 Transfer Pointer
+[PARA] 9.Load the registerwith the subsegment byte offset where the transfer starts.
+[PARA] SEG0_LLIST_PTR
+## PAGE 458
+[PARA] 10.Initiate a data flash transfer. The data first goes to subsegment 0, followed by subsegment 5, and then to subsegment 30.
+[FIG_CAPTION] Figure 27-76  Example of Linked List
+[FIGURE img/fig_p0458_121.png]
+[PARA] 27.16.2Hardware Linked List Controller
+[PARA] This section includes the following:
+[BULLET] Enable Hardware Linked List
+[BULLET] Error Handling
+[BULLET] Meta Read Skip
+[PARA] 27.16.2.1Enable Hardware Linked List
+[PARA] The ECU can use the Hardware Linked List (HWLL) as a data transfer destination address. To enable the HWLL, the following descriptor fields need to be set up accordingly:
+[BULLET] HWLL
+[BULLET] HCMD_INDEX
+## PAGE 459
+[BULLET] AU_INDEX
+[PARA] The front end uses HCMD_INDEX and AU_INDEX to look for the host destination address. The AU_INDEX bits in the descriptor are for the first Allocation Units within the descriptor. All subsequent Allocation Units use incremental values of AU_INDEX. If the field
+[PARA] SQCR_AU_INDEX_JUMP_BY_TWO(= 0h, index values increment by 1. If the
+[PARA] R1700D00Ch[27])
+[PARA] field(= 1h, index values increment by 2. SQCR_AU_INDEX_JUMP_BY_TWOR1700D00Ch[27])
+[PARA] The ECU interacts with the Hardware Linked List Builder (HWLLB) as follows:
+[PARA] 1.The sequencer passes HCMD_INDEX and AU_INDEX to the ECU. 2.When the NAND flash interface driver indicates that the AU data is ready to be transferred to the ECU, the ECU sends an address request with HCMD_INDEX and AU_INDEX to the HWLLB. 3.The HWLLB searches for an empty memory slot and responds to the request with the destination address and an active request table pointer (ATV_REQ_PTR). Each ATV_REQ_PTR is issued for the corresponding HWLL address request. 4.When the AU data transfer is finished, the ECU sends a transfer done request with the corresponding ATV_REQ_PTR to the HWLLB. 5.The HWLLB acknowledges the request with status signals, which can report errors.
+[PARA] Note:If an error occurs during the data transfer in step 4, the ECU can instead choose to abort the corresponding HWLL address by sending an abort request with the corresponding ATV_REQ_PTR to the HWLLB.
+[PARA] When an AU data transfer is finished, the ECU issues a transfer done request with the corresponding ATV_REQ_PTR to the HWLLB. Then the HWLLB provides a transfer done ACK signal with the HWLLB status signals.
+[PARA] If bits [3:0] of the HWLL builder status signals are not equal to zero, the ECU reports a HWLL error to the sequencer.
+[PARA] ECU handles HWLL builder errors in two ways:
+[BULLET] Error case 1, when the value of bits [3:0] of the HWLL builder status signals is 1h.
+[BULLET] Error case 2, when the value of bits [3:0] of the HWLL builder status signals is neither 0h nor
+[BULLET] 1h.
+[PARA] 27.16.2.2Error Handling
+[PARA] Error Initiated from the ECU
+[PARA] When ECC errors occur during AU transfer (refer to section 27.11.1.2,Decoder Data Related Errorsfor more on ECC errors such as uncorrectable errors, MCRC errors, and DPP errors), the following steps are taken:
+[PARA] 1.The ECU chooses to issue an abort request instead of a transfer done request to the HWLLB
+[PARA] by setting.
+[PARA] HWLL_ABORT_ON_DEC_ERR
+[PARA] 2.Once set, the ECU aborts the corresponding failure AU HWLL address by sending an abort request with the corresponding ATV_REQ_PTR to the HWLLB.
+[PARA] In the case of ECU fatal errors (refer to section 27.11.2,Fatal Errorsfor more information), the following steps are taken:
+## PAGE 460
+[PARA] 1.The ECU stops sending new HWLL address requests and aborts all existing HWLL address entries with unfinished data transfers. 2.When all the existing HWLL address entries are aborted, the ECU sets HWLL_ABORT_FINISHEDto 1h.
+[PARA] 3.The firmware needs to checkbefore the ECU can be soft reset.
+[PARA] HWLL_ABORT_FINISHED
+[PARA] The firmware can also abort all HWLL address requests by setting.
+[PARA] ECU_ABT_DIS_WR_REQ
+[PARA] This is also required in the sequencer abort.
+[PARA] Error Initiated from the Hardware Linked List Builder
+[PARA] When the ECU sends a transfer done request to the HWLLB, the HWLLB responds with a builder status, which includes a 4-bit error status. If the error status is non-zero, the ECU
+[PARA] reports the HWLL error into the sequencer. The sequencer then asserts
+[PARA] CUR_HWLL_ERR
+[PARA] TRK_ERR interrupt to the firmware.
+[PARA] HWLLB error is stored on.
+[PARA] HWLL_ERROR_CODE
+[BULLET] Error Case 1 (EC1) whenis 1h.
+[PARA] HWLL_ERROR_CODE
+[BULLET] Error Case 2 (EC2) whenis neither 0h nor 1h.
+[PARA] HWLL_ERROR_CODE
+[PARA] In EC1, the HWLLB has an active request table memory read parity error. For this case, the following steps are taken:
+[PARA] 1.The ECU reports an AU failure to the sequencer and indicates the HWLL failure in CUR_HWLL_ERR. 2.The corresponding error code (1h) and the ATV_REQ_PTR are saved inHWLL_ERROR_CODE
+[PARA] and. HWLL_ERROR_ATV_PTR 3.The firmware marks the corresponding AU data invalid and resumes the ECU after the EC1 is reported.
+[PARA] In EC2, the following steps are taken:
+[PARA] 1.The ECU reports an AU failure to the sequencer and indicates the HWLL failure in CUR_HWLL_ERR. 2.The corresponding error code and the failed HCMD_INDEX are saved inHWLL_ERROR_CODE
+[PARA] and. HWLL_ERROR_CMD_ID 3.The ECU saves the first two failed HCMD_INDEX internally. If a failure is a saved internally, HWLL_ERROR_CMD_ID_SAVEDis 1h.
+[PARA] After an EC2 is reported, the ECU performs the following steps for the subsequent AUs with the same HCMD_INDEX as an internal saved failure HCMD_INDEX.
+[PARA] If the ECU has requested memory space from the HWLLB for this AU, the following steps are taken:
+[PARA] 1.The ECU completes the data transfer and issues an abort to the HWLLB. 2.The ECU still reports an AU failure to the sequencer and also indicates the HWLL failure in CUR_HWLL_ERR. 3.The corresponding error code and the failed HCMD_INDEX are saved inHWLL_ERROR_CODE
+[PARA] and. HWLL_ERROR_CMD_ID
+## PAGE 461
+[PARA] If the ECU has not requested memory space from the HWLLB for this AU, the following steps are taken:
+[PARA] 1.The ECU internally drops all data from the NAND flash interface driver of this AU. 2.The ECU reports an AU failure to the sequencer and indicates the HWLL failure in CUR_HWLL_ERR. 3.The corresponding error code and the failed HCMD_INDEX are saved inHWLL_ERROR_CODE
+[PARA] and. HWLL_ERROR_CMD_ID
+[PARA] The firmware then marks the corresponding AU data as invalid and resumes the ECU after the EC2 is reported. The firmware also clears the internal saved failure HWLL_CMD_ID entry
+[PARA] by writing toafter receiving all the AUs that belong to the corresponding
+[PARA] HWLL_CLEAN_CMD_ID
+[PARA] HCMD_INDEX.
+[PARA] 27.16.2.3Meta Read Skip
+[PARA] The HWLL is only used to transfer user data. If an AU has meta data, the ECU uses the firmware linked list (FWLL) fetched by the FLC to transfer meta data. The firmware can choose to drop the meta data by setting the meta read skip mode. The following fields control the meta read skip mode of the HWLL AU and FWLL AU:
+[BULLET] ECU_FWLL_META_READ_SKIP_EN(R1700C006h[4]). When this field is asserted, the meta
+[BULLET] data of an AU that uses HWLL for user data is dropped by the ECU.
+[BULLET] ECU_FWLL_META_READ_SKIP_EN(R1700C006h[4]). When this field is asserted, the meta
+[BULLET] data of an AU that uses FWLL for user data is dropped by the ECU.
+## PAGE 462
+[H1] STREAMING CONTROLLER
+[PARA] This chapter contains the following sections:
+[BULLET] Streaming Logic Overview
+[BULLET] Streaming Setup
+[BULLET] Streaming Mechanism
+[BULLET] Register Relationship Between STC_MODE = 0 and STC_MODE = 1
+[BULLET] STC Segment Counter, Size, and Full/Empty Detection
+[BULLET] STC Segment Counter Expected Value Detection and Interrupt
+[BULLET] STC Segment Full and Empty Detection for Multiple Commands
+[BULLET] MQ SRAM Configuration
+[BULLET] Error Recovery for the Streaming Controller
+[BULLET] Reserved Tag Operation
+## PAGE 463
+[H2] 28.1Streaming Logic Overview
+[PARA] The Streaming Controller (STC) logic provides the following functionality:
+[BULLET] The STC provides the hardware with a streaming mechanism between the NVME and flash
+[BULLET] memory.
+[BULLET] When(R10118000h[15]) = 0, the STC supports 32 host segments, 8 flash STC_MODE
+[BULLET] segments, and 8 extend segments.
+[BULLET] When(R10118000h[15]) = 1, the STC supports 32 segments shared by the host, STC_MODE
+[BULLET] flash, and extend segments.
+[BULLET] The firmware can be programmed to read, write, and adjust the segment counter.
+[BULLET] The STC haswhich supports out-of-order executions for segment counter
+[PARA] MQ_SRAM
+[BULLET] increments and decrements.
+[BULLET] The STC supports a streaming interface to the Sequencer for out-of-order management.
+[BULLET] The host connects to the STC core through the host interface converter.
+[PARA] Figure 28-1 shows the STC logic blocks.
+[FIG_CAPTION] Figure 28-1  Streaming Logic Blocks
+[FIGURE img/fig_p0463_311.png]
+## PAGE 464
+[H2] 28.2Streaming Setup
+[PARA] The following describes the streaming setup:
+[BULLET] Sub-segment descriptor table Firmware treats multiple sub-segments scattered on the data buffer as one continuous data buffer space. The sub-segments are linked through the sub-segment descriptor table.
+[BULLET] Segment base address current pointer The sub-segment descriptor table is portioned into several segments. Firmware sets the segment start and base address and the segment current pointer.
+[BULLET] Streaming controller
+[BULLET] Firmware must select.
+[PARA] STC_MODE
+[BULLET] Firmware must initialize,, andESn_SSC
+[PARA] HSn_SSCFSn_SSC
+[BULLET] Firmware starts HOST transfer and SEQ (flash) transfer with streaming enable.
+[BULLET] Flash controller
+[BULLET] Streaming enable Set descriptor field ST to 1 and MQ to 1. Program HP to 0h for programming direction and 1h for reading direction.
+[BULLET] Streaming segment
+[PARA] The descriptor fieldselects the segment for streaming.
+[PARA] AU_SEG
+[BULLET] Streaming sector number
+[PARA] The descriptor fieldis the sector number in the descriptor for streaming.
+[PARA] HBLK_CNT
+[BULLET] ESATA
+[BULLET] Streaming enable Set HWLL_MODE_EN to 0 for streaming controller firmware streaming.
+[BULLET] Streaming segment
+[PARA] When firmware programs a CXSB Entry,is the steaming
+[PARA] BUF_SEG_SEL_FWREQ
+[PARA] segment selection for the command.
+[BULLET] Streaming sector number
+[PARA] When firmware programs a command,is the sector
+[PARA] CXSB_FWREQ_SECTOR_CNT
+[PARA] number in the command.
+[BULLET] NVMe
+[BULLET] Streaming enable
+[PARA] When firmware programs aentry, write streaming is enabled for the
+[PARA] HW_IO_CMD
+[PARA] command.
+[BULLET] Streaming segment
+[PARA] When firmware programs aentry, segment number is the streaming
+[PARA] HW_IO_CMD
+[PARA] segment selection for the command.
+[BULLET] Streaming block number
+[PARA] When firmware programs aentry, number of remaining blocks is the
+[PARA] HW_IO_CMD
+[PARA] block number in the command.
+## PAGE 465
+[H2] 28.3Streaming Mechanism
+[PARA] The STC provides two streaming modes, Separate Counter Mode and Shared Counter
+[PARA] Mode. The streaming mode is selected by(R10118000h[15]).
+[PARA] STC_MODE
+[PARA] 28.3.1Separate Counter Mode (STC_MODE = 0)
+[PARA] When(R10118000h[15]) = 0, the host, flash, and extend segments have STC_MODE dedicated segment counters. The firmware must manage the streaming connection with the Streaming Control Switch setting, shown in the center of Figure 28-2. If the Streaming Control Switch is not used, the firmware operates as described in section Figure 28-7,Example Setting of Streaming Break and Join Operation in Write Case (PCIE->FCT).
+[FIG_CAPTION] Figure 28-2  Segment Sector Count Control (STC_MODE = 0)
+[FIGURE img/fig_p0465_248.png]
+[PARA] This section provides examples of register settings when(R10118000h[15]) = 0.
+[PARA] STC_MODE
+[PARA] It includes examples of different combinations of streaming segments and standalone segments for host segments (HS), flash segments (FS), and extend segments (ES). In addition, an example shows the settings for a streaming break and join operation.
+[PARA] 28.3.1.1HS and FS Streaming (NAND Program) and ES Standalone
+[BULLET] Host 0 Segment Select(R10118060h):(R10118060h[4:0]) = HS0_SSC
+[PARA] HOST0_SEG_SEL
+[BULLET] (This selector is controlled by the NVME block.)
+[BULLET] Flash Segment Select(R10118064h):(R10118064h[2:0]) = FS0_SSC
+[PARA] FLASH_SEG_SEL
+[BULLET] Extend Segment Select(R10118066h):(R10118066h[2:0]) =
+[PARA] EXTEND_SEG_SEL
+[BULLET] ES0_SSC
+[BULLET] Host Segment Streaming Control(R10118068h):(R10118068h[3:0]) = No
+[PARA] HS_FSSC_SEL
+[BULLET] connect,(R10118068h[11:8]) = No connect
+[PARA] HS_ESSC_SEL
+[BULLET] Flash Segment Streaming Control(R1011806Ch):(R1011806Ch[5:0]) =
+[PARA] FS_HSSC_SEL
+[BULLET] HS0_SSC,(R1011806Ch[11:8]) = No connect
+[PARA] FS_ESSC_SEL
+## PAGE 466
+[BULLET] Extend Segment Streaming Control(R1011806Eh):(R1011806Eh[5:0]) =
+[PARA] ES_HSSC_SEL
+[BULLET] No connect,(R1011806Eh[11:8]) = No connect
+[PARA] ES_FSSC_SEL
+[PARA] Figure 28-3 shows example settings of host and flash segment streaming (NAND Program) and extend segment standalone.
+[FIG_CAPTION] Figure 28-3  Example Settings of HS and FS Streaming (NAND Program) and ES Standalone
+[FIGURE img/fig_p0466_148.png]
+[PARA] 28.3.1.2HS and FS Streaming (NAND Read) and ES Standalone
+[BULLET] Host 0 Segment Select(R10118060h):(R10118060h[4:0]) = HS0_SC
+[PARA] HOST0_SEG_SEL
+[BULLET] (This selector is controlled by the NVME block.)
+[BULLET] Flash Segment Select(R10118064h):(R10118064h[2:0]) =
+[PARA] FLASH_SEG_SEL
+[BULLET] FMS0_SSC
+[BULLET] Extend Segment Select(R10118066h):(R10118066h[2:0]) = ES0
+[PARA] EXTEND_SEG_SEL
+[BULLET] Host Segment Streaming Control(R10118068h):(R10118068h[3:0]) =
+[PARA] HS_FSSC_SEL
+[BULLET] FS0_SSC,(R10118068h[11:8]) = No connect
+[PARA] HS_ESSC_SEL
+[BULLET] Flash Segment Streaming Control(R1011806Ch):(R1011806Ch[5:0]) =
+[PARA] FS_HSSC_SEL
+[BULLET] No connect,(R1011806Ch[11:8]) = No connect
+[PARA] FS_ESSC_SEL
+[BULLET] Extend Segment Streaming Control(R1011806Eh):(R1011806Eh[5:0]) =
+[PARA] ES_HSSC_SEL
+[BULLET] No Connect,(R1011806Eh[11:8]) = No connect
+[PARA] ES_FSSC_SEL
+[PARA] Figure 28-4 shows the example settings of host and flash segment streaming (NAND Read) and extend segment standalone.
+[FIG_CAPTION] Figure 28-4  Example Setting of HS and FS Streaming (NAND Read) and ES Standalone
+[FIGURE img/fig_p0466_500.png]
+[PARA] 28.3.1.3HS and ES Streaming and FS Standalone
+[BULLET] Host 0 Segment Select(R10118060h):(R10118060h[4:0]) = HS3_SSC
+[PARA] HOST0_SEG_SEL
+## PAGE 467
+[BULLET] Flash Segment Select(R10118064h):(R10118064h[2:0]) =
+[PARA] FLASH_SEG_SEL
+[BULLET] FMS0_SSC
+[BULLET] Extend Segment Select(R10118066h):(R10118066h[2:0]) =
+[PARA] EXTEND_SEG_SEL
+[BULLET] ES1_SSC
+[BULLET] Host Segment Streaming Control(R10118068h):(R10118068h[3:0]) = No
+[PARA] HS_FSSC_SEL
+[BULLET] connect,(R10118068h[11:8]) = ES1_SSC
+[PARA] HS_ESSC_SEL
+[BULLET] Flash Segment Streaming Control(R1011806Ch):(R1011806Ch[5:0]) =
+[PARA] FS_HSSC_SEL
+[BULLET] No connect,(R1011806Ch[11:8]) = No connect
+[PARA] FS_ESSC_SEL
+[BULLET] Extend Segment Streaming Control(R1011806Eh):(R1011806Eh[5:0]) =
+[PARA] ES_HSSC_SEL
+[BULLET] No connect,(R1011806Eh[11:8]) = No connect
+[PARA] ES_FSSC_SEL
+[PARA] Figure 28-5 shows the example settings of host and extend segment streaming and flash segment standalone.
+[FIG_CAPTION] Figure 28-5  Example Setting of HS and ES Streaming and FS Standalone
+[FIGURE img/fig_p0467_260.png]
+[PARA] 28.3.1.4ES and FS Streaming and HS Standalone
+[BULLET] Host 0 Segment Select(R10118060h):(R10118060h[4:0]) = HS2_SSC
+[PARA] HOST0_SEG_SEL
+[BULLET] Flash Segment Select(R4064h):(R10118064h[2:0]) = FS1_SSC
+[PARA] FLASH_SEG_SEL
+[BULLET] Extend Segment Select(R4066h):(R10118066h[2:0]) = ES0_SSC
+[PARA] EXTEND_SEG_SEL
+[BULLET] Host Segment Streaming Control(R4068h):(R10118068h[3:0]) = No
+[PARA] HS_FSSC_SEL
+[BULLET] connect,(R10118068h[11:8]) = No connect
+[PARA] HS_ESSC_SEL
+[BULLET] Flash Segment Streaming Control(R406Ch):(R1011806Ch[5:0]) = No
+[PARA] FS_HSSC_SEL
+[BULLET] connect,(R1011806Ch[11:8]) = ES0_SSC
+[PARA] FS_ESSC_SEL
+[BULLET] Extend Segment Streaming Control(R1011806Eh):(R1011806Eh[5:0]) =
+[PARA] ES_HSSC_SEL
+[BULLET] No connect,(R1011806Eh[11:8]) = No connect
+[PARA] ES_FSSC_SEL
+## PAGE 468
+[PARA] Figure 28-6 shows the example settings of extend and flash segment streaming and host segment standalone.
+[FIG_CAPTION] Figure 28-6  Example Setting of ES and FS Streaming and HS Standalone
+[FIGURE img/fig_p0468_118.png]
+[PARA] 28.3.1.5Streaming Break and Join Operation in Write Case (PCIE -> FCT)
+[BULLET] First write command operation. Data from the host (NVME) is stored to HS0_SSC and FS0_SSC, and then is transferred to the flash memory.
+[BULLET] Second write command operation (Break). The first command operation is done on the host side while the flash operation is still running. The host receives the second data, which is automatically transferred to the HS1_SSC. HOST0_SEG_SEL(R10118060h[4:0]) is changed by the NVME block.
+[BULLET] Second write command operation (Join). The first command operation is done on the flash side, after which the firmware should connect FS1_SSC to HS1_SSC according to the following sequence.
+[BULLET] Switch(R10118064h[2:0]) = FS1_SSC FLASH_SEG_SEL
+[BULLET] Switch(R10118068h[3:0]) = FS1_SSC HS_FSSC_SEL
+[BULLET] Switch(R1011806Ch[5:0]) = HS1_SSC with copy bit of FS_HSSC_SEL
+[BULLET] HSSC_TO_FSSC(R1011806Ch[7]) = 1.

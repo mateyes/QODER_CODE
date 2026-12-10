@@ -1,0 +1,453 @@
+## PAGE 581
+[PARA] 29.4.4.1Descriptor Counter
+[PARA] The firmware programs(R1700D044h[15:0]) to indicate the number of
+[PARA] SQCR_DF_CNT
+[PARA] descriptors that are valid and ready to execute in the descriptor FIFO. The sequencer does
+[PARA] not execute a descriptor if(R1700D044h[15:0]) is 0. It is reset to 0 when the
+[PARA] SQCR_DF_CNT
+[PARA] sequencer is enabled.
+[PARA] After(R1700D044h[15:0]) is increased, the sequencer assumes that the SQCR_DF_CNT same number of descriptors and any descriptor-related data are ready. Hence, descriptor-related data, such as sequencer auxiliary data or sequencer LBA data, should be
+[PARA] programmed before the firmware increases(R1700D044h[15:0]).
+[PARA] SQCR_DF_CNT
+[PARA] 29.4.4.2NAND Flash Interface Counters
+[PARA] Two counters monitor the NAND flash interface operation. They are reset to 0 when the sequencer is enabled.
+[PARA] The following counters monitor the NAND flash interface operation:
+[BULLET] SQCR_FC_SET_CNT (R1700D048h [15:0])
+[BULLET] SQCR_NFID_ERR_ST_FIFO_WR_PTR (R1700D048h [31:16])
+[PARA] SQCR_FC_SET_CNT(R1700D048h[15:0])
+[PARA] SQCR_FC_SET_CNT(R1700D048h[15:0]) shows the number of descriptors fetched and sent to the NAND flash interface. This counter increases by 1 when one descriptor is fetched and sent to the NAND flash interface.
+[PARA] SQCR_NFID_ERR_ST_FIFO_WR_PTR(R1700D048h[31:16])
+[PARA] SQCR_NFID_ERR_ST_FIFO_WR_PTR(R1700D048h[31:16]) shows the number of done descriptors. This counter increases by 1 when one descriptor is completed. A descriptor is considered complete when the condition is met as explained inSQCR_NUM_DES_PROC (R1700D020h[12:2])Table 29-2,Track Overall Status RegisterIt is reset to 0 when the
+[PARA] of.
+[PARA] sequencer is enabled.
+[PARA] 29.4.4.3ECU Counters
+[PARA] Several counters monitor the ECU data transfer. They are reset to 0 when the sequencer is enabled.
+[PARA] The counters that monitor the ECU data transfer are as follows:
+[BULLET] SQCR_AENC_START_CNT (R1700D094h [15:0])
+[BULLET] SQCR_AENC_RCV_CNT (R1700D09Ch [15:0])
+[BULLET] SQCR_AENC_DONE_CNT (R1700D090h [15:0])
+[BULLET] SQCR_START_CNT (R1700D094h [31:16])
+[BULLET] SQCR_AENC_RCV_CNT (R1700D09Ch [15:0])
+[BULLET] SQCR_DONE_CNT (R1700D090h [31:16])
+## PAGE 582
+[PARA] SQCR_AENC_START_CNT(R1700D094h[15:0])
+[PARA] SQCR_AENC_START_CNT(R1700D094h[15:0]) shows the number of AUs triggered for ECC encoding. The counter value increases by 1 when one AU is sent to the ECU for ECC encoding.
+[PARA] SQCR_AENC_RCV_CNT(R1700D09Ch[15:0])
+[PARA] SQCR_AENC_RCV_CNT(R1700D09Ch[15:0]) shows the number of AUs received for ECC encoding. The counter value increases by 1 when one AU is transferred from the DDR and internal SRAM buffer to the ECU for ECC encoding.
+[PARA] SQCR_AENC_DONE_CNT(R1700D090h[15:0])
+[PARA] SQCR_AENC_DONE_CNT(R1700D090h[15:0]) shows the number of AUs that have finished ECC encoding. The counter value increases by 1 when one AU finishes ECC encoding and is transferred to the NAND flash interface.
+[PARA] SQCR_START_CNT(R1700D094h[31:16])
+[PARA] SQCR_START_CNT(R1700D094h[31:16]) shows the number of AUs triggered for ECC decoding, except for the ECU deep-retry operation. The counter value increases by 1 when one AU start command is sent to the ECU for ECC decoding.
+[PARA] SQCR_AENC_RCV_CNT(R1700D09Ch[15:0])
+[PARA] SQCR_AENC_RCV_CNT(R1700D09Ch[15:0]) shows the number of AUs received for ECC decoding. The counter value increases by 1 when one AU is transferred from the NAND flash interface to the ECU for ECC decoding.
+[PARA] SQCR_DONE_CNT(R1700D090h[31:16])
+[PARA] SQCR_DONE_CNT(R1700D090h[31:16]) shows the number of AUs that have finished ECC decoding. The counter value increases by 1 when one AU finishes ECC decoding and transferred to the DDR and internal SRAM buffer.
+## PAGE 583
+[PARA] 29.4.5Sequencer Interrupt
+[PARA] Sequencer interrupt signals are generated when certain conditions or error types are detected. Table 29-22 lists error types and occurrence conditions.
+[TABLE_CAPTION] Table 29-22  Sequencer Interrupt Status
+[TABLE]
+  | Field Name (Address [bits]) | Description |  |  | 
+  | SQCR_SAC_W_ERR | This interrupt occurs when an error is detected while the sequencer |  |  | 
+  | (R1700D014h[15]) SQCR_SAC_W_ERR_ADDR | writes data to AXI-connected memories. The error type and error address information are logged inSQCR_SAC_W_ERR_RESP (R1700D404h[29:28]) and [31:0]), respectively. The sequencer pauses data transactions until the firmware clears this interrupt and resumes operation by settingSQCR_SAC_W_RESUME (R1700D404h[31]). The firmware can also restart the operation. |  |  | (R1700D40Ch
+  | SQCR_SAC_R_ERR | This interrupt occurs when an error is detected while the sequencer |  |  | 
+  | (R1700D014h[14]) SQCR_SAC_R_ERR_ADDR SQCR_SAC_R_ERR_ADDR | reads data from AXI-connected memories. The error type and error address information are logged inSQCR_SAC_R_ERR_RESP_L (R1700D404h[21:20]) and In the burst-read case, the sequencer checks every burst and flags an interrupt immediately. address of the burst access. The sequencer pauses data transactions until the firmware clears this interrupt and resumes the operation by setting SQCR_SAC_R_RESUME(R1700D404h[23]). The firmware can also restart the operation. |  | logs only the start | , respectively.
+  | SQCR_MQP0_FULL | This interrupt occurs when theMedia Queue Port 0 FIFObecomes full. |  |  | 
+  | (R1700D014h[13]) | It is valid only when hardware streaming is used. It indicates that the FIFO size may not be big enough, but does not affect hardware behavior. |  |  | 
+  | SQCR_MQP1_FULL | This interrupt occurs when theMedia Queue Port 1 FIFObecomes full. |  |  | 
+  | (R1700D014h[12]) | It is valid only when hardware streaming is used. It indicates that the FIFO size may not be big enough, but does not affect hardware behavior. |  |  | 
+  | SQCR_AENC_OVER SQCR_AENC_DONE_CNT | This interrupt occurs when |  |  | (R1700D090h
+  | (R1700D014h[9]) | [15:0]) reaches 65535. The counter wraps around to 0 when it reaches 65535. The firmware can use this notification to track the number of processed AUs. The state of this bit does not affect AU processing. |  |  | 
+  | SQCR_OVER(R1700D014h[8]) SQCR_DONE_CNT | This interrupt occurs when reaches 65535. The counter wraps around to 0 when it reaches 65535. The firmware can use this notification to track the number of processed AUs. The state of this bit does not affect AU processing. | (R1700D090h[31:16]) |  | 
+  | SQCR_TNUM_OVER | This interrupt occurs when the TRACK_ID in the descriptor exceeds |  |  | 
+  | (R1700D014h[7]) SQCR_TRK_CONF | the maximum track ID defined by [14:12]). |  |  | (R1700D000h
+  | SQCR_DNUM_OVER | This interrupt occurs when the number of descriptors in a track is |  |  | 
+  | (R1700D014h[6]) | greater than the maximum track size defined bySQCR_TRK_CONF (R1700D000h[14:12]). |  |  | 
+## PAGE 584
+[TABLE_CAPTION] Table 29-22  Sequencer Interrupt Status(continued)
+[TABLE]
+  | Field Name (Address [bits]) |  |  |  | Description |  |  |  |  |  |  |  |  |  |  | 
+  | SQCR_DES_INVLD(R1700D014hThis interrupt occurs when the sequencer fetches a descriptor withDV |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [5]) DF |  |  |  | = 0 or an invalid descriptor format such as restart the operation. |  |  |  |  |  |  | = 3h. The firmware must |  |  |  | 
+  | SQCR_ABT_DONE(R1700D014hThis interrupt occurs when a sequencer abort operation is completed. |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [2]) |  |  |  | After the firmware disables the sequencer to abort the current operation, it either checks this interrupt or manually polls for SQCR_BUSY(R1700D010h[0]) until it gets cleared. |  |  |  |  |  |  |  |  |  |  | 
+  | SQCR_TRK_ERR(R1700D014hThis interrupt occurs when the track has an error. It can be generated |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [1]) |  |  |  | either at the end of the track or in the middle of the track depending on the nature of the error. The firmware must check the track status registers to determine which descriptors failed and the nature of the error. See section 29.5.3,Status Checkfor more information. |  |  |  |  |  |  |  |  |  |  | 
+  | SQCR_TRK_DONE(R1700D014hThis interrupt occurs when the track is done without errors. |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | [0]) 29.4.6Sequencer Power Saving |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The sequencer provides power-saving functionality that allows the firmware to save |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | sequencer power by controlling clocks. 29.4.6.1Clock Control |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Clock inputs for the sequencer provide the following controls: RAB_CLK—RAB control SQCR_CLK—Sequencer control MQ_CLK—Media queue control ECC_CLK—ECU control FLASH_CLK—NAND flash interface control |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The active power can be saved by turning off the clock signals. |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | ECC_CLK FLASH_CLK | and | have dedicated register bits to be turned on or off to save power. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The sequencer can turn on or off the |  |  |  |  | SQCR_CLK |  | by controlling |  |  | SQCR_CLK_DIS |  |  | (R1700D000h |  | 
+  | [31]). Because none of the sequencer logic blocks work after the SQCR_CLK |  |  |  |  |  |  |  |  |  |  |  |  | is turned off, the |  | 
+  | firmware disables SQCR_CLK |  |  | only when the sequencer is not in operation. |  |  |  |  |  |  |  |  |  |  |  | 
+  | As an alternative, the firmware can set SQCR_CLK_AUTOPD |  |  |  |  |  |  |  |  | (R1700D000h[16]) to enable |  |  |  |  |  | 
+  | hardware automatic clock-gating control for |  |  |  |  |  | SQCR_CLK |  | . When this bit is set to 1, |  |  |  |  |  | SQCR_CLK | is
+  | turned on only when the sequencer is enabled by setting |  |  |  |  |  |  |  |  | SQCR_ENABLE |  |  | (R1700D010h[12]). |  |  | 
+## PAGE 585
+[H2] 29.5Sequencer Operation Flow
+[PARA] This section describes the sequencer application and the methods the firmware uses to program and communicate with the sequencer. It includes the following topics:
+[BULLET] Normal Operation
+[BULLET] Abort Operation
+[BULLET] Status Check
+[PARA] 29.5.1Normal Operation
+[PARA] In normal operation, the firmware programs the sequencer in the five stages shown in Figure 29-48. This programming sequence prevents sequence malfunctions.
+[FIG_CAPTION] Figure 29-48  Sequencer Normal Operation
+[FIGURE img/fig_p0585_261.png]
+[PARA] Programming for Normal Operation
+[PARA] 1.Configure the sequencer settings. Configure the sequencer settings before starting the operation. These settings must be stable during the operation. A few examples of sequencer settings are as follows:
+[BULLET] Set up the configuration registers (Sequencer Configuration 1/2(R1700D000h) through
+[BULLET] Sequencer Configuration 6R1700D00ChandPhysical Channel Mapping for Channel 0 to 3(R1700D1D0h)) to the desired mode.
+[TABLE](续)
+  |  | Turn on the sequencer clock— sequencer operation by setting Set up the FIFOs—Set the register to determine the location and size of the sequencer FIFOs described in section 29.4.1,Sequencer FIFOsand 29.4.2,Sequencer Track Memory. Set the row increment—Program |  |  |  | SQCR_CLK SQCR_CLK_DIS |  | must be turned on before starting any | (R1700D000h[31]) (R1700D0B0h[31:0]) if necessary to |  |  |  | to 0. |  |  | 
+[PARA] SQCR_ROW_INC
+[BULLET] support multi-plane operation with= 0.
+[PARA] RR
+[BULLET] Initialize miscellaneous memories: If it is the very first sequencer operation after power
+[BULLET] up, initialize track cancel memory and track LOS memory. See section 29.4.3,Sequencer Miscellaneous Memory.
+## PAGE 586
+[BULLET] Reset the streaming controller module—If hardware streaming is used, the streaming
+[BULLET] controller module is reset and initialized before starting sequencer operation. See the streaming controller module specification for more information. 2.Enable the sequencer.
+[PARA] Assert(R1700D010h[12]) to enable the sequencer for the new operation. The SQCR_ENABLE sequencer then resets all the sub-modules and they become clean state. Because SQCR_BUSY(R1700D010h[0]) is set during the clean-up process, the firmware should wait
+[PARA] until(R1700D010h[0]) is cleared. SQCR_BUSY 3.Program the descriptors and related information. The firmware writes descriptors with= 1 into the descriptor FIFO to define the operation
+[PARA] DV
+[PARA] of each NAND flash device. Set theandfields correctly to define the track boundary.
+[PARA] FDLD
+[PARA] When additional features such as auxiliary data insertion, auxiliary data comparison, or Host LBA comparison are used, the firmware should also fill the corresponding FIFO. If insufficient data exists in these FIFOs, the sequencer functions incorrectly. The firmware must maintain a sufficient amount of data in these FIFOs. After the desired number of descriptors and related information are programmed, the
+[PARA] firmware increments(R1700D044h[15:0]) and the sequencer starts executing
+[PARA] SQCR_DF_CNT
+[PARA] the descriptors. The firmware must make sure all the required information is programmed
+[PARA] before incrementing(R1700D044h[15:0]).
+[PARA] SQCR_DF_CNT
+[PARA] No requirement exists on which FIFO should be filled first among the descriptor FIFO and other FIFOs. Therefore, firmware can program FIFOs in any order before incrementing SQCR_DF_CNT(R1700D044h[15:0]). 4.Maintain track and FIFOs at track interrupt. The firmware should repeat this step until the operation is completed.
+[PARA] There are two indicators that a track is compete: one is(R1700D014h[0])
+[PARA] SQCR_TRK_DONE
+[PARA] interrupt, and the other is(R1700D014h[1]) interrupt with a non-zero
+[PARA] SQCR_TRK_ERR
+[PARA] SQCR_DES_TOT(R1700D020h[28:18]) equal to(R1700D020h
+[PARA] SQCR_NUM_DES_PROC
+[PARA] [12:2]). If the firmware receives the(R1700D014h[1]) interrupt but
+[PARA] SQCR_TRK_ERR
+[PARA] SQCR_DES_TOT(R1700D020h[28:18])is not equal to(R1700D020h
+[PARA] SQCR_NUM_DES_PROC
+[PARA] [12:2]) or(R1700D020h[28:18]) is invalid (zero), the track is not complete
+[PARA] SQCR_DES_TOT
+[PARA] yet. See section 29.5.3,Status Check, for details.
+[PARA] If(R1700D000h[11]) = 0, the firmware should clear track interrupt bits SQCR_DIS_HOLD_TD
+[PARA] ((R1700D014h[0]) or(R1700D014h[1])) to receive the
+[PARA] SQCR_TRK_DONESQCR_TRK_ERR next track interrupt because hardware holds the next track interrupt until the previous track interrupt is cleared. The firmware should maintain the FIFOs until the operation is completed. It is recommended that the firmware updates FIFOs and retrieve status when a track is done with SQCR_TRK_DONE(R1700D014h[0]) interrupt. When a track is done, the firmware should do the following:
+[BULLET] Check the track status registers as shown in section29.5.3,Status Checkif the track
+[BULLET] has error.
+[BULLET] Program the descriptor FIFO and other FIFOs if required.
+[BULLET] Read the extracted data from FIFOs if required. The FIFOs can be overflowed if the
+[BULLET] firmware does not flush data correctly.
+## PAGE 587
+[BULLET] Increase(R1700D044h[15:0]) to the desired number after all the data are
+[PARA] SQCR_DF_CNT
+[BULLET] programmed into the FIFOs.
+[BULLET] Clear the track interrupt bits ((R1700D014h[0]) orSQCR_TRK_ERR
+[PARA] SQCR_TRK_DONE
+[BULLET] (R1700D014h[1])). 5.Disable the sequencer. If no pending tracks are being executed and the sequencer must be disabled, the firmware
+[PARA] clears(R1700D010h[12]) to disable the sequencer. AfterSQCR_ENABLE SQCR_ENABLE
+[PARA] (R1700D010h[12]) is turned off, the firmware should wait until(R1700D010h[0])
+[PARA] SQCR_BUSY
+[PARA] is cleared before performing any further control to sequencer. The ECU, FLC, and NAND flash interface are also disabled accordingly, but their status registers are accessible until the sequencer is enabled again for the next operation.
+[PARA] 29.5.2Abort Operation
+[PARA] The abort operation is performed using one of the following methods:
+[BULLET] Aborting the Descriptor or Track During Sequencer Operation
+[BULLET] Aborting the Entire Sequencer Operation
+[PARA] 29.5.2.1Aborting the Descriptor or Track During Sequencer Operation
+[PARA] The firmware can abort descriptors or tracks during the sequencer operation by using a dependency group or by using track cancellation.
+[PARA] Dependency Group
+[PARA] Descriptors that are in the same dependency group can be aborted. This feature can be
+[PARA] enabled by programming(R1700E382h[12]) to 1h. Programto 1h to specify
+[PARA] NFID_EN_DGDG
+[PARA] the dependency group. The descriptor with a DG value of 1h is assigned to the same dependency group as the previous descriptor if the NAND channel, CE, and LUNs are the same. The firmware can specify an arbitrary number of descriptors in the same dependency group, and the dependency group can be either contiguous or scattered. The dependency group is separated whenis set to 0h and the target NAND channel, CE, and LUNS are
+[PARA] DG
+[PARA] the same.
+## PAGE 588
+[PARA] Figure 29-49 shows an example of dependency group. The example assumes that the target NAND device is same if the channel and CE are same. But for multi-LUN operation, LUN should also be the same.
+[FIG_CAPTION] Figure 29-49  Dependency Group
+[FIGURE img/fig_p0588_131.png]
+[PARA] Descriptor #1000descriptor (not
+[PARA] shown)
+[PARA] Descriptor #2001
+[PARA] Descriptor #3011Descriptor 1, 2,
+[PARA] and 5 are in one
+[PARA] Descriptor #4010group
+[PARA] Descriptor #5011
+[PARA] Descriptor #6Descriptors 4–8
+[PARA] 001
+[PARA] are in one group
+[PARA] Descriptor #7000
+[PARA] Descriptor #8011
+[PARA] Descriptors
+[PARA] Descriptor #90017–9 are in
+[PARA] one group
+[PARA] If any descriptor detects a device failure, the subsequent descriptors of the same dependency group behave as described in Table 29-23.
+[TABLE_CAPTION] Table 29-23  Dependency Group Behavior
+[TABLE]
+  | Descriptor Type |  | Behavior |  |  | 
+  | Program descriptor with XF_CNT > 0The descriptor is aborted. The controller sends |  | command, address, and data to the NAND device while keeping the affect the NAND device. The controller does not check NAND ready or busy. |  | CE_N | to high so that it does not
+  | Read descriptor |  | The descriptor is executed as a normal case |  |  | 
+  | Any other descriptor with XF_CNT = 0hThe descriptor is aborted. The controller sends CE_N |  | command and address to the NAND device while keeping the the NAND device. The controller does not check NAND ready or busy. |  | to high so that it does not affect | 
+  | Set DG_FLEX_EN | to 1h to enable the dependent group logic for flexible descriptor and set |  |  |  | 
+  | EN_DGto 1h to enable the dependent group logic. If the feature is enabled, any operation by |  |  |  |  | 
+  | the flexible descriptor is aborted and the controller sends the command, address, and data |  |  |  |  | 
+  | to the NAND device, while keeping the CE_N |  |  | to high. |  | 
+## PAGE 589
+[PARA] Track Cancellation
+[PARA] Track cancellation allows the firmware to cancel a track that has been pushed into the descriptor FIFOs but has not been issued by the sequencerTrack cancellation does not
+[PARA] .
+[PARA] support chained or descriptor grouped descriptors.
+[PARA] Suppose the firmware has pushed track 1 into the descriptor FIFO to program a page to LUN 0. 1 ps later, the firmware receives a host read request for LUN 0. To service the host read in a high-priority manner, the firmware can issue track cancellation for track 1, wait until track 1 is canceled, and then push a track 2 read command into the descriptor FIFO.
+[PARA] After the firmware programs the track to the sequencer and before the track is complete, the firmware can request that the hardware cancel the track by registering the track ID for cancellation. If the track ID is registered into the cancellation list, track cancellation can be used to abort the operation.
+[PARA] The sequencer cancels the descriptor whose track ID is registered for cancellation at the time of the descriptor fetch. If the descriptor is already fetched and triggered to the sub-modules, it finishes its execution. A canceled descriptor has an/bit that is set to 0h and anbit
+[PARA] LDPDER
+[PARA] that is set to 1h in thestatus register. A completed descriptor has a valid
+[PARA] Track Descriptor Done
+[PARA] status in the status register.
+[PARA] The track that was registered for cancellation has(R1700D020h[16])
+[PARA] SQCR_CANCEL_MARK
+[PARA] set to 1h. The field(R1700D020h[16]) does not need to keep track of
+[PARA] SQCR_CANCEL_MARK
+[PARA] the number of descriptors that were canceled or executed.SQCR_CANCEL_MARK (R1700D020h[16]) is set for the track registered for cancellation, even though all the descriptors in the track are completed. The track ID is registered after the descriptors of the track are already fetched and triggered.
+[PARA] The registration for cancellation and the track execute completion can occur at the same time. If the registration is performed before track completion, the track is reported with SQCR_CANCEL_MARK(R1700D020h[16]) set to 1h. If the track completion occurs before the
+[PARA] registration, the track is reported without(R1700D020h[16]), and the
+[PARA] SQCR_CANCEL_MARK
+[PARA] registration is canceled.
+[PARA] To register a track ID for cancellation, program(R1700D200h[10:0]).
+[PARA] SQCR_TRK_CCL_SET
+[PARA] Although this is a 32-bit register, access to these bits must use a single 16-bit Write. The firmware can check the currently registered track ID by programming the track ID to SQCR_TRK_CCL_PTR(R1700D200h[26:16]) and then checkingSQCR_TRK_CCL_STATUS (R1700D200h[31]). If the value is 1h, then the track ID is currently registered for the cancellation.
+[PARA] When a track is canceled by the firmware, each descriptor sends DMA_AU_LAST, DMA_AU_INDEX, DMA_CHANNEL, and DMA_SLOT descriptor information to the Flash DMA to cancel the corresponding DMA operation. The exception is the generic and flexible descriptor with thefield set to 1h. The DMA cancel information is not generated for those
+[PARA] PA
+[PARA] descriptors.
+[PARA] Certain descriptors, such as the ERASE descriptor or the READ_STATUS descriptor, do not have corresponding DMA entries to be canceled. For those descriptors, the firmware must be programmed to assign unused and reserved DMA_SLOT values so that the dummy DMA cancel information is performed in the reserved DMA slot and does not affect the other DMA slot operations.
+## PAGE 590
+[PARA] Programming Sequence
+[PARA] 1.After booting, set(R1700D200h[27]) to 1h.
+[PARA] SQCR_TRK_CCL_CLEAR
+[PARA] 2.Program(R1700D200h[10:0]) to the desired value from 0h to the
+[PARA] SQCR_TRK_CCL_SET
+[PARA] maximum number of tracks/16 – 1. The maximum number of tracks is determined by SQCR_TRK_CONF(R1700D000h[14:12]).
+[PARA] 3.Clear(R1700D200h[27]) to 0h.
+[PARA] SQCR_TRK_CCL_CLEAR
+[PARA] 4.Clear(R1700D000h[23]) to 0h.
+[PARA] SQCR_TRK_CCL_DIS
+[PARA] Programming Example
+[PARA] 1.Program(R1700D200h[10:0]) to 0h to cancel the first track (Track 0).
+[PARA] SQCR_TRK_CCL_SET
+[PARA] 2.R1700D028h)until track 0 is reported by the FCT from the ReadTrack Descriptor Done( track done FIFO.
+[PARA] 3.Check(R1700D020h[16]). If it is 1h, the track is canceled. If it is 0h,
+[PARA] SQCR_CANCEL_MARK the FCT was unable to cancel the track and the track executed.
+[PARA] 4.Program(R1700D200h[28]) to 1h andSQCR_TRK_CCL_PTR
+[PARA] SQCR_TRK_CCL_CLEAR_SNG
+[PARA] (R1700D200h[26:16]) to 1h at the same time to remove the cancellation registration.
+[PARA] 29.5.2.2Aborting the Entire Sequencer Operation
+[PARA] The firmware can abort the operation for several reasons, including detecting critical errors or receiving an abort command from the host. The sequencer is aborted during an operation
+[PARA] by de-asserting(R1700D010h[12]). When the sequencer is aborted, the ECU,
+[PARA] SQCR_ENABLE
+[PARA] FLC, and NAND flash interface are also aborted. However, their status registers and configuration registers remain and can be read by the firmware.
+[PARA] SQCR_BUSY(R1700D010h[0])shows that the sequencer is busy while aborting. The firmware should wait until the sequencer becomes idle by either checkingSQCR_ABT_DONE
+[PARA] (R1700D014h[2]) interrupt or waiting until(R1700D010h[0]) clears.
+[PARA] SQCR_BUSY
+[PARA] Figure 29-50 shows the sequencer abort operation.
+[FIG_CAPTION] Figure 29-50  Sequencer Abort Operation
+[PARA] Abort operation -Clear SEQ_ENABLE register bit
+[PARA] Wait for abort completion -Check ABT_DONE interrupt or wait until SEQ_BUSY is cleared
+## PAGE 591
+[PARA] There are three ways of aborting: immediate abort, pending abort, and graceful abort.
+[PARA] Because(R1700D010h[14:13])determines the abort mode, the firmware
+[PARA] SQCR_ABORT_MODE
+[PARA] programs proper values(R1700D010h[14:13]) before de-asserting
+[PARA] SQCR_ABORT_MODE
+[PARA] SQCR_ENABLE(R1700D010h[12]). See chapter 30,NAND Flash Interface Driver, for the details. The descriptors in the descriptor FIFO which are not dispatched yet are always aborted regardless of the abort mode.
+[PARA] No track should be open at the time of the abort. An open track is one that has not closed by having a descriptor withset to 1. If a track is aborted without closing, the track overall
+[PARA] LD
+[PARA] status shows(R1700D020h[28:18]) = 0 for this track. To abort the operation
+[PARA] SQCR_DES_TOT
+[PARA] in the middle of track programming, the firmware can close the current open track by
+[PARA] programming a dummy descriptor withset to 1. Acommand type is
+[PARA] LDREAD STATUS
+[PARA] recommended for the dummy descriptor.
+[PARA] To add the dummy descriptor, the firmware must identify the descriptor pointer location in the
+[PARA] sequencer by keeping track of(R1700D038h[31:0]). By monitoring
+[PARA] SQCR_DF_PTR
+[PARA] SQCR_DF_PTR(R1700D038h[31:0]), the firmware can choose a suitable location in the descriptor FIFO to insert the dummy descriptor. The firmware must ensure that the descriptor with thebit set is the last descriptor to be processed by the sequencer. To ensure that the LD dummy descriptor is the last descriptor processed by the sequencer, the firmware must also
+[PARA] control(R1700D044h[15:0]). SQCR_DF_CNT
+[PARA] A sample abort sequence looks as follows:
+[PARA] 1.When the firmware requires an abort, it selects one of three abort modes through SQCR_ABORT_MODE(R1700D010h[14:13])
+[PARA] 2.The firmware checks current the current(R1700D038h[31:0]) location and
+[PARA] SQCR_DF_PTR
+[PARA] decides where to insert the dummy descriptor with thebit set.
+[PARA] LD
+[PARA] 3.The firmware writes the dummy descriptor with theinto the descriptor FIFO.
+[PARA] LD
+[PARA] 4.The firmware writes the appropriate value into(R1700D044h[15:0]) to ensure
+[PARA] SQCR_DF_CNT
+[PARA] that the dummy descriptor is the last one executed. In other words, the firmware must
+[PARA] guarantee that(R1700D044h[15:0]) = 0h after the dummy descriptor is
+[PARA] SQCR_DF_CNT
+[PARA] executed.
+[PARA] 5.The firmware reads back(R1700D044h[15:0]) to confirm that it is indeed 0.
+[PARA] SQCR_DF_CNT
+[PARA] 6.The firmware can begin the abort process by de-asserting(R1700D010h[12]).
+[PARA] SQCR_ENABLE
+[PARA] 7.The firmware monitor(R1700D010h[0]) to check for abort completion.
+[PARA] SQCR_BUSY
+[PARA] The firmware should keep a record of the tracks that are complete and the tracks that are not complete. Then the firmware can retry any uncompleted track, or check the status of uncompleted tracks to perform more investigation, as shown in section 29.5.3,Status Check.
+[PARA] After an abort is completed, program the firmware to do the following before starting a new sequencer operation:
+[BULLET] Abort existing ECU AXI requests and hardware linked list requests.
+[BULLET] Write 1h to  and .
+[BULLET] Wait until(R1700C074h[3]) is asserted.
+[PARA] ECU_AXI_WR_XFER_DONE
+[BULLET] ECU soft reset (toggle) before programming.
+[PARA] FSEQ_RESET
+[BULLET] Toggle(R1700E040h[1]) to 1 and back to 0. NFID_FSEQ_RESET
+## PAGE 592
+[BULLET] ECU soft reset (toggle) after programming(R1700E040h[1]).
+[PARA] NFID_FSEQ_RESET
+[BULLET] Reset the streaming controller module if hardware streaming is used. See the streaming
+[BULLET] controller module specification for more information.
+[PARA] 29.5.2.3Graceful Abort of Internal and Host Writes
+[PARA] Graceful abort typically finishes all pending writes, but the user may prefer instead to abort internal writes and finish host writes. The descriptor bitdesignates internal writes.
+[PARA] IW
+[PARA] See Figure 29-51 for graceful abort operation.
+[FIG_CAPTION] Figure 29-51  Graceful Abort Operation
+[PARA] SoC
+[PARA] SequencerNAND Flash IF Logic
+[PARA] NAND
+[PARA] FIFOQueuesChannels
+[PARA] NFID
+[PARA] Descriptors inHost WritesHost Writes
+[PARA] Descriptor FIFOPendingin Execution
+[PARA] Do Not IssueFinishFinish
+[PARA] Internal WritesInternal Writes
+[PARA] PendingIn Execution
+[PARA] Do Not IssueSuspend
+## PAGE 593
+[PARA] Example: Graceful Abort with IW set
+[PARA] 1.Programto 1h for internal writes and IW to 0h for host writes.
+[PARA] IW
+[PARA] 2.Program(R1700D010h[12]) to 0h and(R1700D010h
+[PARA] SQCR_ENABLESQCR_ABORT_MODE
+[PARA] [14:13]) to 2h to start graceful abort. 3.The NFID performs graceful abort with special handling for host writes. 4.Reset is issued to the die with ongoing reads, erases, or internal writes. 5.Host writes are completed.
+[PARA] 6.The firmware checks(R1700D010h[0]) and(R1700D014h[2])
+[PARA] SQCR_BUSYSQCR_ABT_DONE
+[PARA] to check for completion.
+[PARA] 7.Re-enable the sequencer ((R1700D010h[12]) = 1h) to continue operation.
+[PARA] SQCR_ENABLE
+[PARA] Pending Descriptor Examples
+[PARA] Table 29-24 shows example descriptors pending for a channel prior to abort.
+[TABLE_CAPTION] Table 29-24  Pending Descriptor Examples
+[TABLE]
+  | Pending Descriptor |  |  |  |  |  |  |  | Result |  |  |  |  | 
+  | LUN0 internal write active in the die |  |  |  |  |  |  |  | Aborted after data transfer |  |  |  |  | 
+  | LUN1 host write active in the die |  |  |  |  |  |  |  | Finished |  |  |  |  | 
+  | LUN0 host write submitted into the sequencerNot started |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | FIFO and not yet in NFID FIFO |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | LUN1 Internal write submitted to the sequencerAborted after data transfer |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | FIFO and waiting in the NFID FIFO |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | LUN1 read submitted into the sequencer FIFONot started |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | and not yet in the NFID FIFO |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | LUN2 erase active in the die |  |  |  |  |  |  |  | Aborted |  |  |  |  | 
+  | Note: | The firmware issues descriptors into the |  |  |  |  |  |  | sequencer |  | FIFO. The descriptors are fetched in order |  |  | 
+  | from the |  | sequencer |  | FIFO and then placed into the NFID FIFO. Jobs are executed out of the NFID FIFO. |  |  |  |  |  |  |  |  | 
+  | After initiating abort, jobs cannot be moved from the |  |  |  |  |  |  |  |  | sequencer |  | FIFO to the NFID FIFO. Jobs remaining |  | 
+  | in the 29.5.3Status Check | sequencer |  | FIFO do not start. |  |  |  |  |  |  |  |  |  | 
+  | The firmware checks the track status if it aborted sequencer operation or if it detected a |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | SQCR_TRK_ERR(R1700D014h[1]) interrupt from the sequencer. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | When an abort occurs, the firmware can check the status of all the uncompleted tracks if |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | necessary. In that case, |  |  |  |  |  | SQCR_TRK_ID | (R1700D018h[10:0]) must be programmed with the |  |  |  |  |  | 
+  | track ID one by one, and the track status register can be examined. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | When a |  | SQCR_TRK_ERR |  |  |  | (R1700D014h[1]) or |  |  | SQCR_TRK_DONE |  |  | (R1700D014h[0]) interrupt | 
+  | occurs, |  | SQCR_TRK_ID |  |  | (R1700D018h[10:0]) is automatically updated with the corresponding |  |  |  |  |  |  |  | 
+  | track ID. The firmware does not need to make any change on the SQCR_TRK_ID |  |  |  |  |  |  |  |  |  |  |  |  | (R1700D018h
+  | [10:0]) field but starts reading the track status registers. |  |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 594
+[PARA] 29.5.3.1Interrupt During the Operation
+[PARA] SQCR_TRK_ERR
+[PARA] The firmware executes the steps listed in this section until it obtains all the necessary
+[PARA] information to investigate the track status. Because(R1700D018h[10:0]) is
+[PARA] SQCR_TRK_ID
+[PARA] already updated with the corresponding track ID value, the firmware does not need to program it.
+[PARA] 1.CheckTrack Overall Status 1(R1700D020h).
+[BULLET] SQCR_DES_TOT(R1700D020h[28:18])—This is the total number of descriptors in the
+[BULLET] track. It is updated to a valid non-zero value after the last descriptor of the track (= 1)
+[PARA] LD
+[PARA] is dispatched. If an ECU error is detected before the last descriptor is dispatched by the sequencer, the value can be 0.
+[BULLET] SQCR_NUM_DES_PROC(R1700D020h[12:2])—This is the number of descriptors finished
+[BULLET] in the track. The track is considered to be complete if this value is the same as a non-zero SQCR_DES_TOT(R1700D020h[28:18]). However, although the descriptor is complete, this does not mean that the descriptor completes successfully.SQCR_TRK_DS (R1700D02Ch[31:0]) must be checked to determine whether the descriptors are finished with or without error. Because an ECC error is detected in the middle of track and a NAND flash device error is detected at the end of track, this value is equivalent to a non-zeroSQCR_DES_TOT (R1700D020h[28:18]) if the error occurs at the NAND flash device and the value is
+[PARA] smaller than(R1700D020h[28:18]) or(R1700D020h
+[TABLE](续)
+  |  |  | [28:18])is invalid (zero) if the error occurs in the ECC encoding or decoding. |  |  | SQCR_DES_TOT |  |  |  |  |  |  | SQCR_DES_TOT | 
+[BULLET] SQCR_TRK_LOS(R1700D020h[1])—This bit indicates that the track has an error in the
+[TABLE](续)
+  |  |  | ECU. It is more meaningful when |  |  |  |  |  |  |  |  |  | (R1700D020h[12:2]) is smaller | 
+[PARA] SQCR_NUM_DES_PROC
+[PARA] than(R1700D020h[28:18]) or(R1700D020h[28:18])is
+[PARA] SQCR_DES_TOTSQCR_DES_TOT invalid (zero), because an ECC error is detected in the middle of the track. If
+[PARA] SQCR_LOS_CLR_DIS(R1700D000h[20]) = 0,(R1700D020h[1]) is cleared
+[PARA] SQCR_TRK_LOS
+[PARA] after the ECU is resumed by the firmware. If(R1700D000h[20]) = 1,
+[PARA] SQCR_LOS_CLR_DIS
+[PARA] SQCR_TRK_LOS(R1700D020h[1]) is not cleared after the ECU is resumed by the firmware, and causes a track error at the end of the track again.
+[BULLET] SQCR_TRK_POS(R1700D020h[0])—This bit indicates that the track has an error in the
+[TABLE](续)
+  |  |  | NAND flash devices. It is more meaningful when [12:2]) is the same as a non-zero NAND flash device error is detected at the end of the track. |  |  |  |  |  | SQCR_DES_TOT |  |  | SQCR_NUM_DES_PROC (R1700D020h[28:18]) |  | (R1700D020h because a
+[PARA] If(R1700D020h[12:2]) is less than(R1700D020h
+[TABLE](续)
+  |  | SQCR_NUM_DES_PROC |  |  |  |  |  |  |  |  |  |  | SQCR_DES_TOT | 
+[PARA] [28:18])or(R1700D020h[28:18]) is invalid (zero), thenSQCR_TRK_LOS
+[PARA] SQCR_DES_TOT
+[PARA] (R1700D020h[1]) should be set to 1. In this case, go to step 2.
+[PARA] If(R1700D020h[12:2]) is the same as a non-zeroSQCR_DES_TOT SQCR_NUM_DES_PROC
+[PARA] (,then(R1700D020h[0])should be set to 1. In this
+[PARA] R1700D020h[28:18])SQCR_TRK_POS case, go to step 4.
+[PARA] 2.Track Overall Status 2(R1700D024h). These bits provide the descriptor and AU that Check have an ECC error, as well as the type of operation. See section 29.2.3.3,Track Overall Status Register. In addition the firmware checks the ECC status register to determine the nature of the error. See chapter 27,Error Correction Control, for more information. 3.The firmware can abort or resume the operation as follows:
+[BULLET] Abort operation—Follow the steps shown in section 29.5.2.2,Aborting the Entire
+[BULLET] Sequencer Operation.
+## PAGE 595
+[BULLET] Resume operation—See Chapter 27,Error Correction Controland resume the ECC.
+[BULLET] Finish(R1700D014h[1]) interrupt handling. SQCR_TRK_ERR 4.In this case the track is completed. If there is no track cancellation, all the descriptors are done with PD and LD set to 1. If track cancellation is used, it is possible that some descriptors are canceled by track cancellation and have PD and LD set to 0 and ER set to 1.
+[PARA] If(R1700D020h[1]) = 1, it means that an ECU error was detected during the SQCR_TRK_LOS track operation and the ECU was resumed by the firmware. The firmware does not need to check more because the ECU error should already be taken care of when the track error interrupt occurred in the middle of the track.
+[PARA] If(R1700D020h[0]) = 1, it means that some of the descriptors have errors SQCR_TRK_POS
+[PARA] with the NAND flash device. The firmware checks the(R1700D02Ch[31:0]) to
+[PARA] SQCR_TRK_DS
+[PARA] determine the descriptor and plane with the errors in the NAND flash device. 5.The firmware can abort or resume the operation as follows:
+[BULLET] Abort operation—Follow the steps shown in 29.5.2.2,Aborting the Entire Sequencer
+[BULLET] Operation
+[BULLET] Resume operation—Clear the track interrupt. Finish(R1700D014h[1])
+[PARA] SQCR_TRK_ERR
+[BULLET] interrupt handling.
+[PARA] Figure 29-52 shows the decision tree for(R1700D014h[1]) interrupt
+[PARA] SQCR_TRK_ERR
+[PARA] handling.
+[PARA] Figure 29-52(R1700D014h[1]) Decision Tree
+[PARA] SQCR_TRK_ERR
+## PAGE 596
+[PARA] 29.5.3.2Abort During the Operation
+[PARA] In case of an abort, the firmware can simply retry any unfinished tracks or it can investigate the detail information of unfinished tracks by provided track ID one by one.
+[PARA] Below is the status of sequencer in case of abort.
+[PARA] 1.Track Overall Status 1(R1700D020h)
+[BULLET] SQCR_DES_TOT(R1700D020h[28:18]) =(R1700D020h[12:2])
+[PARA] SQCR_NUM_DES_PROC
+[BULLET] and(R1700D020h[28:18]) > 0: All the descriptors in the track are done. SQCR_DES_TOT
+[PARA] If(R1700D020h[0]) is set, DS bits should be checked. SQCR_TRK_POS
+[BULLET] SQCR_DES_TOT(R1700D020h[28:18]) >(R1700D020h[12:2]) or
+[PARA] SQCR_NUM_DES_PROC
+[BULLET] SQCR_DES_TOT(R1700D020h[28:18]) = 0: Some of the descriptors in the track are not done yet.
+[BULLET] SQCR_TRK_LOS(R1700D020h[1]): The track has error in the ECU.
+[BULLET] SQCR_TRK_POS(R1700D020h[0]): The track has error in the NAND flash device. 2.Track Overall Status 2(R1700D024h).
+[PARA] This information is valid only when(R1700D020h[1]) is 1, and shows which
+[PARA] SQCR_TRK_LOS
+[PARA] descriptor/AU has error in ECC encoding/decoding.
+[PARA] 3.(R1700D028h[31:0]) and(R1700D02Ch[31:0]).
+[PARA] SQCR_TRK_DDSQCR_TRK_DS
+[PARA] Table 29-25 lists the descriptor statuses depending on the PD, LD, and DS fields and the descriptor type.
+[TABLE_CAPTION] Table 29-25  Descriptor Status When Aborted
+[TABLE]
+  | Type | PD | LD | DS | Status
+  | Read | 0 0 1 1 | 0 1 0 1 | Don’t care Don’t care All 0 Any bit is 1 All 0 Any bit is 1 | The descriptor is not sent to the NAND flash interface. N/A The data is read from the NAND flash device and sent to ECU, but did not finish ECC decoding. The descriptor is aborted and data is not read from the NAND flash device. The data is read from the NAND flash device, finished ECC decoding, and successfully sent to the DDR and internal SRAM buffer. N/A

@@ -1,0 +1,261 @@
+## PAGE 485
+[BULLET] Immediate
+[BULLET] Pending
+[BULLET] Graceful
+[BULLET] Selective track cancellation.
+[BULLET] Descriptor cancellation based on dependency group
+[BULLET] Histogram data collection for ECU errors
+## PAGE 486
+[H2] 29.2Basic Concepts
+[PARA] This section introduces the following concepts and terms:
+[BULLET] Operation
+[BULLET] Tracks
+[BULLET] Track Status
+[BULLET] Active Track
+[BULLET] Active Descriptor
+[BULLET] Command Descriptor
+[BULLET] Command Hierarchy on a LUN
+[PARA] 29.2.1Operation
+[PARA] The sequencer defines an operation as a sequential set of command descriptors (or simply descriptors). At the beginning of an operation, the firmware enables the sequencer by setting SQCR_ENABLE(R1700D010h[12]). At the end of an operation, the firmware disables the
+[PARA] sequencer by clearing(R1700D010h[12]). When enabled, the sequencer
+[PARA] SQCR_ENABLE
+[PARA] sends a reset signal to the ECU, FLC, and NAND flash interface that resets them to their initial states.
+[PARA] Because the sequencer supports concurrent operation, any descriptor format and command type can be mixed within a sequential set of descriptors.
+[PARA] At the completion of the operation, the status of data in each descriptor is as follows:
+[BULLET] All data in the page addresses defined by Erase descriptors is erased in the NAND flash
+[BULLET] device.
+[BULLET] All data to be sent to the page addresses defined by Program descriptors is written to the
+[BULLET] NAND flash device.
+[BULLET] All data in the page addresses defined by Read descriptors is transferred to the DDR and
+[BULLET] internal SRAM buffer.
+[BULLET] All non-data related descriptors are finished in the NAND flash device.
+[BULLET] For RAID operations, an option is provided for data not to be sent to the NAND flash device
+[BULLET] in Program descriptors or the DDR and internal SRAM buffer in Read descriptors.
+## PAGE 487
+[PARA] 29.2.2Tracks
+[PARA] One operation is composed of multiple tracks, with the maximum number of descriptors in a
+[PARA] track defined by(R1700D000h[14:12]).
+[PARA] SQCR_TRK_CONF
+[PARA] Table 29-1 lists the track configuration options.
+[TABLE_CAPTION] Table 29-1  Track Configuration Options
+[TABLE]
+  | (R1700D000h[14:12]) | SQCR_TRK_CONF |  | 0h 1h 2h 3h 4h 5h 6h 7h | Maximum Number of |  | Tracks 2048 1024 512 256 128 64 32 8 |  |  | Maximum Descriptors | per Track | 4 8 16 32 64 128 256 1024 | Track Memory Required* 28,672 bytes 20,480 bytes 16,384 bytes 14,336 bytes 13,312 bytes 12,800 bytes 12,544 bytes 12,352 bytes | 
+  | *Legacy track memory mode |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The sequencer generates a |  |  |  |  | SQCR_TRK_DONE |  |  | (R1700D014h[0]) interrupt along with a track |  |  |  |  | 
+  | status at the end of each track if the track has no errors. The sequencer also generates a |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | SQCR_TRK_ERR(R1700D014h[1]) interrupt if there are errors in the track. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | A track is defined by setting theandparameters in the descriptors (See Table 29-4). |  |  |  |  |  | FD | LD |  |  |  |  |  | 
+  | Settingto 1 indicates that the descriptor is at the beginning of the track; settingto 1 |  | FD |  |  |  |  |  |  |  |  |  |  | LD
+  | indicates that the descriptor is at the end of the track. If the track has a single descriptor, both |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | FDandbits are set to 1 to indicate that it is the first and the last descriptor of the track. |  | LD |  |  |  |  |  |  |  |  |  |  | 
+  | The firmware also specifies the track ID in the |  |  |  |  |  |  |  |  | TRACK_ID |  | field in the descriptors (see |  | 
+  | Table 29-4,Regular Descriptor Format Definition, on page 22). All the descriptors in the |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | same track should have the same track ID. There are a limited number of track IDs, which is |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | defined by |  |  | SQCR_TRK_CONF |  | (R1700D000h[14:12]). The track ID should be unique per active |  |  |  |  |  |  |  | 
+  | track, which means that a track ID cannot be used if there is a previous track with the same |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | track ID that has not yet finished an operation. The track ID can be re-used after the previous |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | track with the same track ID is finished and the track ID is released. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The firmware has full flexibility on track size. Hence, the track may have any number of |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | descriptors between 1 and the maximum value defined by SQCR_TRK_CONF |  |  |  |  |  |  |  |  |  |  |  | (R1700D000h | 
+  | [14:12]). Track sizes are not necessarily the same during operation. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The track size defines the frequency of interrupt reporting. Given the same number of |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | descriptors, the firmware receives more interrupts with smaller track size and fewer interrupts |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | with bigger track size. But the execution of descriptors is overlapped as much as possible |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | regardless of track boundaries to maximize the performance. |  |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 488
+[PARA] Figure 29-2, Figure 29-3,andFigure 29-4 provide examples of track configurations and how
+[PARA] the(R1700D014h[0]) interrupt is generated. SQCR_TRK_DONE
+[FIG_CAPTION] Figure 29-2  Track Configuration Example 1—One Descriptor per Track
+[FIGURE img/fig_p0488_118.png]
+## PAGE 489
+[FIG_CAPTION] Figure 29-3  Track Configuration Example 2—Eight Descriptors per Track
+[FIGURE img/fig_p0489_87.png]
+## PAGE 490
+[FIG_CAPTION] Figure 29-4  Track Configuration Example 3—Varied Numbers of Descriptors per Track
+[FIGURE img/fig_p0490_87.png]
+## PAGE 491
+[PARA] 29.2.3Track Status
+[PARA] When the(R1700D014h[0]) or(R1700D014h[1]) interrupt
+[PARA] SQCR_TRK_DONESQCR_TRK_ERR
+[PARA] occurs, several track status registers are updated. Figure 29-5 provides an overview of the track status registers.
+[FIG_CAPTION] Figure 29-5  Track Status Registers
+[FIGURE img/fig_p0491_150.png]
+[PARA] The following sections describe the registers that are updated when the track interrupt is generated:
+[BULLET] Track ID Register
+[BULLET] Track Overall Status Register
+[BULLET] Track Descriptor Done Register
+[BULLET] Track Descriptor Status Register
+## PAGE 492
+[PARA] 29.2.3.1Track ID Register
+[PARA] SQCR_TRK_ID(R1700D018h[10:0]) is updated to show the track ID that causes the interrupt
+[PARA] when the sequencer generates a(R1700D014h[0]) orSQCR_TRK_ERR
+[PARA] SQCR_TRK_DONE
+[PARA] (R1700D014h[1]) interrupt.
+[PARA] Because there are multiple NAND flash channels and each channel executes descriptors independently, the completion order of descriptors is not the same as the order of descriptor submission, nor is the completion of tracks the same as the track order provided by the firmware. The track that finishes first is reported to the firmware first. The firmware must first check the track ID to identify the tracks that are complete before checking other track status registers.
+[PARA] Hardware re-read and deep-retry operations can also cause read jobs to finish out of their original order since the re-read and retry operations do not block ongoing read jobs from finishing. Program and erase jobs can also finish out of order in different channels.
+[PARA] Track dones may be reported out of their original descriptor order. Busy time logging and get parameter operations could also finish out of order, therefore the descriptor ID is included in the FIFO entry when the information is stored. The auxiliary extract FIFO also stores descriptor ID information to let the firmware know the order in which the read jobs finish.
+[PARA] SQCR_TRK_ID(R1700D018h[10:0]) also controls the other track status registers; the other track status registers show the information of the track indicated by this field. If the firmware needs to check the status of any other track, whose track ID has not yet been reused, it can
+[PARA] programto this register and read out the corresponding track status registers.
+[PARA] TRACK_ID
+[PARA] 29.2.3.2Batch Return of Good Track IDs
+[PARA] The sequencer generates a track done interrupt for every error-free track. When the CPU receives this interrupt, the firmware performs an entire interrupt routine including two register reads (to get the interrupt type and track ID) and one register write (to clear the track done interrupt). The firmware must perform this routine for every error-free track. This one-by-one good track ID return mechanism requires substantial interaction time between the firmware and the controller.
+[PARA] To reduce the interaction time, the firmware can setSQCR_TRK_DONE_ID_FIFO_EN (R1700D00Ch[31]) to enable the controller to put all finished error-free track IDs into a FIFO that allows firmware to collect multiple IDs with one burst read.
+[PARA] In this configuration, the sequencer generates a track done interrupt when SQCR_TRK_DONE_ID_COUNT(R1700D300h[11:0]) >SQCR_TRK_DONE_ID_FIFO_INT_THR (R1700D308h[31:16]).
+[PARA] In response, the firmware can recycle multiple track IDs from the track done ID FIFO by a burst read of the FIFO to clear the track done ID count.
+[PARA] The track done interrupt can be masked if the firmware prefers polling SQCR_TRK_DONE_ID_COUNT(R1700D300h[11:0]).
+[PARA] The following sequence describes how to use this feature:
+## PAGE 493
+[PARA] 1.Set(R1700D00Ch[31]) = 1 to enable this feature. SQCR_TRK_DONE_ID_FIFO_EN
+[PARA] 2.The firmware programs(R1700D304h[31:0])
+[PARA] SQCR_TRK_DONE_ID_FIFO_START_ADDRESS
+[PARA] and(R1700D308h[15:0]) to set up the track done ID SQCR_TRK_DONE_ID_FIFO_MAX_NUM
+[PARA] FIFO. The firmware programs(R1700D308h[31:16]) to
+[PARA] SQCR_TRK_DONE_ID_FIFO_INT_THR
+[PARA] set up the threshold for the track done interrupt.
+[PARA] 3.When(R1700D300h[11:0]) reaches
+[PARA] SQCR_TRK_DONE_ID_COUNT SQCR_TRK_DONE_ID_FIFO_INT_THR(R1700D308h[31:16]), the hardware sets the track done
+[PARA] interrupt,(R1700D014h[0]).
+[PARA] SQCR_TRK_DONE
+[PARA] 4.The firmware reads the finished track ID from the track done ID FIFO in burst mode. 5.The firmware writes the number of entries read from the FIFO to SQCR_TRK_DONE_ID_FIFO_FW_READ_NUM(R1700D30Ch[11:0]). The hardware calculates
+[PARA] and updates the remaining count such that(R1700D300h
+[PARA] SQCR_TRK_DONE_ID_COUNT
+[PARA] [11:0]) <=(R1700D300h[11:0]) –
+[PARA] SQCR_TRK_DONE_ID_COUNT
+[PARA] SQCR_TRK_DONE_ID_FIFO_FW_READ_NUM(R1700D30Ch[11:0]).
+[PARA] Note:The sequencer operation stalls if the track done ID FIFO is full.
+[PARA] 29.2.3.3Track Overall Status Register
+[PARA] Track Overall Status 1(R1700D020h) andTrack Overall Status 2(R1700D024h) provide the overall status of a track.
+[PARA] Table 29-2 lists the information for each field in the register. For more information, seeTrack Overall Status 1(R1700D020h) andTrack Overall Status 2(R1700D024h).
+[TABLE_CAPTION] Table 29-2  Track Overall Status Register
+[TABLE]
+  | Field Name (Address [bits]) | Description
+  | SQCR_DES_TOT(R1700D020h[28:18]) LD | This field provides the total number of descriptors in the track. It is updated to a valid value (non-zero) after the last descriptor of the track (= 1) is dispatched.
+  | SQCR_CANCEL_MARK(R1700D020h[16]) | This bit is set to 1 if the track is cancelled by the track cancellation feature. See section 29.5.2,Abort Operationfor more information.
+  | SQCR_NUM_DES_PROC(R1700D020h[12:2])This field provides the number of descriptors that are flash device. internal SRAMbuffer. NAND flash device. device status is returned by the device. | completed in the track. A descriptor is considered complete when the following conditions are met: •For a Program descriptor, data is written to the NAND •For a Read descriptor, data is transferred to DDR and •For an Erase descriptor, data is erased from the •For other descriptors, the status of the NAND flash •For RAID operations, an option is provided for data
+[PARA] not to be sent to NAND flash device for Program descriptors or DDR andinternal SRAMbuffer for Read descriptors. The descriptors that are cancelled by track cancellation are also included in this value.
+## PAGE 494
+[TABLE_CAPTION] Table 29-2  Track Overall Status Register(continued)
+[TABLE]
+  | Field Name (Address [bits]) | Description |  |  |  | 
+  | SQCR_TRK_LOS(R1700D020h[1]) SQCR_LOS_CLR_DIS | This field provides the overall status in the ECU. This bit is set when there is any error in ECU encoding/decoding. When this bit is cleared when the ECU is resumed by the firmware and does not cause a track error interrupt at the end of the track. If SQCR_LOS_CLR_DIS is not cleared when the ECU is resumed by the firmware. A track error interrupt at the end of the track again indicates that the track has an ECU error during the operation. |  | (R1700D000h[20]) = 1, this bit | (R1700D000h[20]) = 0, | 
+  | SQCR_TRK_POS(R1700D020h[0]) | This field provides the overall status in the NAND flash device. This bit is set when there is any error in NAND flash device. |  |  |  | 
+  | SQCR_ERR_D0E1(R1700D024h[31]) SQCR_ERR_D0E1 | This field is valid only when the track error interrupt has occurred in the middle of the track. It indicates whether the ECU error occurs during encoding ( ( SQCR_ERR_D0E1 | = 0). |  | SQCR_TRK_LOS = 1) or decoding | is set and
+  | SQCR_ERR_AU_DID(R1700D024h[25:16]) | This field is valid only whenSQCR_TRK_LOS (R1700D020h[1]) is set and a track error interrupt has occurred in the middle of the track. It provides the descriptor ID that caused the ECC error, where the descriptor ID starts from 0 at the beginning of the track and increments by 1 per descriptor. The multi-plane descriptor is still considered one descriptor. |  |  |  | 
+## PAGE 495
+[TABLE_CAPTION] Table 29-2  Track Overall Status Register(continued)
+[TABLE]
+  | Field Name (Address [bits]) | Description |  |  | 
+  | SQCR_ERR_MP_NUM(R1700D024h[5:3]) | This field is valid only whenSQCR_TRK_LOS (R1700D020h[1]) is set and a track error interrupt has occurred in the middle of the track. It provides the NAND flash device plane that caused the AU error during a multi-plane operation, where the first plane has SQCR_ERR_MP_NUM(R1700D024h[5:3]) = 0 and subsequent planes have incremental value. |  |  | 
+  | SQCR_ERR_AU_NUM(R1700D024h[2:0]) SQCR_ERR_AU_NUM SQCR_ERR_MP_NUM | This field is valid only whenSQCR_TRK_LOS (R1700D020h[1]) is set and a track error interrupt has occurred in the middle of the track. It provides the AU in the descriptor (or in the NAND flash device plane in the case of a multi-plane operation) that caused an ECC error, where the first AU hasSQCR_ERR_AU_NUM (R1700D024h[2:0]) = 0 and the subsequent AUs have incremental value. In the case of a multi-plane descriptor, is reset to 0 when the next plane transfers data. The following examples showSQCR_ERR_MP_NUM (R1700D024h[5:3]) andSQCR_ERR_AU_NUM (R1700D024h[2:0]) for multi-plane descriptor. Examples The descriptor is two multi-plane ( MP_NUM= 1), and each plane has two AUs (AU_NUM = 1). • | (R1700D024h[5:3]) = 0 and | (R1700D024h[2:0]) DES_TYPE | [2] = 1,
+[PARA] SQCR_ERR_AU_NUM(R1700D024h[2:0]) = 0: The first AU of the first plane has an ECU error.
+[TABLE](续)
+  |  | • |  | (R1700D024h[5:3]) = 0 and |  | 
+[PARA] SQCR_ERR_MP_NUM SQCR_ERR_AU_NUM(R1700D024h[2:0]) = 1: The second AU of the first plane has an ECU error.
+[TABLE](续)
+  |  | • |  | (R1700D024h[5:3]) = 1 and |  | 
+[PARA] SQCR_ERR_MP_NUM SQCR_ERR_AU_NUM(R1700D024h[2:0]) = 0: The first AU of the second plane has an ECU error.
+[TABLE](续)
+  |  | • |  | (R1700D024h[5:3]) = 1 and |  | 
+[PARA] SQCR_ERR_MP_NUM SQCR_ERR_AU_NUM(R1700D024h[2:0]) = 1: The second AU of the second plane has an ECU error.
+[PARA] 29.2.3.4Track Descriptor Done Register
+[PARA] Track Descriptor Done(R1700D028h) provides the completion status of each descriptor in the track.
+[PARA] A descriptor has the following four bits:
+[BULLET] Logical Domain
+[BULLET] Physical Domain
+[BULLET] Ready/Busy Status
+[BULLET] Error Status
+## PAGE 496
+[PARA] A descriptor is considered complete only when both the logical domain (LD) and physical domain (PD) bits are set.
+[PARA] Logical Domain
+[PARA] Logical domain (LD)is set when the data finishes the ECU processes (encoding for Program operation or decoding for Read operation). LD is set by default for Erase descriptors or descriptors not related to the actual ECU data processing. Commands such asREAD PARAMETER PAGEdo not use ECU data processing.
+[PARA] Physical Domain
+[PARA] Physical domain (PD)is set when the descriptor is complete in the NAND flash device. The definition is different depending on the descriptor type:
+[BULLET] For Program descriptors, data is written to the NAND flash device.
+[BULLET] For Read descriptors, data is transferred from the NAND flash device to the ECU.
+[BULLET] For Erase descriptors, data is erased from the NAND flash device.
+[BULLET] For other descriptors, the NAND flash device status is returned.
+[PARA] Depending on the descriptor parameter setting, the definition of descriptor completion can be different from the above definition. For example, descriptor parameters can be set to finish the Program operation without checking the device ready/busy status. In that case, PD is set after the descriptor sends the Program command and data to the NAND flash device.
+[PARA] PD does not guarantee that the descriptor is completed without errors. IfSQCR_TRK_POS (R1700D020h[0]) = 1 with the track error interrupt at the end of the track, the firmware must check theTrack Descriptor Status Registerto determine whether the descriptor has passed or failed in the NAND flash device. PD is set by default when there is no access to the NAND flash device - for example, Read operations with RAID parity-out or Program operations with RAID to RAID buffer only.
+[PARA] Ready/Busy Status
+[PARA] Ready/Busy Status (RB)= 1 if the NAND flash device is ready; it is set to 0 if the NAND flash device is busy. RB is valid only in the special case when a Read Status operation with regular descriptor formats where the DC parameter is set to 1.
+[PARA] Error Status
+[PARA] Error status (ER)is set if an error is detected in the descriptor. After the bit is set, it is not cleared even after the sequencer operation is resumed.
+[PARA] The ER bit is also set if the descriptor is canceled by the track cancellation list. See section 29.5.2,Abort Operation, for further information.
+[PARA] 29.2.3.5Track Descriptor Status Register
+[PARA] Track Descriptor Status(R1700D02Ch) provides the pass/fail status of each descriptor in the track. It is valid only when the corresponding PD bit inTrack Descriptor Done(R1700D028h) is set.
+## PAGE 497
+[PARA] For regular descriptor format, each descriptor has 8-bit status information to provide multi-plane status. LSB is the status of the first plane; MSB is the status of the eighth plane. Only LSB is valid if it is a single-plane operation. The bit is set to 1 when the descriptor has failed in the NAND flash device, and it is set to 0 when the descriptor has passed in the NAND flash device without error.
+[PARA] For the generic format, each descriptor also has 8-bit status information, but this is different from other formats. The descriptor logs the 8-bit status returned from the NAND device and is masked byin the descriptor.
+[PARA] FAIL
+[PARA] SQCR_ND_ST_EN(R1700D00Ch[16]) allows the sequencer to report raw NAND status throughTrack Descriptor Status(R1700D02Ch).
+[PARA] Table 29-3 shows how to configure the sequencer to report raw NAND status.
+[TABLE_CAPTION] Table 29-3  Raw NAND Status Report Configuration
+[TABLE]
+  | SQCR_TOC_E | N | SQCR_ND_ST_ | EN | RSVD |  | (R1700D010h |  | Track Descriptor Status(R1700D02Ch) |  |  |  |  | 
+  | ( |  |  |  |  |  |  | Descriptor Bit |  |  |  | Descriptor Bit |  | 
+  | R1700D000h | [30]) 0 0 | (R1700D00Ch | [16]) 0 1 |  |  | [4:2]) Not valid Not valid |  | EM= 0 DS = 8’h0 DS = 8’h0 |  | DS = Raw NAND status | DS = NFID status | EM | = 1
+[PARA] 10Set 0-7 to selectDS = 8’h0DS is one-hot upon a timeout
+[PARA] DS[0]-DS[7] for timeerror. Firmware configures
+[PARA] out status(R1700D010h[4:2]) to
+[PARA] RSVD select which bit is 1.
+[PARA] 11Set 0-7 to selectDS = 8’h0DS = Raw NAND status.
+[PARA] DS[0]-DS[7] for time out status
+[PARA] 29.2.4Active Track
+[PARA] An active track is a track that the sequencer is in the process of executing. SQCR_MAX_ACT_TRK(R1700D004h[31:16]) defines the maximum number of active tracks, where the total number of active tracks cannot exceed the value inSQCR_MAX_ACT_TRK (R1700D004h[31:16]).
+[PARA] The register is used for flow control to limit the number of tracks that can be executed at the same time. The firmware can change the register value anytime during the sequencer
+[PARA] operation. For best performance results, set the(R1700D004h[31:16])
+[PARA] SQCR_MAX_ACT_TRK
+[PARA] to maximum.
+[PARA] The sequencer continues executing descriptors in the new track as long as the current
+[PARA] number of active tracks does not exceed the value in(R1700D004h
+[PARA] SQCR_MAX_ACT_TRK
+[PARA] [31:16]) and the NAND flash interface submodule can accept the new descriptor. When the
+[PARA] number of active tracks reaches the(R1700D004h[31:16]) value, the
+[PARA] SQCR_MAX_ACT_TRK
+[PARA] sequencer pauses the execution of the descriptor and does not execute a new track until the previous track is completed.
+## PAGE 498
+[PARA] The two types of operation flow control are active descriptor and active track. The sequencer pauses execution of a new descriptor if any active descriptor or active track reaches its maximum allowed value. See section 29.2.5,Active Descriptor, for more information.
+## PAGE 499
+[PARA] Figure 29-6 and Figure 29-7 show how track execution is controlled when the value of SQCR_MAX_ACT_TRK(R1700D004h[31:16]) equals 2. Assume that the NAND flash interface is always available and can accept new descriptors.
+[FIG_CAPTION] Figure 29-6  Active Track Control (1 of 2)
+[FIGURE img/fig_p0499_131.png]
+## PAGE 500
+[FIG_CAPTION] Figure 29-7  Active Track Control (2 of 2)
+[PARA] Step 5 : Active track = 2Step 6 : Active track = 2. Hold until Track #2 finishes
+[PARA] NAND Flashand do not issue Track #4
+[PARA] SequencerNAND Flash
+[PARA] InterfaceLogic
+[PARA] SequencerInterfaceLogic
+[PARA] Track #1Command descriptor #1
+[PARA] Command descriptor #2Track #1Command descriptor #1
+[PARA] Command descriptor #2
+[PARA] Command descriptor #m
+[PARA] Command descriptor #m
+[PARA] Track #2Command descriptor #1Track #2 isCommand descriptor #1
+[PARA] Command descriptor #2Track #2
+[PARA] underCommand descriptor #2Track #2 is
+[PARA] Command descriptor #nexecutionunder
+[PARA] Command descriptor #nexecution
+[PARA] Track #3Command descriptor #1Track #3Track #3Command descriptor #1
+[PARA] Command descriptor #2starts beingTrack #3 is
+[PARA] Command descriptor #2
+[PARA] Command descriptor #jexecutedunder
+[PARA] Command descriptor #jexecution
+[PARA] Track #4Command descriptor #1
+[PARA] Command descriptor #2Track #4Command descriptor #1
+[PARA] Command descriptor #2
+[PARA] Command descriptor #kCommand descriptor #k
+[PARA] 29.2.5Active Descriptor
+[PARA] An active descriptor is one that the sequencer is in the process of executing. SQCR_MAX_ACT_DES(R1700D00Ch[15:0]) defines the maximum number of active descriptors, where the total number of active descriptors cannot exceed the value in SQCR_MAX_ACT_DES(R1700D00Ch[15:0]).
+[PARA] The register is used for flow control to limit the number of descriptors that can be executed at the same time. The firmware can change the register value any time during the sequencer
+[PARA] operation. For best performance results, set(R1700D00Ch[15:0]) to
+[PARA] SQCR_MAX_ACT_DES
+[PARA] maximum.
+[PARA] The sequencer continues executing descriptors as long as the current number of active
+[PARA] descriptors does not exceed the value in(R1700D00Ch[15:0]) and the
+[PARA] SQCR_MAX_ACT_DES
+[PARA] NAND flash interface submodule can accept the new descriptor. When the number of active
+[PARA] descriptors reaches the value of(R1700D00Ch[15:0]), the sequencer
+[PARA] SQCR_MAX_ACT_DES
+[PARA] pauses the execution of the descriptor and does not execute a new descriptor until the previous descriptor is completed.
+[PARA] Two types of operation flow control are active descriptor and active track. The sequencer pauses execution of a new descriptor if any active descriptor or active track reaches to its maximum allowed value. See section 29.2.4,Active Trackfor more information.

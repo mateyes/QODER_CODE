@@ -1,0 +1,293 @@
+## PAGE 437
+[PARA] Example: RAID Recovery with Uncorrectable ECU Read
+[PARA] The following example shows the sequence of operations to recover AU 3 while AU_2 is uncorrectable in the first read but correctable in the second read:
+[PARA] 1.Descriptor (READ, AU_1, RAID Start Transfer). 2.Descriptor (READ, AU_2, RAID XOR Transfer). AU_2 is uncorrectable on this read; therefore, an uncorrectable AU_2’ is loaded into the DDR andinternal SRAMmemory. 3.Descriptor (READ, AU_4, RAID XOR Transfer). 4.Descriptor (READ, AU_p, RAID XOR Transfer). 5.Descriptor (READ, NIL, Parity Out Transfer). Because an uncorrectable AU_2’ is read in step 2, the data in RAID buffer is not AU_3. AU_3’ is loaded into the DDR andinternal SRAMmemory instead.) To recover AU_3, read AU_2 one more time, supposing that this time AU_2 is correctable. 6.Descriptor (Read, AU_2, RAID Bypass). Recovery of AU_3 begins. First the incorrect correction is undone, then the correct AU_2 is applied to recover AU_3. 7.Descriptor (Program, AU_2’, RAID Start Only). 8.Descriptor (Program, AU_3’, RAID XOR Only). 9.Descriptor (Program, AU_2, RAID XOR Only). 10.Descriptor (Program, NIL, RAID Stripe End). This command ends this Program RAID stripe. 11.Descriptor (Read, NIL, RAID Parity Out Transfer) AU_3 is read out from the RAID buffer.
+[PARA] Figure 27-64andFigure 27-66show an example of the sequence of operations to recover AU_3 with uncorrectable AU_2.
+## PAGE 438
+[FIG_CAPTION] Figure 27-64  Example of Operation Sequence to Recover AU_3 with Uncorrectable AU_2 (part 1)
+[FIGURE img/fig_p0438_87.png]
+## PAGE 439
+[FIG_CAPTION] Figure 27-65
+[FIG_CAPTION] Figure 27-66  Example of Operation Sequence to Recover AU_3 with Uncorrectable AU_2 (part 2)
+[FIGURE img/fig_p0439_104.png]
+## PAGE 440
+[PARA] 27.12.2RAID Buffer Select
+[PARA] The ECU contains one RAID parity buffer, which is 1843232 bytes with the RAID ID equal
+[PARA] ×
+[PARA] to 0 through 255. Each RAID_BUF_ID points to a single AU. If a descriptor contains M AUs with RAID_BUF_ID N, each AU uses RAID_BUF_ID from N to N+M incrementally.
+[PARA] Configure the RAID Parity Buffer start address by programmingECU_RAID_ADDR_PTR
+[PARA] ((R1700C0DEh
+[PARA] R1700C0D8h[15:8]),(ECU_RAID_BUFFER_ADDR_L
+[PARA] ECU_RAID_BUFFER_ADDR
+[PARA] [15:0]), and(R1700C0E0h[15:0])).
+[PARA] ECU_RAID_BUFFER_ADDR_H
+[PARA] The firmware can assign the parity buffer for each RAID stripe by programming theRAID_ID on the descriptor (legacy mode). This RAID parity buffer is shared between program and read operations.
+[PARA] Alternatively, the RAID swap feature allows the firmware to maintain a larger RAID buffer in DDR, while the RAID parity buffer in the flash controller is used for temporary buffering for XOR. In this mode, the buffer is controlled on a slot basis.
+[PARA] 27.12.2.1Multiple AUs per Page, Flexible AU Format
+[PARA] When a page contains more than one AU, the firmware can partition the RAID buffer according to the layout of the page to construct RAID stripes on page bases.
+[PARA] Figure 27-67 shows an example of the RAID buffer partition aligned to the page layout.
+[FIG_CAPTION] Figure 27-67  RAID Buffer Partition Aligned to the Page Layout
+[FIGURE img/fig_p0440_352.png]
+[PARA] When using the flexible AU format, the firmware must partition the RAID buffer according to the AU format that maps to the page layout.
+[PARA] Table 27-26 shows an example of programming the start address when there are two different AU formats.
+[TABLE_CAPTION] Table 27-26  Start Address Programming Example for Two AU Formats
+[TABLE]
+  | AU | RAID_ID | HOST_SECTOR_SIZE | ECU_AUFMT_AU_NUM_ HOST_SECTOR | META_SIZE
+  | Format |  |  | (R1700C014h[9:0]) | 
+  | 1 | 0 | 0 | 0 | 468 bytes
+  | 2 | 1 | 512 bytes | 8 | 80 bytes
+## PAGE 441
+[PARA] In Table 27-26, AUs in RAID_ID 0 are using AU format 1 and AUs in RAID_ID1 are using AU format 2.
+[PARA] RAID Parity Buffer Setup (Non-Swap Mode)
+[PARA] Perform the following procedure to set up the RAID buffer:
+[PARA] 1.Set(R1700C0D0h[0]) = 1h ECU_RAID_EN
+[PARA] 2.Set(R1700C0D0h[4]) = 0h ECU_RAID_SWAP_EN 3.Set the starting address of each RAID_BUF_ID as follows:
+[PARA] 4.Set(R1700C0D8h[15:8]) = RAID_BUF_ID ECU_RAID_ADDR_PTR
+[PARA] 5.Set(R1700C0DEh[15:0]) andECU_RAID_BUFFER_ADDR_H ECU_RAID_BUFFER_ADDR_L (R1700C0E0h[15:0]) to the desired address of this RAID_BUF_ID.
+[PARA] 6.Write 1h to(R1700C0E8h[0]) to complete the
+[PARA] ECU_CPU_ACCESS_RDWR_ACTIVE
+[PARA] configuration of the corresponding RAID_BUF_ID starting address. This field resets automatically.
+[PARA] Notes:
+[BULLET] The RAID buffer width is 32 bytes and the address is 32 bytes.
+[BULLET] The firmware must assign RAID_BUF_ID to use a given AU_FMT such that the allocation
+[BULLET] does not overlap. The size of an AU in the RAID buffer is Ceiling[(CW0_SIZE + 4)/32] + Ceiling[(CW1_SIZE + 4)/32] + Ceiling[(CW2_SIZE + 4)/32] + Ceiling[(CW3_SIZE + 4)/32]
+[PARA] 27.12.2.2Swap Mode
+[PARA] The RAID swap feature allows firmware to maintain a larger RAID buffer in DDR, while the RAID Parity Buffer in the flash controller is used for temporary buffering for XOR. Hardware controls data swapping between internal RAID Parity Buffer in FCT and external memories.
+[PARA] Unlike legacy mode, in RAID Swap mode the buffer is controlled on a slot basis. Program the firmware to assign a global slot size. There cannot be a different size in each RAID_BUF_ID. The slot size must be as large as the largest AU size on which firmware operates.
+[PARA] Swap Mode Setup
+[PARA] Perform the following steps to program the RAID swap mode:
+[PARA] 1.Set(R1700C0D0h[0]) = 1h ECU_RAID_EN
+[PARA] 2.Set(R1700C0D0h[4]) = 1h ECU_RAID_SWAP_EN
+[PARA] 3.Set(R1700C0DAh[13:0]) to the maximum AU_SIZE (bytes) in the ECU_RAID_BUF_SLOT_SIZE RAID buffer. The AU_SIZE in the RAID buffer is (Ceiling[(CW0_SIZE + 4) / 32] + Ceiling[(CW1_SIZE + 4) / 32] + Ceiling[(CW2_SIZE + 4) / 32] + Ceiling[(CW3_SIZE + 4) / 32]) × 32 bytes.
+[PARA] 4.Set(R1700C0D0h[12:5]) to the total internal ECU_RAID_STATUS_CAM_VLD_ENTRY_DEPTH raid buffer slots that will be used. The largest number is 0x7F, since there are 256 CAM entries in the hardware. However, the firmware must be programmed to ensure that ECU_RAID_BUF_SLOT_SIZE(R1700C0DAh[13:0])×
+[PARA] ECU_RAID_STATUS_CAM_VLD_ENTRY_DEPTH(288 KB(flash controller
+[PARA] R1700C0D0h[12:5])≤
+[PARA] RAID Parity Buffer size). 5.Set up the AXI address of external memory
+## PAGE 442
+[PARA] 6.Set(R1700C0D8h[15:8]) to 0. ECU_RAID_ADDR_PTR
+[PARA] 7.Set(R1700C0DEh[15:0]) andECU_RAID_BUFFER_ADDR_H ECU_RAID_BUFFER_ADDR_L (R1700C0E0h[15:0]) to 8-byte aligned starting address of external memory allocation. (Please note that this is a 4-byte address)
+[PARA] 8.Program(R1700C0E8h[0]) to 1h to complete the
+[PARA] ECU_CPU_ACCESS_RDWR_ACTIVE
+[PARA] configuration of the corresponding RAID_BUF_ID starting address. This register is auto reset.
+[PARA] The firmware must allocate memory size equal to(R1700C0DAh
+[PARA] ECU_RAID_BUF_SLOT_SIZE
+[PARA] [13:0])((largest RAID_BUF_ID) + 1) from*.
+[PARA] ×ECU_RAID_BUFFER_ADDR_
+[PARA] 27.12.2.3Multi-plane
+[PARA] Multi-plane operation is transparent to the ECU. The firmware can assign the RAID ID for each plane through the descriptor.
+[PARA] 27.12.3RAID Buffer DPP
+[PARA] The RAID buffer is accessed on a codeword basis. Hardware generates and checks CRC every time it accesses the RAID buffer, and the status is reported to ECU_RAID_CUR_DPP_ERR_ENC(R1700C0D6h[0]) andECU_RAID_CUR_DPP_ERR_DEC (R1700C0D6h[8]).
+[PARA] 27.12.4Extend RAID Buffer Using On-chip SRAM
+[PARA] To enable this feature, programto 1h. Each time the
+[PARA] ECU_EXT_RAID_BUF_EN(R1700C0D8h[1])
+[PARA] firmware programsto configure the RAID buffer starting address
+[PARA] ECU_RAID_BUFFER_ADDR_x
+[PARA] for the corresponding RAID ID, the firmware must also programECU_RAID_ID_EXT
+[PARA] (to indicate to the hardware that the corresponding RAID ID uses the R1700C0D8h[0]) external memory as the RAID buffer.
+[PARA] Notes:
+[PARA] Note:When the field(R1700C0D8h[1]) is 0h, the firmware does not need to
+[PARA] ECU_EXT_RAID_BUF_EN
+[PARA] program(R1700C0D8h[0]). ECU_RAID_ID_EXT
+[PARA] Note:The firmware must make sure each RAID ID only uses the ECU internal RAID buffer, or the external RAID buffer.
+[PARA] Note:The fields(R1700C0D8h[1]) and(R1700C0D0h
+[PARA] ECU_EXT_RAID_BUF_ENECU_RAID_SWAP_EN
+[PARA] [4]) cannot be programmed to 1h simultaneously.
+## PAGE 443
+[H2] 27.13ECU Special Modes
+[PARA] This section describes the configuration for ECU special modes.
+[PARA] 27.13.1Long Mode
+[PARA] Long mode is effective for both program and read operations. The purpose of long mode is to pass data through the ECU without alteration.
+[PARA] To Use Long Mode
+[PARA] 1.Set the AU size as follows:
+[BULLET] ProgramR1700C012h[13:0])and
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZE(
+[BULLET] ECU_AUFMT_AU_NUM_HOST_SECTOR(R1700C014h[9:0]) so that
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZEis equal to the
+[PARA] ×ECU_AUFMT_AU_NUM_HOST_SECTOR
+[PARA] total transfer size.
+[BULLET] Write a 0 toto 0h.
+[PARA] ECU_HLBA_MODE
+[BULLET] Program.
+[PARA] META_SIZE
+[PARA] 2.Disable ECC and MCRC as follows:
+[BULLET] Write a 1 toR1700C008h[11])to bypass the LDPC
+[PARA] ECU_AUFMT_AU_ECC_ENC_DEC_DIS(
+[BULLET] engine.
+[BULLET] Write a 0 to.
+[PARA] AU_MCRC_EN
+[BULLET] Write a 0 to(R1700C024h[8]).
+[PARA] ECU_AUFMT_META_MCRC_EN
+[PARA] 3.Disable Invert mode by writing a 1 to(R1700C008h[2]).
+[PARA] ECU_AUFMT_MEDIA_INV_DIS
+[PARA] 4.Disable Scrambler mode by writing a 0 to(R1700C01Ch[4]).
+[PARA] ECU_AUFMT_SCR_EN
+[PARA] 27.13.2Metadata Write/Read Only
+[PARA] The ECU can be configured to process only metadata on both read and program operations as follows:
+[PARA] To Use Metadata Read (Write) Only Mode
+[PARA] 1.R1700C012h[13:0]).
+[PARA] Write a 0 to(
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZE
+[PARA] 2.Write a 0 to(R1700C014h[9:0]).
+[PARA] ECU_AUFMT_AU_NUM_HOST_SECTOR
+[PARA] 3.Program(R1700C01Ch[4]) as indicated by the usage case.
+[PARA] ECU_AUFMT_SCR_EN
+[PARA] Alternatively,(R1700C012h[13:0])and
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZE
+[PARA] ECU_AUFMT_AU_NUM_HOST_SECTOR(to the intended
+[PARA] R1700C014h[9:0]) can be configured
+[PARA] meta transfer size.
+[PARA] 27.13.3Metadata (Auxiliary data) Skip Mode on Read
+[PARA] Metadata (Auxiliary data) Skip mode is effective only for read operations. In Read Metadata/auxiliary data mode, the ECU receives data as normal from the flash device and all features function normally. The ECU discards metadata or auxiliary data after decoding
+## PAGE 444
+[PARA] and sends only user data on to the system data memory. All ECU decoding statuses are reported. To use Metadata (Auxiliary Data) Skip Mode, write a 1 to ECU_FWLL_META_READ_SKIP_EN(R1700C006h[4]).
+[PARA] 27.13.4User Data Skip Mode (Metadata Auxiliary Data Recovery) on Read
+[PARA] User Data Skip mode is effective only for read operations. In User Data mode, the ECU receives data as normal from the flash device, and all features function normally. The ECU discards user data after decoding and sends only metadata on to the system data memory or auxiliary data to the sequencer. All ECU decoding statuses are reported. To use User Data
+[PARA] Skip mode, write a 1 to(R1700C006h[2]).
+[PARA] ECU_META_AUX_RCVR_EN
+[PARA] 27.13.5Fit Mode
+[PARA] Fit-to-Physical Page mode is effective for both program and read operations. The ECU encoder pads a random data sequence to the encoded AU end to adjust the encoded AU
+[PARA] size to the(before it sends the data to the flash.
+[PARA] ECU_AUFMT_MEDIA_AU_SIZER1700C022h[14:0])
+[PARA] The ECU decoder assumes that the encoded AU read from the flash contains padding at the
+[PARA] end, such that its size matches the(. For 2-bit
+[PARA] ECU_AUFMT_MEDIA_AU_SIZER1700C022h[14:0])
+[PARA] decoding AU with FIT_2_PHY_PAGE enabled, the value ofECU_AUFMT_MEDIA_AU_SIZE
+[PARA] (should be no larger than actual AU size plus 64 Bytes. R1700C022h[14:0])
+[PARA] To Use Fit-to-Physical Page Mode
+[PARA] 1.Write a 1 to.
+[PARA] FIT_2_PHY_PAGE
+[PARA] 2.Program(to the transfer length. The length
+[PARA] ECU_AUFMT_MEDIA_AU_SIZER1700C022h[14:0])
+[PARA] must be greater than or equal to the expected ECU output transfer size.
+[PARA] 3.Program the XF_COUNT field in the descriptor.(R1700C022h
+[PARA] ECU_AUFMT_MEDIA_AU_SIZE
+[PARA] [14:0])= XF_COUNT/AU_NUM. For example, with 2 AUs in the descriptor, XF_COUNT = 2×
+[PARA] ECU_AUFMT_MEDIA_AU_SIZE(.
+[PARA] R1700C022h[14:0])
+[PARA] 27.13.6Erase Page Detection Mode
+[PARA] Erase Page Detection mode is effective only for read operations and
+[PARA] ECU_AUFMT_MEDIA_INV_DIS(must be 0 (invert enable). During Erase Page
+[PARA] R1700C008h[2])
+[PARA] Detection mode, the ECU receives data from the flash device as normal. The ECU counts
+[PARA] the number of zeros in each codeword and reportsif the zero count of each
+[PARA] CUR_AU_ERASE
+[PARA] and every codeword of the AU is less than or equal to the value in the register ECU_AUFMT_ERASE_PG_DET_THR(R1700C02Eh[11:0]). The ECU does not perform decoding or correction. Data is not sent to the system memory. Only erase page status is reported.
+[PARA] To use Erase Page Detection Mode
+[PARA] 1.Program(R1700C008h[2]) to 0h.
+[PARA] ECU_AUFMT_MEDIA_INV_DIS
+[PARA] 2.Write a 1 to(R1700C006h[1]).
+[PARA] ECU_ERASE_PAGE_DET_ONLY
+[PARA] 3.R1700C02Eh[11:0])to the desired value.
+[PARA] Program(
+[PARA] ECU_AUFMT_ERASE_PG_DET_THR
+## PAGE 445
+[H2] 27.14Power Control
+[PARA] The ECU supports both static power management controlled by firmware and dynamic power management controlled by hardware, and provides the power saving functions of clock-gating and memory power down.
+[PARA] 27.14.1Static Power Control
+[PARA] Table 27-27 lists the fields that are used to enable and disable the ECU module clocks.
+[TABLE_CAPTION] Table 27-27  Power Control Registers
+[TABLE]
+  | Field | Power Control Description | 
+  | ECU_PD_ECU_DP_ENC(R1700C976hPower down control for the encoder path on each channel. Bit |  | 
+  | [3:0]) | [0] controls the ENC datapath. 0h:The clock to the ECU encoder data path is on 1h:The clock to the ECU encoder data path is off | 
+  | ECU_LLR_PD(R1700C69Eh[15]) | Power down control for the ECU LLR generator 0. 0h:Power on 1h:Power down. The clock to the LLR generator is turned | off, and the LLR generator memory is in the Power Down mode
+  | ECU_PD_ECU_DP_DEC(R1700C97AhPower down control for the ECU core decoder data path. |  | 
+  | [4]) | 0h: 1h:Power down. | Power on.
+  | ECU_PD_ITR_RDEC(R1700C97Ah[0])Power down control for the LDPC RDEC for the ECU core. | 0h:Power on. 1h:Power down. | 
+  | ECU_PD_ITR_IDEC(R1700C978h[3:0])Power down control for the LDPC IDEC for the ECU core read | channel. RF200C978h [0] controls ECU CH0. 0h:Power on. 1h:Power down. | 
+## PAGE 446
+[PARA] 27.14.2Dynamic Power Control
+[PARA] Figure 27-68 shows the dynamic power-down control scheme. The ECU monitors the job activity of the dynamic power control module. When achieving the maximum idle cycles, the ECU puts the module into power-down mode. The clock of the corresponding module is turned off and the memory is put into power-down mode. When a new job is detected, the ECU wakes up the module and waits for a wake-up cycle after exiting the power-down mode.
+[FIG_CAPTION] Figure 27-68  Dynamic Power-Down Control
+[FIGURE img/fig_p0446_175.png]
+[PARA] The ECU supports dynamic power control for the LLR generator (LLRGEN), the DMA, and the LDPC retry decoders. The firmware can set the registers in Table 27-28 to change the maximum idle cycles and the power down wake-up cycles.
+[TABLE_CAPTION] Table 27-28  Dynamic Power Down Control Registers
+[TABLE]
+  | Field | Description
+  | Dynamic Power Down Control for LLRGEN | 
+  | ECU_LLR_WAKEUP_CYC | Cycles required before LLRGEN 0 can start working after exiting the
+  | (R1700C69Eh[5:0]) | power down mode.
+  | ECU_LLR_PD_MAX_IDLE_CYC | Maximum idle cycles before LLRGEN 0 powers down.
+  | (R1700C69Ch[15:0]) | 
+  | Dynamic Power Down Control for RDEC | 
+  | ECU_ITR_RDEC_PD_EN | RDEC Power-down Enable.
+  | (R1700C972h[15]) | 
+  | ECU_ITR_RDEC_PD_WAKEUP_CYCRDEC Power-down Wakeup Cycle. | 
+  | (R1700C972h[5:0]) | 
+  | ECU_ITR_RDEC_PD_MAX_IDLE_CYMaximum Idle Cycles before RDEC powers down. | 
+  | C(R1700C970h[15:0]) | 
+## PAGE 447
+[H2] 27.15Memory Control
+[PARA] This section describes how to access the memories under the ECU in the 88SS1321.
+[PARA] 27.15.1LDPC Encoder Code Memory
+[PARA] The ECU core has two encoder code memories, one for each code select. Each of them can be accessed using the following procedure.
+[PARA] Note:This procedure is the same as the one described in section 27.8.3,Iterative Encoder and Decoder Setup.
+[PARA] The following example shows how to write to the encoder code memory.
+[PARA] ITR_ENCn_CONFIG_CODESEL_1 = CodeSelect[1];// select which code memory to download ITR_ENCn_CONFIG_CODESEL_0 = CodeSelect[0];// select which code memory to download ITR_ENCn_CONFIG_MODE_ON = 1;// enable code download ITR_ENCn_CONFIG_RD_WRB = 0;// select write ITR_ENCn_CONFIG_INIT = 1; ITR_ENCn_CONFIG_INIT = 0;// to generate a pulse to trigger operation for (int i=0; i<codeFileSize; i++){ ITR_ENCn_CONFIG_RWDATA_IO = data; }
+[PARA] // with legal code download finishes, one should observe ITR_ENC0_CONFIG_RDY = 1; while(ITR_ENCn_CONFIG_RDY == 0){};
+[PARA] ITR_ENCn_CONFIG_MODE_ON = 1;
+[PARA] To read from the encoder code memory, the procedure is the same as writing to the code memory, with the following two changes:
+[BULLET] Program= 1
+[PARA] ITR_ENCn_CONFIG_RD_WRB
+[PARA] 27.15.2LDPC Decoder Code Memory
+[PARA] The ECU core has two decoder code memories, one for each code select. Each of them can be accessed with the following procedure.
+[PARA] Note:This procedure is the same as the one described in section 27.8.3,Iterative Encoder and Decoder Setup.
+[PARA] The following example shows how to write to the decoder code memory.
+## PAGE 448
+[PARA] ITR_DECn_CONFIG_CODESEL_1 = CodeSelect[1];// select which code memory to download ITR_DECn_CONFIG_CODESEL_0 = CodeSelect[0];// select which code memory to download ITR_DECn_CONFIG_MODE_ON = 1;// enable code download ITR_DECn_CONFIG_RD_WRB = 0;// select write ITR_DECn_CONFIG_INIT = 1; ITR_DECn_CONFIG_INIT = 0;// to generate a pulse to trigger operation for (int i=0; i<codeFileSize; i++){ ITR_DECn_CONFIG_RWDATA_IO = data; }
+[PARA] // with legal code download finishes, one should observe ITR_DEC0_CONFIG_RDY = 1; while (ITR_DECn_CONFIG_RDY == 0){};
+[PARA] ITR_DECn_CONFIG_MODE_ON = 1;
+[PARA] To read from the decoder code memory, the procedure is the same as writing to the code memory, with the following changes:
+[BULLET] Program= 1.
+[PARA] ITR_DECn_CONFIG_RD_WRB
+[BULLET] There is no need to wait for.
+[PARA] ITR_DECn_CONFIG_RDY
+[PARA] The following fields are used in the procedure:
+[BULLET] ECU_ITR_DEC_CONFIG_RWDATA_IO(R1700C80Eh[15:0]).
+[PARA] 27.15.3Scrambler Seed Look-Up Table
+[PARA] The ECU core has the following four memories that are related to scrambler seed look up table:
+[BULLET] Scrambler seed ROM (12840-bit, 8-bit parity)
+[PARA] ×
+[BULLET] Scrambler seed mask ROM (16 * 32-bit). Because this ROM is built on logic instead of a
+[BULLET] physical ROM, parities are not required.
+[BULLET] Scrambler seed RAM (12834-bit, 2-bit parity)
+[PARA] ×
+[BULLET] Scrambler seed mask RAM (1634-bit, 2-bit parity)
+[PARA] ×
+[PARA] The following example shows how to write to the scrambler seed look-up table memories:
+[PARA] CPU_MEM_ACCESS_EN = 1 CPU_MEM_ACCESS_ID = accessID; CPU_MEM_ACCESS_RD0_WR1 = 1; CPU_MEM_ACCESS_ADDR_AUTO_INC = 1
+## PAGE 449
+[PARA] CPU_MEM_ACCESS_ADDR = 0;// initialize address for (int i=0; i<memSize; i++){ if(wordCnt >= 1) CPU_MEM_ACCESS_DIN_15_0= seed[15:0]; if(wordCnt >= 2) CPU_MEM_ACCESS_DIN_31_16 = seed[31:16]; if(wordCnt >= 3) CPU_MEM_ACCESS_DIN_47_32 = parity[n:0]; CPU_MEM_ACCESS_RDWR_ACTIVE = 1; } CPU_MEM_ACCESS_EN = 0
+[PARA] The following example shows how to read from the scrambler seed look-up table memories:
+[PARA] CPU_MEM_ACCESS_EN = 1 CPU_MEM_ACCESS_ID = accessID; CPU_MEM_ACCESS_RD0_WR1 = 0; CPU_MEM_ACCESS_ADDR_AUTO_INC = 1 CPU_MEM_ACCESS_ADDR = 0;// initialize address for (int i=0; i<memSize; i++){ if(wordCnt >= 1) read CPU_MEM_ACCESS_DOUT _15_0; if(wordCnt >= 2) read CPU_MEM_ACCESS_DOUT_31_16; if(wordCnt >= 3) read CPU_MEM_ACCESS_DOUT_47_32; CPU_MEM_ACCESS_RDWR_ACTIVE = 1; } CPU_MEM_ACCESS_EN = 0
+[PARA] SCR_MCRC_
+[PARA] The ECU has its corresponding configuration register.
+[PARA] Table 27-29 shows the value of the, wordCnt, memSize, and parity for
+[PARA] CPU_MEM_ACCESS_ID
+[PARA] each memory.
+[TABLE_CAPTION] Table 27-29   Scrambler Seed Memories
+[TABLE]
+  | Memory | accessID | wordCnt/ memSize | Parity
+  | Scrambler Seed ROM | 0x05 | 3/128 | 8-bit parity, read from bits [39:32]
+  | Scrambler Seed Mask ROM | 0x06 | 2/16 | N/A
+  | Scrambler Seed RAM | 0x07 | 3/128 | 2-bit parity.
+  | Scrambler Seed Mask RAM | 0x08 | 3/16 | Bit [32]: even parity of seed [31:0]. Bit [33]: odd parity of seed [31:0].
+## PAGE 450
+[H2] 27.16ECU Linked List Controller
+[PARA] The ECU Linked List Controller (ELC) is used to generate the address for Allocation Unit (AU) data transfer. Depending on the data buffer manage scheme, the address is generated from the Hardware Linked List Builder (HWLLB) or the Firmware Linked List (FWLL), which is prepared by the firmware and fetched by the Flash Linked List Controller (FLC). By checking the Hardware Linked List (HWLL) field of a descriptor, the sequencer indicates to the ECU which address source is used.
+[PARA] Figure 27-69 illustrates the ECU Linked List controller interface in relation to the flash controller system.
+[FIG_CAPTION] Figure 27-69  ELC Interface
+[FIGURE img/fig_p0450_224.png]
+[PARA] 27.16.1Flash Linked List Controller (FLC)
+[PARA] The Flash Linked List Controller (FLC) has a 32-bit access bus. Its buffer space is divided into 16 segments—SEG0 to SEG15—for Flash data transfer.
+## PAGE 451
+[PARA] Data is transferred as blocks, with one block containing multiple sectors. The number of sectors in a block is determined by the back end. Each segment can be resized and used separately, as shown in Figure 27-70.
+[FIG_CAPTION] Figure 27-70  Segment Select
+[FIGURE img/fig_p0451_131.png]
+## PAGE 452
+[PARA] Figure 27-71 is a representation of the Flash Linked List Controller.
+[FIG_CAPTION] Figure 27-71  FLC Block
+[FIGURE img/fig_p0452_106.png]
+[PARA] 27.16.1.1Buffer Segmentation
+[PARA] Use of segments makes it possible to partition the empty data buffer space. The data buffer space is partitioned into 16 segments—Flash Controller 0 to Flash Controller 15.
+[PARA] The Flash Controller selects from Flash Controller 0 to Flash Controller 15 using the field AU_SEG[3:0] of the Sequencer’s descriptor.

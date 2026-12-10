@@ -1,0 +1,407 @@
+## PAGE 357
+[PARA] The firmware can configure the ECU to perform auxiliary data comparison during a read operation, as shown in Figure 27-14. See section 27.5.3,Auxiliary Data Comparison, for details.
+[FIG_CAPTION] Figure 27-14  Auxiliary Data Mode Data Path
+[FIGURE img/fig_p0357_131.png]
+[PARA] 27.5.2Metadata Mode
+[PARA] Write a 0 to(R1700D004h[3]) to configure the ECU to metadata mode.
+[PARA] SQCR_AUX_META_SEL
+[PARA] Program(R1700C016h[9:0]) to configure the size of the metadata.
+[PARA] ECU_AUFMT_META_SIZE
+[PARA] The maximum supported metadata size is 468 bytes.
+[PARA] For program operations, the ECU receives metadata along with user data from system data memory.
+[PARA] For read operations, the ECU sends the metadata with user data to the system data memory.
+## PAGE 358
+[PARA] The firmware can configure the ECU to perform auxiliary data comparison during a read operation, as shown in Figure 27-15. See section 27.5.3,Auxiliary Data Comparison, for details.
+[FIG_CAPTION] Figure 27-15  Metadata Mode Data Path
+[FIGURE img/fig_p0358_131.png]
+[PARA] 27.5.3Auxiliary Data Comparison
+[PARA] The auxiliary data comparison function in read operations applies to the auxiliary data mode only. The firmware can configure the ECU to compare any of the first 96 bits of the auxiliary data. The reference data is provided by the firmware through the AUX Compare FIFO.
+[PARA] Program(R1700D004h[2:1]) to configure the size of the reference data.
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] When(R1700D004h[3]) = 0h, the size of the reference data must be SQCR_AUX_META_SEL less than or equal to the size of the metadata.
+[PARA] Program(R1700D0D0h[31:0]),SQCR_AUX_CMP_REF_MASK_2
+[PARA] SQCR_AUX_CMP_REF_MASK_1
+[PARA] (R1700D0D4h[31:0]), and(R1700D0D8h[31:0]) to configure
+[PARA] SQCR_AUX_CMP_REF_MASK_3
+[PARA] the 96-bit reference mask and to mask out the bits that are not intended to be compared.
+[PARA] Figure 27-16 shows an example of auxiliary data comparison with an auxiliary data size of 4 bytes.
+[FIG_CAPTION] Figure 27-16  Auxiliary Data Size of 4 bytes and REF_MASK = FFFFFFFFFFFFFFFFFFFF0000h.
+[FIGURE img/fig_p0358_551.png]
+## PAGE 359
+[PARA] Figure 27-17 shows an example of auxiliary data comparison with an auxiliary data size of 8 bytes.
+[FIG_CAPTION] Figure 27-17  Auxiliary Data Size of 8 bytes and REF_MASK = FFFFFFFF0000FFFFFFFFFFFFh.
+[FIGURE img/fig_p0359_118.png]
+[PARA] Figure 27-18 shows an example of auxiliary data compare with an auxiliary data size of 16 bytes.
+[FIG_CAPTION] Figure 27-18  Auxiliary Data Size of 16 bytes and REF_MASK is FF0000FFFFFFFFFFFF0000FFh.
+[FIGURE img/fig_p0359_260.png]
+[PARA] 27.5.4Special Metadata Read Modes
+[PARA] The following three special mode options involve metadata during read operations:
+[BULLET] Read Metadata Only Mode
+[BULLET] Meta Read Skip Mode (User Data Read Only)
+[BULLET] Metadata/Auxiliary Data Recovery Mode
+[PARA] During normal read operations, the flash controller transfers the whole page from the flash device to the ECU. The ECU sends the metadata, if it exists, along with the user data to system data memory. Figure 27-19 shows the data format for the normal program and read operations.
+[FIG_CAPTION] Figure 27-19  Data Format for Normal Program and Read Operations
+[FIGURE img/fig_p0359_521.png]
+## PAGE 360
+[PARA] 27.5.4.1Read Metadata Only Mode
+[PARA] To read metadata only, program(R1700C012h[13:0]) to 0h,
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZE
+[PARA] and programe size of the
+[PARA] ECU_AUFMT_META_SIZE(R1700C016h[9:0]) to configure th
+[PARA] metadata. In this case, the ECU expects only metadata and META_MCRC, if it exists, from the flash device. The ECU performs MCRC check, if it exists. The ECU sends the metadata to the system data memory, where the decode status is reported toECU Decoder Status 0 (R1700C050h) throughECU Decoder Status 6(R1700C05Ch) andECU Decoder Status 14 (R1700C06Ch) throughECU Decoder Status 25(R1700C19Ah).
+[PARA] Figure 27-20 shows the data format for program and read metadata only mode.
+[FIG_CAPTION] Figure 27-20  Data Format for Program and Read Metadata Only Mode
+[FIGURE img/fig_p0360_218.png]
+[PARA] The firmware can also perform a write metadata only operation. Program ECU_AUFMT_HOST_SECTOR_SIZE(R1700C012h[13:0]) to 0h, and program ECU_AUFMT_META_SIZE(R1700C016h[9:0]) to configure the size of the metadata. The ECU expects only metadata from the system data memory. The ECU performs LDPC encoding
+[PARA] and media CRC generation, and it sends the metadata withto the flash device.
+[PARA] META_MCRC
+[PARA] Figure 27-21 shows the data format for Metadata-only mode for program and read operations.
+[FIG_CAPTION] Figure 27-21  Data Format for Metadata Only on Both Program and Read Operations
+[PARA] ECU output to Flash Controller for
+[PARA] ProgramCECCProgram with
+[PARA] MetadataR
+[PARA] ECCECU_AUFMT_META_MCRC_EN = 1h and
+[PARA] FCC
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZE = 0h
+[PARA] ReadCECCECU expects only meta ECC for Read with
+[PARA] MetadataR
+[PARA] FCECU_AUFMT_HOST_SECTOR_SIZE = 0h
+[PARA] ECCC
+[PARA] Read
+[PARA] ECU sends only metadata to DDR and internal
+[PARA] ECCMetadata DDR and
+[PARA] memory
+[PARA] Internal Memory
+[FIG_CAPTION] Figure 27-22
+[FIGURE img/fig_p0360_643.png]
+## PAGE 361
+[PARA] 27.5.4.2Meta Read Skip Mode (User Data Read Only)
+[PARA] To enable Meta Read Skip mode, write a 1 to(R1700C006h
+[PARA] ECU_FWLL_META_READ_SKIP_EN
+[PARA] [4]). In Meta Read Skip mode, the ECU receives the whole page from the flash controller, discards the metadata, and sends only the user data to the system data memory during read operations. Figure 27-23 shows the data format for program and read operations in Meta Read Skip mode.
+[PARA] Note:The firmware must only use one setting of(R1700C006h[4])
+[PARA] ECU_FWLL_META_READ_SKIP_EN
+[PARA] for each AU Format.
+[PARA] To use Meta Read Skip mode, all of the AU formats must contain both metadata and user
+[PARA] data. Both(R1700C016h[9:0]) andECU_AUFMT_HOST_SECTOR_SIZE
+[PARA] ECU_AUFMT_META_SIZE
+[PARA] (R1700C012h[13:0]) must be set to a value greater than 0h.
+[FIG_CAPTION] Figure 27-23  Data Format for Program and Read with Meta Read Skip Mode
+[FIGURE img/fig_p0361_247.png]
+[PARA] 27.5.4.3Metadata/Auxiliary Data Recovery Mode
+[PARA] To enable Metadata/Auxiliary Data Recovery mode, write a 1 toECU_META_AUX_RCVR_EN (R1700C006h[2]). In Metadata/Auxiliary Data Recovery mode, the ECU receives the whole page from the flash controller, discards the user data, and sends the metadata OR auxiliary data to the system data memory during read operations. This is in contrast to the read metadata only mode described in section 27.5.4.1,Read Metadata Only Modewhere only the metadata portion of the flash page is read out. Figure 27-24 shows the data format for program and read with metadata auxiliary data recovery mode.
+[PARA] Note:R1700C006h[2])for
+[PARA] The firmware must only use one setting of(
+[PARA] ECU_META_AUX_RCVR_EN
+[PARA] each AU format.
+[FIG_CAPTION] Figure 27-24  Data Format for Program and Read with Metadata/Auxiliary Data Recovery Mode
+[FIGURE img/fig_p0361_524.png]
+[PARA] To use Metadata Recovery mode, the AU format must contain both metadata and user data.
+[PARA] Both(R1700C016h[9:0]) andECU_AUFMT_HOST_SECTOR_SIZE ECU_AUFMT_META_SIZE (R1700C012h[13:0]) must be greater than 0h.
+## PAGE 362
+[H2] 27.6Scrambler
+[PARA] Randomness of data is important in NAND devices because certain uniformity in the data pattern is known to cause significant data corruption.
+[PARA] The scrambler is designed to produce pseudo-random output streams so that the data written to NAND can satisfy certain randomness requirements. For example, the scrambler can help avoid the following situations, which could be detrimental to data recovery:
+[BULLET] The number of 0 or 1 bits are highly unbalanced either on a wordline or a bitline.
+[BULLET] Cells are programmed to the same value repeatedly, causing poor wear leveling.
+[BULLET] Pages in a block are written with a highly correlated data pattern.
+[PARA] The scrambler is located before the media CRC generation on the program path. The descrambler is located after the media CRC check on the read path. The scrambler is enabled or disabled for each entire AU and can concurrently support different scrambler seeds for different AUs in the same page.
+[PARA] Program(to 1h to enable the scrambler for each AU.
+[PARA] ECU_AUFMT_SCR_ENR1700C01Ch[4])
+[PARA] 27.6.1AUID Scrambler Seed
+[PARA] All the AUs in a single page typically share the same row address and therefore may have the same scrambler seed. To avoid this situation, programSQCR_SCR_SEED_AU_ID_EN (R1700D00Ch[25]) to 1h to allow each AU in a page to use a different scrambler seed. The sequencer appends 3 bits (CUR_AUX_ID[2:0]) that specify the AUID to the scrambler seed provided to the ECU. The value of CUR_AUX_ID[2:0] is calculated by incrementing the value
+[PARA] of the signal] for every subsequent AU.
+[PARA] AU_IDX[2:0
+[PARA] 27.6.2Raw Seed and LFSR Seed Selection
+[PARA] Once the scrambler is enabled, the 32-bit raw seed is selected depending on the value of the
+[PARA] AU format register(R1700C01Ch[7:5]).
+[PARA] ECU_AUFMT_SCR_SEED_SRC
+[PARA] When(R1700C01Ch[11]) = 1h, the raw seed is used as the ECU_SCR_SEED_MAP_BYPASS_EN seed for the linear feedback shift register (LFSR). WhenECU_SCR_SEED_MAP_BYPASS_EN (R1700C01Ch[11]) = 0h, the lookup table takes the LSB 14 bits from the raw seed as input and then outputs the mapped seed that is used for seeding the LFSR.
+[PARA] The lookup table uses the ROM by default. The firmware can create its own LUT by setting ECU_SCR_SEED_MAP_SEL(R1700C01Ch[8]) = 1h and downloading the content to the RAM (see section 27.15,Memory Controlfor more detail.
+## PAGE 363
+[PARA] Figure 27-25 illustrates the seed source options.
+[FIG_CAPTION] Figure 27-25  Seed Source Options.
+[FIGURE img/fig_p0363_106.png]
+[PARA] 27.6.2.1Scrambler Seed Look-up Table
+[PARA] The raw seed can be configured to pass through the seed look-up table by writing 0h to ECU_SCR_SEED_MAP_BYPASS_EN(R1700C01Ch[11]).
+[PARA] The seed look-up table information comes from a pre-programmed ROM by default. To
+[PARA] change the values of the look-up table, write a 1 to(R1700C01Ch
+[PARA] ECU_SCR_SEED_MAP_SEL
+[PARA] [8]). This setting allows the ECU to select the seed RAM as the look-up table source. Before any operations, the firmware programs the seed RAM by accessing the CPU.
+[PARA] First 4 Bytes of Auxiliary or Metadata as Raw Seed
+[PARA] When using the seed lookup table (LUT), the logic takes the LSB 14 bits from the raw seed as the input to the LUT.
+[PARA] In a case where the first 4 bytes of auxiliary data or metadata is used as raw seed
+[PARA] ((R1700C01Ch[7:5]) = 5h), the byte order of the auxiliary or ECU_AUFMT_SCR_SEED_SRC metadata is swapped for each 4 bytes though the data path. The raw seed input is {AUX[21:16], AUX[31:24]}. For example, if 12345678h is the intended AUX value, then the raw seed input to the lookup table is 10000010010b.
+## PAGE 364
+[PARA] Effective PBA in Raw Seed Calculation
+[PARA] When the raw seed calculation requires PBA from the Sequencer
+[PARA] ((R1700C01Ch[7:5]) = 2h, 3h, or 4h), further operations are ECU_AUFMT_SCR_SEED_SRC required to provide the 32-bit effective PBA instead of just passing the row address. The AUID Scrambler Seed feature and Prefix Scrambler Seed feature are considered concurrently.
+[PARA] If(R1700D010h[6]) is programmed to 1h, the Prefix Scrambler SQCR_SCR_SEED_PREFIX_EN Seed feature is enabled. The Sequencer includes two bits (prefix_cmd_sd[1:0]) taken from the first prefix byte (prefix_cmd[7:0]) in the regular or generic descriptor. The value of register SQCR_TLC_SCRMBLR_SD_BIT_SEL(R1700D00Ch[20:18]) specifies which two bits are selected, as shown in Table 27-10.
+[TABLE_CAPTION] Table 27-10  Seed Prefix Selection
+[TABLE]
+  | SQCR_TLC_SCRMBLR_SD_BIT_SELBits selected (R1700D00Ch[20:18]) 0h |  | prefix_cmd[1:0] |  |  | 
+  | 1h |  | prefix_cmd[2:1] |  |  | 
+  | 2h |  | prefix_cmd[3:2] |  |  | 
+  | 3h |  | prefix_cmd[4:3] |  |  | 
+  | 4h |  | prefix_cmd[5:4] |  |  | 
+  | 5h |  | prefix_cmd[6:5] |  |  | 
+  | 6h |  | prefix_cmd[7:6] |  |  | 
+  | 7h |  | Invalid |  |  | 
+  | See Chapter 29,Sequencerfor more information. |  |  |  |  | 
+  | If SQCR_SCR_SEED_AU_ID_EN | (R1700D00Ch[25]) is programmed to 1h, the AU ID Scrambler |  |  |  | 
+  | Seed is enabled. From the descriptor field |  |  | AU_IDX[2:0] | , which indicates the starting AU index | 
+  | in each descriptor, the Sequencer includes three bits ( |  |  |  | CUR_AU_IDX[2:0] | ), which are calculated
+  | by incrementing from the value of AU_IDX[2:0 |  |  | ] for every subsequent AU. |  | 
+  | Table 27-11 shows effective PBA for scrambler seed calculation depending on the |  |  |  |  | 
+  | configuration of AUID and Prefix Scrambler Seed. |  |  |  |  | 
+[TABLE_CAPTION] Table 27-11  Effective PBA for Scrambler Seed Calculation
+[TABLE]
+  | SQCR_SCR_SEED_PREFIX_EN | SQCR_SCR_SEED_AU_ID_EN | Effective PBA for Scrambler Seed
+  | (R1700D010h[6]) | (R1700D00Ch[25]) | Calculation
+  | 0h | 0h | row_addr[31:0]
+  | 1h | 0h | {row_addr[29:0],prefix_cmd_sd[1:0]
+  | 0h | 1h | {row_addr[28:0],CUR_AU_IDX[2:0] }
+  | 1h | 1h | {row_addr[26:0],prefix_cmd_sd[1:0] ,CUR_AU_IDX[2:0]}
+  | See section 27.15,Memory Controlfor a detailed description of how to write to the seed look-up |  | 
+  | table. |  | 
+## PAGE 365
+[H2] 27.7Media CRC
+[PARA] The ECU automatically inserts a 4-byte CRC parity, media CRC (MCRC), into the data before
+[PARA] the ECC parity when enabled by(R1700C020h[5]) and
+[PARA] ECU_AUFMT_AU_MCRC_EN
+[PARA] ECU_AUFMT_META_MCRC_EN(R1700C024h[8]).
+[PARA] The CRC redundancy is encoded by the main ECC and is sent to the media.
+[PARA] This section includes the following topics:
+[BULLET] Metadata CRC
+[BULLET] Data CRC (AU_MCRC)
+[BULLET] Data Stream with CRC Examples
+[BULLET] Media CRC Error
+[PARA] 27.7.1Metadata CRC
+[PARA] Metadata CRC (META_CRC), a32-bit CRC, is automatically inserted specifically for
+[PARA] metadata only if(R1700C024h[8]) = 1h. This CRC covers the
+[PARA] ECU_AUFMT_META_MCRC_EN
+[PARA] metadata field.
+[PARA] 27.7.2Data CRC (AU_MCRC)
+[PARA] CRC is automatically added to the data before the ECC ifECU_AUFMT_AU_MCRC_EN
+[PARA] (R1700C020h[5]) = 1h. If This CRC covers metadata, user data, andif it exists.
+[PARA] META_CRC
+[PARA] The CRC is 4 bytes when(R1700C020h[7]) = 0h. The CRC
+[PARA] ECU_AUFMT_AU_MCRC_SIZE_OPT
+[PARA] is 6 bytes when(R1700C020h[7]) = 1h.
+[PARA] ECU_AUFMT_AU_MCRC_SIZE_OPT
+[PARA] 27.7.3Data Stream with CRC Examples
+[PARA] The section provides examples of data streams with CRC in the following cases:
+[BULLET] No metadata exists
+[BULLET] META_MCRC is disabled
+[BULLET] Both META_MCRC and AU_MCRC are enabled
+## PAGE 366
+[PARA] 27.7.3.1No Metadata
+[PARA] When there is no metadata, onlyis inserted, as shown in Figure 27-26.
+[PARA] AU_MCRC
+[FIG_CAPTION] Figure 27-26  Data Stream with No Metadata
+[FIGURE img/fig_p0366_124.png]
+[PARA] 27.7.3.2Meta MCRC Disabled
+[PARA] Figure 27-27 shows a case in which the Meta MCRC is disabled, where only the AU_MCRC is added to the end of the AU. The AU_MCRC always covers both metadata and user data, regardless of meta MCRC control.
+[FIG_CAPTION] Figure 27-27  Data Stream with Meta MCRC Disable
+[FIGURE img/fig_p0366_336.png]
+## PAGE 367
+[PARA] 27.7.3.3Both META_MCRC and AU_MCRC Are Enabled
+[PARA] AU_MCRC includes auxiliary data, metadata, META_MCRC, and user data, but not meta ECC. Figure 27-28 shows the case in which both Meta MCRC and AU MCRC are enabled.
+[FIG_CAPTION] Figure 27-28  Meta MCRC and AU MCRC Enabled
+[FIGURE img/fig_p0367_137.png]
+[PARA] 27.7.4Media CRC Error
+[PARA] During read operations, the ECU generates a corrected CRC from the corrected data. The
+[PARA] ECU compares the corrected CRC with the inversion of MCRC ifis 0h. If
+[PARA] MCRC_INV_MODE
+[PARA] they do not match, the ECU declares an MCRC error.
+[FIG_CAPTION] Figure 27-29  ECU Check of MCRC during Read Operations
+[FIGURE img/fig_p0367_489.png]
+[PARA] Depending on the MCRC configuration, error statuses are reported to ECU_CUR_AU_META_MCRC_ERR(R1700C050h[3]),ECU_STAT_CUR_AU_MCRC_ERR (R1700C050h[4]), or both.
+## PAGE 368
+[H2] 27.8Error Correction Code
+[PARA] This section explains the error correction code (ECC) algorithm and operations inside the ECU.
+[PARA] 27.8.1ECC Overview
+[PARA] The ECU applies iterative (LDPC) encoding on the entire AU. The LDPC user length must be two byte-aligned.
+[FIG_CAPTION] Figure 27-30  LDPC Encoding
+[PARA] LSB
+[PARA] 1 byteMetadataUser dataITR parity
+[PARA] MSB
+[PARA] ITR user data
+[PARA] 27.8.2Linked List Setup
+[PARA] The ECU linked list memory can store up to sixteen linked list entries per AU. The firmware must ensure that no more than sixteen SSD entries are used per AU. The ECU reports
+[PARA] interrupts(R1700C20Eh[2]) or(R1700C20Eh
+[PARA] ECU_ENC_LL_ERR_INTECU_DEC_LL_ERR_INT
+[PARA] [10]) if there are more than sixteen entries per AU, or if the linked list size is incorrect.
+[PARA] 27.8.3Iterative Encoder and Decoder Setup
+[PARA] Before performing any operations, the iterative (LDPC) encoder and decoder require the firmware to download a predetermined set of LDPC parameters from the scheduler. The total size of the scheduler file is dependent on the particular LDPC code. This download operation must be performed only one time after each power-up cycle.
+[PARA] LDPC scheduler download can be done using the following methods:
+[BULLET] ROM download
+[BULLET] AXI download
+[BULLET] Direct register access.
+[PARA] 27.8.3.1Iterative Encoder and Decoder Code Download Using ROM
+[PARA] The ROM download feature requires boot-ROM firmware to set up only a small number of registers to trigger scheduler downloading from ROM. With this feature, the CPU can perform other operations during the download.
+## PAGE 369
+[PARA] ROM Address Setup
+[PARA] Perform the following procedure to set up encoder and decoder ROM addresses:
+[PARA] 1.Program(R1700C986h[12:0]) to the end address of
+[PARA] ECU_ROM_CODE0_ENC_END_ADDR
+[PARA] encoder Code 0.
+[PARA] 2.Program(R1700C988h[12:0]) to the end address of
+[PARA] ECU_ROM_CODE0_DEC_END_ADDR
+[PARA] decoder Code 0.
+[PARA] 3.Program(R1700C98Ah[12:0]) to the end address of
+[PARA] ECU_ROM_CODE1_ENC_END_ADDR
+[PARA] encoder Code 1.
+[PARA] 4.Program(R1700C98Ch[12:0]) to the end address of
+[PARA] ECU_ROM_CODE1_DEC_END_ADDR
+[PARA] encoder Code 1.
+[PARA] The default memory address values are suitable for A10_a and ZZ9_a codes, as shown in Figure 27-31,LDPC Code ROM Memory.
+[FIG_CAPTION] Figure 27-31  LDPC Code ROM Memory
+[FIGURE img/fig_p0369_270.png]
+[PARA] Encoder Code Download
+[PARA] Perform the following procedure to download the code information and store it into local memory:
+[PARA] 1.Program(R1700C984h[1:0]) to 3h to select ROM code
+[PARA] ECU_ITR_SCHEDULER_CFG_MODE
+[PARA] download mode.
+[PARA] 2.Program(to select ROM Code 0 or
+[PARA] ECU_ITR_SCHEDULER_CFG_CODE_SELR1700C984h[2])
+[PARA] Code 1.
+[PARA] 3.Program(to 0h to select encoder
+[PARA] ECU_ITR_SCHEDULER_CFG_DEC_ENC_SELR1700C984h[3])
+[PARA] code.
+[PARA] 4.Program(R1700C810h[12]) and
+[PARA] ECU_ITR_ENC_CONFIG_CODESEL_1
+[PARA] ECU_ITR_ENC_CONFIG_CODESEL_0(R1700C810h[8]) to select download to code memory 0– 1h.
+## PAGE 370
+[PARA] 5.Program(R1700C810h[10]) to 1h to start the encoder code
+[PARA] ECU_ITR_ENC_CONFIG_MODE_ON
+[PARA] memory clock.
+[PARA] 6.Program(R1700C810h[15]) to 1h to start encoder code
+[PARA] ECU_ITR_ENC_CONFIG_INIT
+[PARA] download. This field clears automatically. 7.Before using the code or downloading the next code, pollECU_ITR_ENC_CONFIG_RDY (R1700C810h[11]) until it is 1h to make sure the encoder code is ready.
+[PARA] 8.Reset(R1700C810h[10]) to 0h to stop the encoder
+[PARA] ECU_ITR_ENC_CONFIG_MODE_ON memory clock.
+[PARA] Decoder Code Download
+[PARA] Perform the following procedure to download the code information and store it into local memory:
+[PARA] 1.Program(R1700C984h[1:0]) to 3h to select ROM code
+[PARA] ECU_ITR_SCHEDULER_CFG_MODE
+[PARA] download mode.
+[PARA] 2.Program(to select ROM Code 0 or
+[PARA] ECU_ITR_SCHEDULER_CFG_CODE_SELR1700C984h[2])
+[PARA] Code 1.
+[PARA] 3.Program(R1700C984h[3]) to 1h to select decoder
+[PARA] ECU_ITR_SCHEDULER_CFG_DEC_ENC_SEL
+[PARA] code.
+[PARA] 4.Program(R1700C80Ch[12]) and
+[PARA] ECU_ITR_DEC_CONFIG_CODESEL_1
+[PARA] ECU_ITR_DEC_CONFIG_CODESEL_0(R1700C80Ch[8]) to select download to code memory 0– 1h.
+[PARA] 5.Program(R1700C80Ch[10])to 1h to start the decoder code
+[PARA] ECU_ITR_DEC_CONFIG_MODE_ON
+[PARA] memory clock.
+[PARA] 6.Program(R1700C80Ch[15]) to 1h to start decoder code
+[PARA] ECU_ITR_DEC_CONFIG_INIT
+[PARA] download. This field clears automatically. 7.Before using the code or downloading the next code, pollECU_ITR_DEC_CONFIG_RDY (R1700C80Ch[11]) until it is 1h to make sure the decoder code is ready.
+[PARA] 8.Reset(R1700C80Ch[10]) to 0h to stop decoder memory
+[PARA] ECU_ITR_DEC_CONFIG_MODE_ON clock.
+[PARA] 27.8.3.2Iterative Encoder and Decoder AXI Code Download Using AXI
+[PARA] Iterative encoder and decoder codes can be downloaded from DDR and internal SRAM to code memory on the AXI bus, which requires less CPU time and is completed faster than direct register download. This method also allows firmware to change codes on the fly, using an active code for ongoing operation while another code is downloading on the AXI bus.
+[PARA] Note:There may be some throughput degradation for IDEC traffic since code download requires a portion of CMEM bandwidth. CPU can only use a code after both ENC and DEC parts have been downloaded to local memory.
+[PARA] Encoder Code Download
+[PARA] Perform the following procedure to download the code information and store it into local memory:
+## PAGE 371
+[PARA] 1.Program(R1700C984h[1:0]) to 2h to select AXI code
+[PARA] ECU_ITR_SCHEDULER_CFG_MODE
+[PARA] download mode.
+[PARA] 2.Program(to 0h to select encoder
+[PARA] ECU_ITR_SCHEDULER_CFG_DEC_ENC_SELR1700C984h[3])
+[PARA] code.
+[PARA] 3.Program(R1700C810h[12]) and
+[PARA] ECU_ITR_ENC_CONFIG_CODESEL_1
+[PARA] ECU_ITR_ENC_CONFIG_CODESEL_0(R1700C810h[8]) to select download to code memory 0– 1h.
+[PARA] 4.Program(R1700C810h[10]) to 1h to start the encoder code
+[PARA] ECU_ITR_ENC_CONFIG_MODE_ON
+[PARA] memory clock.
+[PARA] 5.Program(R1700C98Eh[15:0]) to set AXI code transfer
+[PARA] ECU_EC_CORE_CODE_FROM_AXI_SZ
+[PARA] size.
+[PARA] 6.Program(R1700C990h[15:0]) to set AXI code
+[PARA] ECU_EC_CORE_CODE_FROM_AXI_ADDR_15_0
+[PARA] transfer start address [15:0] (4-byte address). The start address is a 4-byte address but must be 8-byte aligned.
+[PARA] 7.Program(R1700C992h[15:0]) to set AXI code
+[PARA] ECU_EC_CORE_CODE_FROM_AXI_ADDR_31_16
+[PARA] transfer start address [31:16] (4-byte address).
+[PARA] 8.Program(R1700C810h[15]) to 1h to start encoder code
+[PARA] ECU_ITR_ENC_CONFIG_INIT
+[PARA] download. This field clears automatically. 9.Before using the code or downloading the next code, pollECU_ITR_ENC_CONFIG_RDY (R1700C810h[11]) until it is 1h to make sure the encoder code is ready.
+[PARA] 10.Reset(R1700C810h[10]) to 0h to stop the encoder
+[PARA] ECU_ITR_ENC_CONFIG_MODE_ON memory clock.
+[PARA] Decoder Code Download
+[PARA] Perform the following procedure to download the code information and store it into local memory:
+[PARA] 1.Program(R1700C984h[1:0]) to 2h to select AXI code
+[PARA] ECU_ITR_SCHEDULER_CFG_MODE
+[PARA] download mode.
+[PARA] 2.Program(R1700C984h[3]) to 1h to select decoder
+[PARA] ECU_ITR_SCHEDULER_CFG_DEC_ENC_SEL
+[PARA] code.
+[PARA] 3.Program(R1700C80Ch[12]) and
+[PARA] ECU_ITR_DEC_CONFIG_CODESEL_1
+[PARA] ECU_ITR_DEC_CONFIG_CODESEL_0(R1700C80Ch[8]) to select download to code memory 0– 1h.
+[PARA] 4.Program(R1700C80Ch[10]) to 1h to start the decoder
+[PARA] ECU_ITR_DEC_CONFIG_MODE_ON
+[PARA] code memory clock.
+[PARA] 5.Program(R1700C98Eh[15:0]) to set AXI code transfer
+[PARA] ECU_EC_CORE_CODE_FROM_AXI_SZ
+[PARA] size.
+[PARA] 6.Program(R1700C990h[15:0]) to set AXI code
+[PARA] ECU_EC_CORE_CODE_FROM_AXI_ADDR_15_0
+[PARA] transfer start address [15:0] (4-byte address). The start address is a 4-byte address but must be 8-byte aligned.
+[PARA] 7.Program(R1700C992h[15:0]) to set AXI code
+[PARA] ECU_EC_CORE_CODE_FROM_AXI_ADDR_31_16
+[PARA] transfer start address [31:16] (4-byte address).
+[PARA] 8.Program(R1700C80Ch[15]) to 1h to start decoder code
+[PARA] ECU_ITR_DEC_CONFIG_INIT
+[PARA] download. This field clears automatically.
+## PAGE 372
+[PARA] 9.Before using the code or downloading the next code, pollECU_ITR_DEC_CONFIG_RDY (R1700C80Ch[11]) until it is 1h to make sure the decoder code is ready.
+[PARA] 10.Reset(R1700C80Ch[10]) to 0h to stop decoder memory
+[PARA] ECU_ITR_DEC_CONFIG_MODE_ON clock.
+[PARA] 27.8.3.3Iterative Encoder and Decoder Code Download Using Register Access
+[PARA] Iterative encoder and decoder codes can be downloaded using register access.
+[PARA] Encoder Code Download
+[PARA] Perform the following procedure to download the LDPC code information and store it into local memory:
+[PARA] 1.Program(R1700C810h[12]) and
+[PARA] ECU_ITR_ENC_CONFIG_CODESEL_1
+[PARA] ECU_ITR_ENC_CONFIG_CODESEL_0(o select the code to download.
+[PARA] R1700C810h[8])
+[PARA] 2.Write a 1h to(R1700C810h[10])to enable code download.
+[PARA] ECU_ITR_ENC_CONFIG_MODE_ON
+[PARA] 3.Write a 0h to(R1700C810h[9]) to indicate a Write operation.
+[PARA] ECU_ITR_ENC_CONFIG_RD_WRB
+[PARA] 4.Write a 1h to(R1700C810h[15]) to initialize the code
+[PARA] ECU_ITR_ENC_CONFIG_INIT
+[PARA] download/configuration state machine.
+[PARA] 5.Write a 0h to(R1700C810h[15]) to generate a pulse to trigger the
+[PARA] ECU_ITR_ENC_CONFIG_INIT
+[PARA] Write operation. 6.Continue writing the 16-bit scheduler file data toECU_ITR_ENC_CONFIG_RWDATA_IO (R1700C812h[15:0]). 7.After successful programming, the firmware checks the download status by reading ECU_ITR_ENC_CONFIG_RDY(R1700C810h[11]) for channel 0 through channel 3.
+[PARA] 8.When(R1700C810h[11]) = 1h, the code download is successful.
+[PARA] ECU_ITR_ENC_CONFIG_RDY
+[PARA] The firmware writes a 0 to(R1700C810h[10]) to disable the
+[PARA] ECU_ITR_ENC_CONFIG_MODE_ON
+[PARA] LDPC code download.
+[PARA] Note:For the iterative encoder to work properly, the firmware must also download the LDPC code to the iterative decoders.
+[PARA] Decoder Code Download
+[PARA] Perform the following procedure to download the LDPC code information and store it into local memory:
+[PARA] 1.Program(R1700C80Ch[12]) and
+[PARA] ECU_ITR_DEC_CONFIG_CODESEL_1
+[PARA] ECU_ITR_DEC_CONFIG_CODESEL_0(R1700C80Ch[8]) to select the code to download.
+[PARA] 2.Write a 1h to(R1700C80Ch[10]) to enable code download.
+[PARA] ECU_ITR_DEC_CONFIG_MODE_ON
+[PARA] 3.Write a 0h to(R1700C80Ch[9]) to indicate a write operation.
+[PARA] ECU_ITR_DEC_CONFIG_RD_WRB
+[PARA] 4.Write a 1h to(R1700C80Ch[15]) to initialize the code
+[PARA] ECU_ITR_DEC_CONFIG_INIT
+[PARA] download/configuration state machine.
+[PARA] 5.Write a 0 to(R1700C80Ch[15]) to generate a pulse to trigger the
+[PARA] ECU_ITR_DEC_CONFIG_INIT
+[PARA] write operation. 6.Continue writing the 16-bit scheduler file data toECU_ITR_DEC_CONFIG_RWDATA_IO
+[PARA] (. R1700C80Eh[15:0])

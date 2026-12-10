@@ -1,0 +1,403 @@
+## PAGE 597
+[TABLE_CAPTION] Table 29-25  Descriptor Status When Aborted(continued)
+[TABLE]
+  | Type | PD | LD | DS | Status
+  | Program | 0 0 1 1 | 0 1 0 1 | Don’t care Don’t care All 0 Any bit is 1 All 0 Any bit is 1 | The descriptor is not sent to the NAND flash interface, and the data did not finish ECC encoding. N/A N/A The descriptor is sent to the NAND flash interface, but the data did not finish ECC encoding and the descriptor is aborted. The data finished ECC encoding and successfully written to the NAND flash device. The data finished ECC encoding and transferred to the NAND flash device, but there is Program error in the NAND flash device or the descriptor is aborted.
+  | Read | 0 0 1 1 | 0 1 0 1 | Don’t care Don’t care All 0 Any bit is 1 All 0 Any bit is 1 | N/A The descriptor is not sent to the NAND flash interface. N/A N/A The data is erased successfully in the NAND flash device. There is an Erase error in the NAND flash device or the descriptor is aborted.
+  | Others | 0 0 1 1 | 0 1 0 1 | Don’t care Don’t care All 0 Any bit is 1 All 0 Any bit is 1 | N/A The descriptor is not sent to the NAND flash interface N/A N/A The NAND flash device status is returned successfully. There is error in the NAND flash device or the descriptor is aborted.
+## PAGE 598
+[H1] NAND FLASH INTERFACE DRIVER
+[PARA] This chapter contains the following sections:
+[BULLET] Overview
+[BULLET] Operation Modes
+[BULLET] NAND PHY
+[BULLET] Interface Timing Parameters
+[BULLET] NAND Flash Interface Driver Register Setting Reference Guide
+[BULLET] Additional Functions
+## PAGE 599
+[H2] 30.1Overview
+[PARA] The NAND flash interface driver (NFID) controller manages the NAND interface signals between the SOC controller and NAND flash devices.
+[PARA] Figure 30-1 illustrates the layout and submodule relationships within the NAND flash interface driver.
+[FIG_CAPTION] Figure 30-1  NAND Flash Interface Driver Block
+[FIGURE img/fig_p0599_174.png]
+[PARA] The NAND flash interface driver provides the following support:
+[BULLET] Up to four NAND flash channels
+[BULLET] Eight NAND flash devices per channel
+[BULLET] Eight LUNs per NAND flash device
+[BULLET] ONFI 3.0-compatible devices and JEDEC/Toggle2/3/4–compatible devices
+[BULLET] NAND flash devices with any page size
+[BULLET] Direct, Indirect, SQRA, and Sequencer mode with active-mode switching
+[BULLET] 16 parallel job processors per channel and a four-entry FIFO per channel to take 20
+[BULLET] outstanding descriptors from the Sequencer
+[BULLET] Parallel datapath among channels
+## PAGE 600
+[PARA] The NAND flash interface driver supports several types of NAND flash devices. Set
+[PARA] NFID_FLASH_TYPE_H(R1700E000h[8]) and(R1700E000h[3:2]) to values
+[PARA] NFID_FLASH_TYPE_L
+[PARA] indicated in Table 30-1 to choose the device type.
+[TABLE_CAPTION] Table 30-1  Flash Settings for Different Device Types
+[TABLE]
+  | NFID_FLASH_TYPE_ H(R1700E000h[8]) 0 | NFID_FLASH_TYPE_ (R1700E000h[3:2]) L 00 | Device Type Micron asynchronous or compatible devices | Notes Refer to the Micron MT29F16G0 specification for more information.
+  | 0 | 01 | Samsung asynchronous or compatible devices | Refer to the Samsung K9xxG08UxM for more information.
+  | 0 | 10 | ONFI Asynchronous | Refer to the ONFI 3.0 (onfi.org) specification for more information.
+  | 1 | 00 | ONFI3 NV DDR2 | Refer to the ONFI 3.0 (onfi.org) specification for more information.
+  | 1 | 01 | JEDEC/Toggle 1 | Refer to the Samsung K9FAGD8U0M specification for more information.
+  | 1 | 10 | ONFI2 Nv DDR | Refer to the ONFI 3.0 specification (onfi.org) for more information.
+  | 1 | 11 | JEDEC/Toggle2 | Refer to the Samsung Toggle2/3/4 specification for more information.
+## PAGE 601
+[H2] 30.2Operation Modes
+[PARA] This section discusses the following topics:
+[BULLET] Direct Mode
+[BULLET] Indirect Mode
+[BULLET] Sequencer Mode
+[BULLET] Sequencer Register Access (SQRA) Mode
+[BULLET] Allowed Mode Switching
+[PARA] 30.2.1Direct Mode
+[PARA] In Direct mode, the firmware controls each NAND interface signal directly, using the registers and fields listed in Table 30-2.
+[TABLE_CAPTION] Table 30-2  Registers Controlling the NAND Flash Interface Driver Mode
+[TABLE]
+  | Register (Address) | Description |  |  |  |  |  |  |  |  | 
+  | Flash Interface Configuration 1 | Selects Direct mode. |  |  |  |  |  |  |  |  | 
+  | (R1700E000h) NFID_OP_MODE | Direct mode is selected when equals 0h. |  |  |  |  |  | (R1700E000h[1:0]) |  |  | 
+  | Flash Direct/Indirect Access | Selects channel and device number. |  |  |  |  |  |  |  |  | 
+  | Configuration(R1700E002h | NFID_CHANNEL_DIR_IND number. NFID_DEVICE_DIR_IND(R1700E002h[7:0]) selects the device number. |  |  |  | (R1700E002h[11:8]) selects the channel |  |  |  |  | 
+  | Flash Direct Access Control Port 1Emulates the NAND interface signals. |  |  |  |  |  |  |  |  |  | 
+  | (R1700E00Ch) | The following fields are used: • • • • • • • | NFID_OE_EN in/out direction. NFID_CE_N_CTRL NFID_WP_N_CTRL NFID_WE_N_CTRL NFID_RE_N_CTRL NFID_ALE_CTRL NFID_CLE_CTRL | (R1700E00Ch[7]) controls the NAND flash data | (R1700E00Ch[6]) controls the (R1700E00Ch[4]) controls the (R1700E00Ch[3]) controls the (R1700E00Ch[2]) controls the (R1700E00Ch[1]) controls the (R1700E00Ch[0]) controls the |  |  |  | CE_N WP_N WE_N RE_N ALE CLE | signal. signal. | signal. signal. signal. signal.
+  | Flash Direct Access Address/DataControls the NAND flash address/data bus. |  |  |  |  |  |  |  |  |  | 
+  | Port(R1700E00Eh) NFID_FLASH_ADDR_DATA_DIR | Bits [7:0] of are valid when the NAND flash address/data bus width is 8 bits. |  |  |  |  | (R1700E00Eh[7:0]) |  |  |  | 
+  | Note:The NAND flash interface driver direct mode does not support NAND differential signal mode. |  |  |  |  |  |  |  |  |  | 
+  | Firmware needs to program all NAND interface signals to single ended mode when using direct mode. 30.2.2Indirect Mode |  |  |  |  |  |  |  |  |  | 
+  | Indirect mode applies to asynchronous or JEDEC/Toggle 1 devices. |  |  |  |  |  |  |  |  |  | 
+## PAGE 602
+[PARA] In Indirect mode, the hardware controls the NAND flash command/address/data sequence and address/data bus through register settings. The data FIFO stores up to 16 bytes at a time for read data or write data.
+[PARA] The registers and fields listed in Table 30-3 control Indirect mode.
+[TABLE_CAPTION] Table 30-3  Registers Controlling the NAND Flash Interface Driver in Indirect Mode
+[TABLE]
+  | Register (Address) |  |  |  |  |  | Description |  |  |  |  |  |  |  |  | 
+  | Flash Interface Configuration 1 |  |  |  |  |  | Selects Indirect mode. |  |  |  |  |  |  |  |  | 
+  | (R1700E000h) |  |  |  |  |  | Indirect mode is selected when [1:0]) is set to 1h. |  |  |  |  |  | NFID_OP_MODE |  | (R1700E000h | 
+  | Flash Direct/Indirect Access |  |  |  |  |  | Selects the channel and device number. |  |  |  |  |  |  |  |  | 
+  | Configuration(R1700E002h |  |  |  |  |  | The following fields are used: • • | NFID_CHANNEL_DIR_IND channel number. NFID_DEVICE_DIR_IND number. |  |  |  | (R1700E002h[11:8]) selects the (R1700E002h[7:0]) selects the device |  |  |  | 
+  | Flash Interface Timing CTRL3 |  |  |  |  |  | Sets the NAND interface timing. |  |  |  |  |  |  |  |  | 
+  | (Asynchronous Device and SDR |  |  |  |  |  | Set | NFID_0_T1_IND_ASYN |  |  |  | through |  | NFID_0_T5_IND_ASYN |  | . (See
+  | Device)(R1700E008h) |  |  |  |  |  | 30.4.1,Asynchronous Device Interface Timing Parameterfor more information). |  |  |  |  |  |  |  |  | 
+  | Flash Indirect Access Command PortSets the command and address bytes. |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | 1(R1700E022h) throughFlash |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Indirect Access Command Port 4 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | (R1700E028h) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Flash Indirect Access Data TransferSets up data bytes. |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Count(R1700E02Ah) READ STATUSREAD ID READ STATUS READ ID c 30.2.2.1Indirect Mode Examples |  |  |  |  |  | For Toggle 1 mode, this register must be set as an even number, It must also be set to twice the data transfer count for SDR commands such as 2 for a the value to 8 for |  |  | command with a 1-byte data transfer, and set | or | ommand with a 4-byte data transfer. |  | . For example, set this value to |  | 
+  | This section contains the following Indirect mode examples: | Example 1: READ ID Operation (Read 6-byte READ ID Data from Device 0) Example 2: Read Operation (Read 2 KB Data from Channel 1, Device 1) Example 3: Program Operation (Program 2 KB Data to Channel 3, Device 2) |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Example 1: READ ID Operation (Read 6-byte READ ID Data from Device 0) |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | 1. | Set | NFID_OP_MODE | (R1700E000h[1:0]) to 1h. |  |  |  |  |  |  |  |  |  |  |  | 
+  | 2. | Set | NFID_CHANNEL_DIR_IND |  |  | (R1700E002h[11:8]) to 1h. |  |  |  |  |  |  |  |  |  | 
+  | 3. | Set | NFID_DEVICE_DIR_IND |  | (R1700E002h[7:0]) to 0h. |  |  |  |  |  |  |  |  |  |  | 
+  | 4. | Set the first and the second command/address bytes. | NFID_BYTE1_IND | (R1700E022h[15:8])/ |  |  |  |  | NFID_BYTE0_IND |  |  |  | (R1700E022h[7:0]) to 0090h for |  |  | 
+  | 5. | Set transfer. | NFID_XFER_CNT_IND |  | (R1700E02Ah[15:0]) to 0006h for 6-byte (3-byte SDR) data |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 603
+[TABLE](续)
+  | 6. | Set and reset |  |  |  |  | (R1700E020h[6]). |  |  |  |  |  |  |  |  | 
+[PARA] NFID_FIFO_RESET
+[PARA] 7.Set the following fields:
+[BULLET] NFID_CMD_NUM(R1700E020h[3:0]) = 1h
+[PARA] The hardware sends(R1700E022h[7:0]) andNFID_BYTE1_IND
+[PARA] NFID_BYTE0_IND
+[PARA] (R1700E022h[15:8]) for command/address.
+[BULLET] NFID_IN_OUT(R1700E020h[4]) = 0h
+[PARA] The hardware receives data from the NAND flash device by toggling thesignal.
+[PARA] RE_N
+[BULLET] NFID_CT(R1700E020h[5]) = 0h The hardware generates thesignal for the first command byte only.
+[PARA] CLE
+[BULLET] NFID_START(R1700E020h[7]) = 1h The hardware starts the indirect operation.
+[TABLE](续)
+  | 8. | Wait until |  |  |  | (R1700E020h[14]) becomes 1. |  |  |  |  |  |  |  |  |  | 
+[PARA] NFID_FIFO_STATUS
+[PARA] 9.Get READ ID byte 0 and byte 1 data from(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 10.Get READ ID byte 2 and byte 3 data from(R1700E02Eh[15:0]).
+[PARA] NFID_FLASH_DATA_IND_31_16
+[TABLE](续)
+  | 11. | Wait until |  |  |  | (R1700E020h[14]) becomes 1. |  |  |  |  |  |  |  |  |  | 
+[PARA] NFID_FIFO_STATUS
+[PARA] 12.Get READ ID byte 4 and byte 5 data from(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 13.Wait until(R1700E020h[7]) becomes 0. The bit clears automatically when
+[PARA] NFID_START
+[TABLE](续)
+  |  | internal data transfer count reaches to |  |  |  |  |  |  |  |  |  |  | (R1700E02Ah[15:0]). |  |  | 
+[PARA] NFID_XFER_CNT_IND
+[PARA] Note:The firmware does not need to check(R1700E020h[14]) if the firmware
+[PARA] NFID_FIFO_STATUS
+[TABLE](续)
+  | enables the auto wait function ( |  |  |  | NFID_EN_AW_IND |  |  |  | (R1700E002h[12]) = 1h). |  |  |  |  |  |  | 
+[PARA] Note:The hardware automatically starts to toggle thesignal followed by the command byte
+[PARA] RE_N
+[TABLE](续)
+  | transfer when |  |  |  |  |  | (R1700E02Ah[15:0]) is greater than 0 and tWHR time has |  |  |  |  |  |  |  |  | 
+[PARA] NFID_XFER_CNT_IND
+[PARA] passed. The hardware also checks thesignal before starting data transfer after tWHR
+[PARA] DUMMY_RBB
+[PARA] time, so the firmware can delay data read timing by setting(R1700E020h[8]) to 0.
+[PARA] NFID_DUMMY_RBB
+[PARA] Example 2: Read Operation (Read 2 KB Data from Channel 1, Device 1)
+[TABLE](续)
+  | 1. | Set | NFID_OP_MODE | (R1700E000h[1:0]) to 1h. |  |  |  |  |  |  |  |  |  |  |  | 
+  | 2. | Set | NFID_CHANNEL_DIR_IND |  |  | (R1700E002h[11:8]) to 2h. |  |  |  |  |  |  |  |  |  | 
+  | 3. | Set | NFID_DEVICE_DIR_IND |  | (R1700E002h[7:0]) to 1h. |  |  |  |  |  |  |  |  |  |  | 
+  | 4. | Set |  | (R1700E022h[15:8]) and |  |  |  |  |  |  |  |  |  | (R1700E022h[7:0]) to C100h |  | 
+[PARA] NFID_BYTE1_INDNFID_BYTE0_IND for the first command byte (00h) and column address byte (C1).
+[TABLE](续)
+  | 5. | Set |  | (R1700E024h[15:8]) and |  |  |  |  |  |  |  |  |  | (R1700E024h[7:0]) to |  | 
+[PARA] NFID_BYTE3_INDNFID_BYTE2_IND R1C2h for column address byte (C2) and row address byte (R1).
+[TABLE](续)
+  | 6. | Set |  | (R1700E026h[15:8]) and |  |  |  |  |  |  |  |  |  | (R1700E026h[7:0]) to |  | 
+[PARA] NFID_BYTE5_INDNFID_BYTE4_IND R3R2h for row address byte (R2 and R3).
+[TABLE](续)
+  | 7. | Set | NFID_BYTE6_IND | (R1700E028h[7:0]) to 30h for the last command byte (30h). |  |  |  |  |  |  |  |  |  |  |  | 
+  | 8. | Set | NFID_XFER_CNT_IND |  | (R1700E02Ah[15:0]) to 0800h for 2 KB data transfer. |  |  |  |  |  |  |  |  |  |  | 
+  | 9. | Set and reset |  |  |  |  | (R1700E020h[6]). |  |  |  |  |  |  |  |  | 
+[PARA] NFID_FIFO_RESET
+[TABLE](续)
+  | 10. | Reset |  |  | (R1700E020h[8]) to 0h. |  |  |  |  |  |  |  |  |  |  | 
+[PARA] NFID_DUMMY_RBB
+[PARA] 11.Set the following fields:
+## PAGE 604
+[BULLET] NFID_CMD_NUM(R1700E020h[3:0]) = 6h
+[PARA] The hardware sends 7 bytes ((R1700E022h[7:0]) through
+[PARA] NFID_BYTE0_IND
+[PARA] NFID_BYTE6_IND(R1700E028h[7:0])) for the command/address.
+[BULLET] NFID_IN_OUT(R1700E020h[4]) = 0h
+[PARA] The hardware receives data from the NAND flash device by toggling thesignal.
+[PARA] RE_N
+[BULLET] NFID_CT(R1700E020h[5]) = 1h The hardware generates thesignal for the first and last command byte.
+[PARA] CLE
+[BULLET] NFID_START(R1700E020h[7]) = 1h The hardware starts the indirect operation. 12.The firmware waits tR time.
+[PARA] 13.Set(R1700E020h[8]) to 1h. NFID_DUMMY_RBB
+[PARA] The hardware starts toggling thesignal.
+[PARA] RE_N
+[PARA] 14.Wait until(R1700E020h[14]) becomes 1h.
+[PARA] NFID_FIFO_STATUS
+[PARA] 15.Get byte 0 and byte 1 data from(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 16.Get byte 2 and byte 3 data from(R1700E02Eh[15:0]).
+[PARA] NFID_FLASH_DATA_IND_31_16
+[PARA] 17.Repeat step 14 through step 16 up 512 times to read 2 KB data.
+[PARA] 18.Wait until(R1700E020h[7]) becomes 0h.
+[PARA] NFID_START
+[PARA] The bit clears automatically when the internal data transfer count reaches to NFID_XFER_CNT_IND(R1700E02Ah[15:0]).
+[PARA] Note:The firmware does not need to check(R1700E020h[14]) if the firmware
+[PARA] NFID_FIFO_STATUS
+[PARA] enables the auto wait function ((R1700E002h[12]) = 1).
+[PARA] NFID_EN_AW_IND
+[PARA] Note:If the firmware usescommand instead of waiting tR time, it must perform the
+[PARA] READ STATUS
+[PARA] following sequence.
+[PARA] a.Keep(R1700E020h[8]) equal to 1h.
+[PARA] NFID_DUMMY_RBB
+[PARA] b.Send READ command with(R1700E02Ah[15:0]) equal to 0000h.
+[PARA] NFID_XFER_CNT_IND
+[PARA] c.Sendcommand to detect the ready status.
+[PARA] READ STATUS
+[PARA] d.Usecommand to get the data. RANDOM DATA READ
+[PARA] Example 3: Program Operation (Program 2 KB Data to Channel 3, Device 2)
+[PARA] 1.Set(R1700E000h[1:0])to 1h. NFID_OP_MODE
+[PARA] 2.Set(R1700E002h[11:8]) to 0h. NFID_CHANNEL_DIR_IND
+[PARA] 3.Set(R1700E002h[7:0]) to 02h. NFID_DEVICE_DIR_IND
+[PARA] 4.Set(R1700E022h[15:8]) and(R1700E022h[7:0]) to C180h
+[PARA] NFID_BYTE1_INDNFID_BYTE0_IND for the first command byte (80h) and column address byte (C1).
+[PARA] 5.Set(R1700E024h[15:8]) and(R1700E024h[7:0]) to
+[PARA] NFID_BYTE3_INDNFID_BYTE2_IND R1C2h for column address byte (C2) and row address byte (R1).
+[PARA] 6.Set(R1700E026h[15:8])/(R1700E026h[7:0]) to R3R2h for
+[PARA] NFID_BYTE5_INDNFID_BYTE4_IND row address byte (R2 and R3).
+[PARA] 7.Set(R1700E028h[7:0]) to 10h for the last command byte (10h). NFID_BYTE6_IND
+[PARA] 8.Set(R1700E02Ah[15:0]) to 0800h for 2 KB data transfer. NFID_XFER_CNT_IND
+## PAGE 605
+[PARA] 9.Set(R1700E020h[4]) to 1h. NFID_IN_OUT
+[PARA] 10.Set and reset(R1700E020h[6]).
+[PARA] NFID_FIFO_RESET
+[PARA] 11.Wait until(R1700E020h[14]) becomes 1.
+[PARA] NFID_FIFO_STATUS
+[PARA] 12.Program byte 0 and byte 1 data to(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 13.Program byte 2 and byte 3 data to(R1700E02Eh[15:0]).
+[PARA] NFID_FLASH_DATA_IND_31_16
+[PARA] 14.Repeat step 12 and step 13 until(R1700E020h[14]) becomes 0 (until
+[PARA] NFID_FIFO_STATUS
+[PARA] FIFO is full with 16 bytes data).
+[PARA] 15.Set(R1700E00Ch[4]) to 1h for Program operations. NFID_WP_N_CTRL 16.Set the following fields as described:
+[BULLET] NFID_CMD_NUM(R1700E020h[3:0]) = 6h The hardware sends 7 bytes for command/address, which areNFID_BYTE0_IND
+[PARA] (R1700E022h[7:0]) through(R1700E028h[7:0]).
+[PARA] NFID_BYTE6_IND
+[BULLET] NFID_IN_OUT(R1700E020h[4]) = 1h The hardware sends data to the NAND flash device by toggling WE_N signal.
+[BULLET] NFID_CT(R1700E020h[5]) = 1h The hardware generatessignal with the first and the last command byte.
+[PARA] CLE
+[BULLET] NFID_START(R1700E020h[7]) = 1 The hardware starts the indirect operation.
+[PARA] 17.Wait until(R1700E020h[14]) becomes 1.
+[PARA] NFID_FIFO_STATUS
+[PARA] 18.Program more data to(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 19.Program more data to(R1700E02Eh[15:0]).
+[PARA] NFID_FLASH_DATA_IND_31_16
+[PARA] 20.Repeat step 17 to step 19 for 2 KB for data transfers.
+[PARA] 21.Wait until(R1700E020h[7]) becomes 0. The bit clears automatically when the
+[PARA] NFID_START
+[PARA] internal data transfer count reaches(R1700E02Ah[15:0]).
+[PARA] NFID_XFER_CNT_IND
+[PARA] 22.The firmware must send acommand to check the device ready status and
+[PARA] READ STATUS
+[PARA] program failure.
+[PARA] Note:The firmware does not need to check(R1700E020h[14]) if the firmware
+[PARA] NFID_FIFO_STATUS
+[PARA] enables auto wait function ((R1700E002h[12]) = 1h).
+[PARA] NFID_EN_AW_IND
+[PARA] Note:The FIFO does not need to be full before the firmware sets(R1700E020h[7]). So
+[PARA] NFID_START
+[PARA] the firmware can skip thestep 11step 14.
+[PARA] through
+## PAGE 606
+[PARA] 30.2.3Sequencer Mode
+[PARA] This section discusses the following topics:
+[BULLET] Overview
+[BULLET] Abort Operations
+[BULLET] Out-of-Order Read Support
+[BULLET] READ STATUS Operation (Regular Descriptor)
+[BULLET] READ STATUS Operation (Generic Descriptor)
+[BULLET] Normal Read, Program, Erase, and Copy Back Operations
+[BULLET] Two-Plane Read, Program, Erase, and Copy Back Operations
+[BULLET] Generic Descriptor Operation (PROGRAM/ERASE type: DES_TYPE[1:0] = 01b/10b)
+[BULLET] Generic Descriptor Operation (READ type: DES_TYPE[1:0] = 00b)
+[BULLET] Flexible Descriptor Operation (FLEXIBLE type: DES_TYPE[1:0] = 11b)
+[BULLET] Example 2: Issue Set Feature
+[BULLET] SDR Data Transfer during Toggle 1–4, or NV DDR2/3 Mode
+[PARA] 30.2.3.1Overview
+[PARA] In Sequencer mode, the hardware fully controls the NAND interface signal and data bus for Read, Program, and Erase operations. The Sequencer mode logic automatically detects ready and busy conditions as well as pass and fail conditions. The Sequencer mode logic can process 16sequencer descriptors per channel in parallel.
+[PARA] In Sequencer mode operations,must be set to run faster than. The speed
+[PARA] ECC_CLKFC_CLK1
+[PARA] ofmust be set according to speed and type of the NAND device. FC_CLK1
+[PARA] Refer to section 30.3.1,Clock Speed Configurationfor more clock speed information. Refer to chapter 29,Sequencerfor details of the sequencer descriptor.
+[PARA] 30.2.3.2Abort Operations
+[PARA] The NAND flash interface driver handles NAND flash devices differently in each mode, depending on the Descriptor and Abort Request types.
+[PARA] Table 30-4 describes the different descriptor types.
+[TABLE_CAPTION] Table 30-4  Description Types
+[TABLE]
+  | Descriptor | Definition |  |  | 
+  | Queued | Descriptors that did not yet start operation in the NAND flash device. |  |  | 
+  | Busy tRtPROGtBERS | Descriptors that started operations in the NAND flash device and are under busy status ( | , | , | , and similar NAND busy states).
+  | Active | Descriptors that started operation in the NAND flash device and are in the command, address, or data-transfer stage. |  |  | 
+## PAGE 607
+[PARA] The abort requests from the sequencer are categorized as follows: immediate, pending, and
+[PARA] graceful. In single-LUN operations, a graceful abort finishesdescriptors but aborts
+[PARA] PROGRAM
+[PARA] READ/ERASEdescriptors as much as possible. In multi-LUN graceful aborts, the firmware sets to 1h in order for the active/busy erase to complete without reset. This avoids corrupting program operations on other LUNs.
+[PARA] Table 30-5 lists and describes the abort requests for the different types of descriptors.
+[TABLE_CAPTION] Table 30-5  Abort Request Types
+[TABLE]
+  | Abort Request Type | Descriptor Type | Action |  |  | 
+  | Immediate RESET READ STATUS RESET | Queued Busy Active | The NAND flash interface driver discards the descriptors. These descriptors are reported to the firmware as failed operations. The NAND flash interface driver sends a to NAND flash devices that started the operation to abort the current operation, and polls for the ready condition with the 30.2.3.4,READ STATUS Operation (Regular Descriptor). The NFID_ABYTE_ASYN(R1700E04Ah[15:8]) or NFID_ABYTE_SYN(R1700E04Ch[7:0]), depending on the device type. The command sequence is either 1-byte reset command or 1-byte reset command + 3-byte row address, determined byNFID_ABORT_RESET_ROWADDR (R1700E382h[15]). These descriptors are reported to the firmware as failed operations. The NAND flash interface driver stops the operation and releases the These descriptors are reported to the firmware as failed operations. | command is controlled by either CE_N | command as defined in section signal. | command
+  | Pending | Queued Busy Active | The NAND flash interface driver discards the descriptors. These descriptors are reported to the firmware as failed operations. The NAND flash interface driver finishes the operation. The descriptors are reported to the firmware with valid status after the operation is finished. NAND interface finishes the operation. The descriptors are reported to the firmware with valid status after the operation is finished. |  |  | 
+## PAGE 608
+[TABLE_CAPTION] Table 30-5  Abort Request Types
+[TABLE]
+  | Abort Request Type | Descriptor Type | Action | 
+  | Graceful PROGRAM READ ERASE PROGRAM READ READ STATUS | Queued Queued Queued Busy Busy | The NAND flash interface driver finishes descriptors for host writes (descriptor IW = 0). The descriptors are reported to the firmware with valid status after the operation is finished. Any pending internal write (descriptor IW = 1) is cancelled during graceful abort. The NAND flash interface driver discards these descriptors. The descriptors are reported to the firmware as failed operations. The NAND flash interface driver discards these descriptors. The descriptors are reported to the firmware as failed operations. The NAND flash interface driver finishes host write operations (descriptor IW = 0). The descriptors are reported to the firmware with valid status after the operation is finished. Any internal write (descriptor IW = 1), however, is cancelled during graceful abort. For single-LUN operation, the NAND flash interface driver sends a RESET command to those NAND flash devices to abort the current operation, and polls for the ready condition with the READ STATUSOperation (Regular Descriptor). The RESETcommand is controlled by either NFID_ABYTE_ASYN(R1700E04Ah[15:8]) or NFID_ABYTE_SYN(R1700E04Ch[7:0]), depending on the device type. The command sequence is either 1-byte reset command or 1-byte reset command + 3-byte row address, determined byNFID_ABORT_RESET_ROWADDR (R1700E382h[15]). For multi-LUN operation, the NAND flash interface driver waits until the NAND flash device is ready but does not transfer data from the NAND flash device. The descriptors are reported to the firmware as failed operations. | command as defined in
+## PAGE 609
+[TABLE_CAPTION] Table 30-5  Abort Request Types
+[TABLE]
+  | Abort Request Type | Descriptor Type | Action |  |  |  | 
+  | Graceful (cont) ERASE RESET READ STATUS PROGRAM R NFID_ABYTE_SYN | Busy Active Active Read | For single-LUN operation, the NAND flash interface driver sends a abort the current operation, and polls for the ready condition with the the RESETcommand is controlled by either NFID_ABYTE_ASYN(R1700E04Ah[15:8]) or NFID_ABYTE_SYN(R1700E04Ch[7:0]), depending on the device type. The command sequence is either 1-byte reset command or 1-byte reset command + 3-byte row address, determined byNFID_ABORT_RESET_ROWADDR (R1700E382h[15]). The NAND flash interface driver finishes host write operations (descriptor IW = 0). The descriptors are reported to the firmware with valid status after the operation is finished. Any internal write (descriptor IW = 1), however, is cancelled during graceful abort. The NAND flash interface driver finishes command/address cycle and enters ttime. For single-LUN operation, the NAND flash interface driver sends a RESET command to those NAND flash devices to abort the current operation, and polls for the ready condition with the READ STATUS command. TheRESET command is controlled by eitherNFID_ABYTE_ASYN (R1700E04Ah[15:8]) or [7:0]), depending on the device type. The command sequence is either 1-Byte reset command or 1-Byte reset command + 3-Byte row address, determined byNFID_ABORT_RESET_ROWADDR (R1700E382h[15]). For a multi-LUN operation, the NAND flash interface driver waits until the NAND flash device is ready but does not transfer data from the NAND flash device. The descriptors are reported to the firmware as failed operations. | command to those NAND flash devices to | READ STATUS Operation (Regular Descriptor). The | command as defined in | (R1700E04Ch
+## PAGE 610
+[TABLE_CAPTION] Table 30-5  Abort Request Types
+[TABLE]
+  | Abort Request Type ERASE ERS |  | Descriptor Type Active | Action The NAND flash interface driver NFID finish command/address cycle and enter ttime. For single-LUN operation, the NAND flash interface driver sends a RESET command to those NAND flash devices to abort the current operation, and polls for the ready condition with the READ STATUS command as defined in the READ STATUS Operation (Regular Descriptor). The RESETcommand is controlled by either NFID_ABYTE_ASYN(R1700E04Ah[15:8]) or NFID_ABYTE_SYN(R1700E04Ch[7:0]), depending on the device type. The command sequence is either 1-Byte reset command or 1-Byte reset command + 3-Byte row address, determined byNFID_ABORT_RESET_ROWADDR (R1700E382h[15]). For multi-LUN operation, set  to 1h to allow the NAND flash interface driver to finish the operation. The descriptors are reported to the firmware with valid status after the operation is finished. Otherwise, set  to 0h and NFID_ABORT_RESET_ROWADDR(R1700E382h[15]) to 1h and program RESET LUN command, such as FAh, in NFID_ABYTE_ASYN(R1700E04Ah[15:8]) or NFID_ABYTE_SYN(R1700E04Ch[7:0]) to perform LUN level reset. The descriptors are reported to the firmware with as failed operations. |  | 
+  | Abort Request Type |  | Descriptor Type | Action |  | 
+  | Immediate 30.2.3.3Out-of-Order Read Support |  | Queued | The NAND flash interface driver discards the descriptors. These descriptors are reported to the firmware as failed operations. |  | 
+  | Out-of-order read data transfer status is transparent to both the Sequencer and the ECU. The |  |  |  |  | 
+  | NFID has control of data transfer order. When NFID_READ_OOO_XFR |  |  |  |  | (R1700E0D0h[9]) is set,
+  | the NFID supports out-of-order read data transfer within the same channel. 30.2.3.4READ STATUS Operation (Regular Descriptor) |  |  |  |  | 
+  | The NAND flash interface driver issues the |  |  | READ STATUS | command to the NAND flash device | 
+  | when required. The following are a few examples of the NAND flash interface driver issuing |  |  |  |  | 
+  | the READ STATUS Check status during tR time of Read operation. Check status during tPROG time of Program operation. Check status during tBERS time of ERASE operation. Check status when requested with READ STATUS descriptor. | command: |  |  |  | 
+## PAGE 611
+[PARA] Theof the descriptor determines the command byte, ready check bit, and fail DES_RDSR
+[PARA] check bit during aoperation.
+[PARA] READ STATUS
+[PARA] In Toshiba TLC NAND flash devices, the DQn location of the pass/fail bit in the return status
+[PARA] is different for SLC, TLC, and Cache Program operations.allows flexibility to
+[PARA] DES_RDSR
+[PARA] accommodate these differences.
+[PARA] For example,could be used as follows:
+[PARA] DES_RDSR
+[BULLET] DES_RDSR= 0 for SLC operation related descriptors
+[BULLET] DES_RDSR= 1 for TLC operation related descriptors
+[BULLET] DES_RDSR= 2 for cache program operation related descriptors
+[PARA] Configure the corresponding fail/success index registers, ready/busy index register, command register, NFID_EN_RDSR_ROW register for each mode.
+[PARA] The busy time (tPROG) of SLC, TLC, and Cache Program operations are much different. Program the following fields as needed to accommodate these differences:
+[BULLET] For= 0, program(R1700E3DCh[6:0])
+[PARA] DES_RDSRNFID_WCNT21_0
+[BULLET] For= 1, program(R1700E3DCh[14:8])
+[PARA] DES_RDSRNFID_WCNT21_1
+[BULLET] For= 2, program(R1700E3DEh[6:0])
+[PARA] DES_RDSRNFID_WCNT21_2
+## PAGE 612
+[PARA] Table 30-6 shows the behavior of theoperation for differentvalues.
+[PARA] READ STATUSDES_RDSR
+[TABLE_CAPTION] Table 30-6  Sequencer Mode READ STATUS Operations
+[TABLE]
+  | DES_RDSR | Recommended Register Setting |  |  | READ STATUS Operation |  | 
+  | 0h R1700E040h[7:5]) = 6h | NFID_SBYTE0 NFID_READY_BIT0( | (R1700E04Ah[7:0]) = 70h |  | Use for command byte. | NFID_SBYTE0 | (R1700E04Ah[7:0])
+[PARA] NFID_FAIL_BIT0(Use(R1700E040h
+[PARA] R1700E040hNFID_READY_BIT0
+[PARA] [4:2]) = 0h
+[PARA] [7:5]) to determine ready condition.
+[PARA] NFID_FAIL_BIT01(R1700E3D8h[2:0]) = 1h
+[PARA] Use(R1700E040h[4:2]) NFID_FAIL_BIT0
+[PARA] NFID_FAIL_BIT02(R1700E3D8h[6:4]) = 2h
+[PARA] to determine fail condition.
+[PARA] NFID_FAIL_BIT03(R1700E3D8h[10:8]) = 3h
+[PARA] Use(R1700E3D8h NFID_FAIL_BIT01
+[PARA] NFID_FAIL_BIT04(R1700E3D8h[14:12]) = 4h[2:0]) throughNFID_FAIL_BIT04
+[PARA] NFID_EN_RDSR_ROW0((R1700E3D8h[14:12]) for multi-plane
+[PARA] R1700E3D8h[15]) = 0
+[PARA] NFID_WCNT21_0(operation to determine fail condition.
+[PARA] R1700E3DCh[6:0])
+[PARA] UseNFID_EN_RDSR_ROW0 (R1700E3D8h[15]) to enable row address for Read status when DES_RDSR = 0h.
+[PARA] 1h(R1700E084h[7:0]) = 78hUse(R1700E084h[7:0])
+[PARA] NFID_SBYTE1NFID_SBYTE1
+[PARA] NFID_READY_BIT1(for command byte. Issue 3-byte row
+[PARA] R1700E084h[14:12]) = 6h
+[PARA] address after the command byte.
+[PARA] NFID_FAIL_BIT1(R1700E084h[10:8]) = 0h
+[PARA] Use(R1700E084h NFID_READY_BIT1
+[PARA] NFID_FAIL_BIT05(R1700E3DAh[2:0]) = 1h
+[PARA] [14:12]) to determine ready condition.
+[PARA] NFID_FAIL_BIT06(R1700E3DAh[6:4]) = 2h
+[PARA] Use(R1700E084h NFID_FAIL_BIT1
+[PARA] NFID_FAIL_BIT07(R1700E3DAh[10:8]) = 3h[10:8]) to determine fail condition.
+[PARA] NFID_FAIL_BIT08(R1700E3DAh[14:12]) = 4hUse(R1700E3DAh
+[PARA] NFID_FAIL_BIT05
+[PARA] NFID_EN_RDSR_ROW1([2:0]) throughNFID_FAIL_BIT08
+[PARA] R1700E3DAh[15]) = 1h
+[PARA] NFID_WCNT21_1((R1700E3DAh[14:12]) for multi-plane
+[PARA] R1700E3DCh[14:8])
+[PARA] operation to determine fail condition. UseNFID_EN_RDSR_ROW1 (R1700E3DAh[15]) to enable row address for Read status when DES_RDSR = 1h.
+[PARA] 2h(R1700E086h[7:0]) = F1hUse(R1700E086h[7:0])
+[PARA] NFID_SBYTE2NFID_SBYTE2
+[PARA] NFID_READY_BIT2(for command byte.
+[PARA] R1700E088h[6:4]) = 6h
+[PARA] NFID_FAIL_BIT2(Use(R1700E088h
+[PARA] R1700E088hNFID_READY_BIT2
+[PARA] [2:0]) = 0h
+[PARA] [6:4]) to determine ready condition.
+[PARA] NFID_FAIL_BIT3(R1700E088h[10:8]) = 1h
+[PARA] Use(R1700E088h[2:0]) NFID_FAIL_BIT2
+[PARA] NFID_FAIL_BIT4(R1700E088h[14:12]) = 2h
+[PARA] (or(R1700E088h[10:8]) NFID_FAIL_BIT3
+[PARA] NFID_FAIL_BIT5(R1700E08Ah[2:0]) = 3hthrough(R1700E08Ah
+[PARA] NFID_FAIL_BIT6
+[PARA] NFID_FAIL_BIT6([6:4]) for multi-plane operation) to
+[PARA] R1700E08Ah[6:4]) = 4h
+[PARA] NFID_EN_RDSR_ROW2(determine fail condition.
+[PARA] R1700E088h[15]) = 0
+[PARA] NFID_WCNT21_2(UseNFID_EN_RDSR_ROW2
+[PARA] R1700E3DEh[6:0])
+[PARA] (R1700E088h[15]) to enable row address for Read status when DES_RDSR = 2h.

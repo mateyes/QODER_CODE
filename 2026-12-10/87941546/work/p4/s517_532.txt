@@ -1,0 +1,324 @@
+## PAGE 517
+[PARA] 29.2.6.2Suspend Descriptor Field Configuration
+[PARA] Refer to section 30.6.5.4,Suspension, in chapter 30,NAND Flash Interface Driver, for details about the suspend feature.
+[TABLE_CAPTION] Table 29-5  Suspend Descriptor Field Configuration
+[TABLE]
+  | Descriptor Type Descriptors? | * SE | SI | Suspend Ongoing Erase? |  | Suspend Ongoing Program? |  | Can be Suspended by Later | Notes
+  | Program | 1 | 1 |  | Y |  | N | N | 
+  | Program | 0 | 1 |  | N |  | N | N | 
+  | Program | 0 | 0 |  | N |  | N | Y | 
+  | Program | 1 | 0 |  | Y |  | N | Y | Invalid
+  | Read | 1 | X |  | Y |  | Y | N | SI is fixed to 1 for read jobs.
+  | Read | 0 | X |  | N |  | N | N | 
+  | Erase | X | 1 |  | N |  | N | N | SE is fixed to 0 for erase jobs.
+  | Erase | X | 0 |  | N |  | N | Y | 
+  | *All Programs with SE = 1 are required to set SI = 1 to avoid being suspended by later read descriptors. This is a NAND requirement. |  |  |  |  |  |  |  | 
+## PAGE 518
+[PARA] 29.2.6.3Generic Descriptor Format (DES_TYPE[1:0] = 0h, 1h, and 2h)
+[PARA] The generic descriptor format has the most controllability with the NAND flash device. The firmware can use this format to fully control the NAND flash sequences for each plane. The generic descriptor format is the superset of all the descriptor formats.
+[PARA] When[1:0] is 0h, 1h, or 2h, the sequencer and NAND flash interface generate a DES_TYPE NAND interface protocol as shown in Figure 29-13 and Figure 29-14, depending on the
+[PARA] setting of thefield. With different values, combined with capabilities described in
+[PARA] OPTION
+[PARA] section 29.3,Sequencer Features, the sequencer creates any kind of NAND interface protocol to perform NAND operations.
+[PARA] Figure 29-10 and Figure 29-11 show the generic descriptor format. All reserved bits are programmed to 0.
+[FIG_CAPTION] Figure 29-10  Generic Descriptor Format
+[FIGURE img/fig_p0518_249.png]
+## PAGE 519
+[FIG_CAPTION] Figure 29-11  Generic Descriptor Format with Natural AU Number Enabled
+[FIGURE img/fig_p0519_87.png]
+[PARA] ((R1700D00Ch[21]) = 1)
+[FIG_CAPTION] Figure 29-12  Table 29-6 provides definitions for each parameter.
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition
+[TABLE]
+  | Parameter | Bits | Description | 
+  | FD FD | 1 | Same as | in the regular descriptor format. See Table 29-4.
+  | LD LD | 1 | Same as | in the regular descriptor format. See Table 29-4.
+  | READY | 3 | Ready Bit Location 0h:Use bit 0 of NAND flash status value to determine ready/busy status. 1h:Use bit 1 of NAND flash status value to determine ready/busy status. 7h:Use bit 7 of NAND flash status value to determine ready/busy status. | 
+  | AHM AHM | 2 | Same as | in the regular descriptor format. See Table 29-4.
+  | HC HC | 1 | Same as | in the regular descriptor format. See Table 29-4.
+  | EE | 1 | Error Count Logging Enable. This bit is valid only for Read operations with SQCR_AU_STATUS_FIFO_LOGGING_EN(R1700D004h[14]) set to 1. See section 29.4.1.6,AU Status FIFO. 0h:Disable AU error count logging for this descriptor. 1h:Enable AU error count logging for this descriptor. | 
+  | MQ MQ | 1 | Same as See section 29.3.6,Streaming and Media Queue. | as in the regular descriptor format. See Table 29-4.
+  | ST ST | 1 | Same as See section 29.3.6,Streaming and Media Queue. | in the regular descriptor format. See Table 29-4.
+  | JU JU | 1 | Same as | in the regular descriptor format. See Table 29-4.
+## PAGE 520
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition(continued)
+[TABLE]
+  | Parameter | Bits | Description |  |  |  |  | 
+  | PLINTLV PINTLV | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | BM BM | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | DV DV | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | DGRP | 1 | Descriptor Group Flag. |  |  |  |  | 
+  | PA SET_PARAM | 1 | Path Direction. 0h:Program/Read data is transferred through the ECU. 1h:Program/Read data is transferred through the sequencer. Data for Program | is sent from the sequencer as the NAND parameter FIFO in the sequencer. It supports up to 4B. |  |  |  | [31:0]. Data for Read is sent to
+  | DF | 2 | Descriptor Format. This bit should be 10b for generic descriptor format. |  |  |  |  | 
+  | DES_TYPE NFID_LUN_CH7 | 4 | Operation Type. DES_TYPE[3] indicates multi-LUN operation. 0h:Normal Operation. The NAND flash interface determines the target 1h:Multi-LUN operation. The NAND flash interface determines the target DES_TYPE[2] is reserved. DES_TYPE[1:0] indicates operation type. 0h:Read type. Data is transferred from the NAND flash device. 1h:Write type. Data is transferred to the NAND flash device. 2h:Erase type. 3h:See section 29.2.6.4,Generic-Flexible Descriptor Format (DES_TYPE[1:0] = | availability by checking CE only. availability by checking CE and LUN information fromNFID_LUN_CH0 (R1700E100h[3:0]) through 3h). |  |  |  | .
+  | CH CH | 4 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | DEV DEV | 4 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | ZERO ZERO | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | ZL ZL | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | AU_SEG AU_SEG | 4 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | RAID_BUF_ID RAID_BUF_ID | 4 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  | 
+  | OR1 OR1 | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | AU_NUM AU_NUM | 3 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | NUM_AU NUM_AU | 4 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | DG DG | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | TRACK_ID TRACK_ID | 11 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  | 
+  | START_SSD_P START_SSD_PTR | 16 | Same as |  |  |  | in the regular descriptor format. See Table 29-4. | 
+  | TR |  |  |  |  |  |  | 
+  | AU_FORMAT AU_FORMAT | 5 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  | 
+  | CIL CIL | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | EC EC | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+## PAGE 521
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition(continued)
+[TABLE]
+  | Parameter | Bits | Description |  |  |  |  |  |  |  |  | 
+  | SE SE | 1 | Same as | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  |  | 
+  | DFL DFL | 1 | Same as | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  |  | 
+  | LM LM | 1 | Same as | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  |  | 
+  | HP HP | 2 | Same as | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  |  | 
+  | HSTRM HSTRM | 2 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  | 
+  | HBLK_CTL HBLK_CTL | 15 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  |  |  |  |  | 
+  | (STC_TAG) |  |  |  |  |  |  |  |  |  |  | 
+  | HBLK_CNT HBLK_CNT | 9 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  |  |  |  |  | 
+  | HCMD_INDEX HCMD_INDEX | 8 or 9 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  |  |  |  |  | 
+  | HOST_AU_IND HOST_AU_INDEX | 16 | Same as |  |  |  | in the regular descriptor format. See Table 29-4. |  |  |  |  | 
+  | EX |  |  |  |  |  |  |  |  |  |  | 
+  | PRP_CNT PRP_CNT | 7 | Same as |  |  | in regular descriptor format. See Table 29-4. |  |  |  |  |  | 
+  | SET_PARAM32NAND Flash Parameter Output. DF |  | This field is valid when 0. The value is transferred to NAND flash device during data cycle. In other cases, this field is used for HBLK_CTL[14:0]. For ONFI Synchronous or JEDEC/Toggle interfaces, each data byte is transferred twice. This field is only valid for the generic descriptor when[2:0] = 2h. |  |  | DES_TYPE |  | [1:0] = 1h, | PA | = 1, and | XF_COUNT | is bigger than
+  | RAID_CMD RAID_CMD0 | 4 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  |  |  |  |  | 
+  | HWLL HWLL | 1 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  | 
+  | IW IW | 1 | Same as | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  |  | 
+  | PREFIX_3B | 24 | Prefix Command Byte. This field is used for the prefix command byte. If= 0, this field is set to 0h. When a prefix is required,is set to 1 to set this field with valid value. |  |  |  | OR1 |  |  | OR1 |  | 
+  | NOT_RES | 1 | Not Resume. This bit controls the timing of resume in hardware erase and program suspension. Set this bit to 1h to avoid NFID resuming the suspended job at this LUN after this descriptor is finished. This bit must be set when suspend operation involves multiple descriptors and resume is not allowed until all the descriptors are finished, such as in read retry operation or multiplane read operation. 0h:Resume after this descriptor is finished. 1h:Do not resume after this descriptor is finished. |  |  |  |  |  |  |  |  | 
+  | RO | 1 | Row Address Option. Enable 4-byte row address for polling descriptor. |  |  |  |  |  |  |  |  | 
+  | SI SI | 1 | Same as | in the regular descriptor format. See Table 29-4. |  |  |  |  |  |  |  | 
+## PAGE 522
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition(continued)
+[TABLE]
+  | Parameter | Bits | Description |  |  |  |  |  | 
+  | OPTION TCWAW | 28 | Option to control NAND flash sequence. OPTION[31] Option for loose chain control. 0h:No chain or the end of the loose chain. 1h:Chain with the next descriptor. The firmware can use the same DEV/LUN, or OPTION[27] Option to disable ALE signal for the address cycle. 0h:Set ALE to 1 for the address cycle. 1h:Clear ALE to 0 for the address cycle. Any address bytes are sent out with OPTION[26] Option to disable CLE signal for the second command cycle. 0h:Set CLE to 1 for the second command cycle. 1h:Clear CLE to 0 for the second command cycle. The second command cycles OPTION[25] Option to use vendor mode timing for the prefix command cycle, command cycle, and address cycle. 0h:Use normal AC timing. 1h: OPTION[24] Option for the CE chain. 0h:CE toggles between command cycles of the current descriptor and the gap 1h:CE keeps active between command cycles of the current descriptor and the OPTION[23] Option for the descriptor chain. 0h:No chain or the end of the chain. 1h:Chain with the next descriptor. The firmware should use the same CH/ OPTION[22] Option for tCWAW to refrain the first address cycle of Program type or the third 0h:Do not wait before starting the address cycle. 1h: | use a different DEV for the next descriptor. During execution, the hardware ensures that the chained descriptors within the same DEV are not intercepted by other descriptors. ALE low. This setting is applied to Asynchronous/Toggle1/DDR2 devices only. is sent out with CLE low.This setting is applied to Asynchronous/Toggle1/DDR2 devices only. Use vendor mode AC timing. VMT_T4instead of original T3/T4 setting. This setting is applied to Asynchronous/Toggle1/DDR2 devices only. to the next descriptor. gap to the next descriptor. See section 29.3.1,Descriptor Chain and CE Chain. DEV/LUN for the next descriptor. During execution, the hardware makes sure that the chained descriptors are not intercepted by other descriptors. address cycle of Read type. Wait based on | . | WE_N | timing is dictated by | VMT_T3 | and
+## PAGE 523
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition(continued)
+[TABLE](续)
+  | Parameter | Bits | Description (Continued) |  |  |  |  |  | 
+[PARA] OPTION[21:20] is for Read type ([1:0] = 0h) only.
+[PARA] DES_TYPE
+[PARA] 0h:Do not issue() command between
+[PARA] CHANGE READ COLUMNENHANCED
+[TABLE](续)
+  |  |  |  | address cycle (if | [19:18] is set) and the data shift-in. |  |  |  | 
+[PARA] OPTION
+[PARA] 1h:Issuecommand between address cycle (if
+[PARA] CHANGE READ COLUMN OPTION[19:18] is set) and the data shift-in.
+[PARA] 2h:Issuecommand between address
+[PARA] CHANGE READ COLUMN ENHANCED
+[PARA] cycle if[19:18] is set) and the data shift-in. OPTION
+[PARA] 3h:Issue (05h --- E0h) command between address
+[PARA] COL_ADDRROW_ADDR
+[PARA] cycle (if[19:18] is set and the data shift-in). OPTION See the note below Figure 29-13,OPTION for READ Type Operation (DES_TYPE[1:0] = 0h).
+[PARA] OPTION[19:18] is for Read type ([1:0] = 0h)) only.
+[PARA] DES_TYPE
+[TABLE](续)
+  |  |  | Option for address type during address cycle between 00h (if |  |  |  |  | OPTION | [17] is set)
+[PARA] and the() command (if[21:20]
+[PARA] CHANGE READ COLUMNENHANCEDOPTION is set).
+[PARA] 0h:Do not issue address cycle between 00h and theCHANGE READ COLUMN
+[PARA] () command. ENHANCED 1h:Issue column address and row address between 00h andCHANGE READ
+[TABLE](续)
+  |  |  |  | COLUMN( | ) command. |  |  |  | 
+[PARA] ENHANCED
+[PARA] 2h:Issue all-0 column address (0000h) and row address between 00h and the
+[PARA] CHANGE READ COLUMN() command.
+[PARA] ENHANCED
+[PARA] 3h:Reserved.
+[TABLE](续)
+  |  |  | OPTION[17] is for Read type ( Option for 00h issue. |  | DES_TYPE |  | [1:0] = 0h)) only. |  | 
+[PARA] 0h:Issue 00h command before data shift-in. 1h:Do not issue 00h command before data shift-in. OPTION[16:15] Option for the 3B prefix command. 0h:Do not issue prefix command before normal command sequence.
+[PARA] 1h:Issue 1-Byte prefix command from[7:0] before normal command
+[PARA] PREFIX_3B
+[PARA] sequence.
+[PARA] 2h:Issue 2-Byte prefix command from[15:0] before normal
+[PARA] PREFIX_3B
+[PARA] command sequence.
+[PARA] 3h:Issue 2-Byte prefix command from[23:0] before normal
+[PARA] PREFIX_3B
+[PARA] command sequence.
+[PARA] OPTION[14:13] is for Read type ([1:0] = 0h)) only.
+[PARA] DES_TYPE
+[PARA] Option for final status check after data shift-in. 0h:Do not perform final status check, and report the status fromREAD STATUS command before data shift-in. 1h:Perform final status check, and report the status fromREAD STATUS command before data shift-in. 2h:Perform final status check, and report the status from final status check. 3h:Perform final status check, and report the status from the combined value of
+[TABLE](续)
+  |  |  |  | final status check and | READ STATUS |  | command before data shift-in. |  | 
+## PAGE 524
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition(continued)
+[PARA] ParameterBitsDescription
+[PARA] (Continued) OPTION[12] Option for Fnh + 71h read status command type.
+[PARA] 0h:NFID sends read status command defined by.
+[PARA] SCMD
+[PARA] 1h:NFID send Fnh + 71h type read status command. OPTION[11] Option for the second command cycle. 0h:Issue the second command cycle. 1h:Do not issue the second command cycle. OPTION[10] Option for the first command cycle. 0h:Issue the first command cycle. 1h:Do not issue the first command cycle. OPTION[9]
+[PARA] Option forcommand addressing.
+[PARA] READ STATUS
+[PARA] 0h:Do not use address forcommand.
+[PARA] READ STATUS
+[PARA] 1h:Use row address forcommand.
+[PARA] READ STATUS
+[PARA] OPTION[8:7]
+[PARA] Option for interval counter to control the frequency ofcommand
+[PARA] READ STATUS
+[PARA] polling.
+[PARA] 0h:Do not issuecommand.
+[PARA] READ STATUS
+[PARA] 1h:Use(R1700E078h[11:8]) counter.
+[PARA] NFID_PCNT51
+[PARA] 2h:Use(R1700E078h[6:0]) counter.
+[PARA] NFID_PCNT52
+[PARA] 3h:Reserved. OPTION[6:3]
+[PARA] Option for wait counter to refrain the firstcommand after the second
+[PARA] READ STATUS
+[PARA] command cycle.
+[PARA] 0h:Do not wait before starting the firstcommand.
+[PARA] READ STATUS
+[PARA] 1h:Use(R1700E070h[13:8]) counter.
+[PARA] NFID_WCNT11
+[PARA] 2h:Use(R1700E070h[6:0]) counter.
+[PARA] NFID_WCNT12
+[PARA] 3h:Usecounter.
+[PARA] NFID_WCNT21_4
+[PARA] 4h:Use(R1700E072h[6:0]) counter.
+[PARA] NFID_WCNT22
+[PARA] 5h:Use(R1700E074h[13:8]) counter.
+[PARA] NFID_WCNT31
+[PARA] 6h:Use(R1700E074h[6:0]) counter.
+[PARA] NFID_WCNT32
+[PARA] 7h:Use(R1700E076h[13:8]) counter.
+[PARA] NFID_WCNT41
+[PARA] 8h:Use(R1700E076h[6:0]) counter.
+[PARA] NFID_WCNT42
+[PARA] 9h:Use(R1700E07Ah[13:8]) counter.
+[PARA] NFID_WCNT61
+[PARA] Ah:Use(R1700E07Ah[6:0]) counter.
+[PARA] NFID_WCNT62
+[PARA] Bh:Use(R1700E07Ch[13:8]) counter.
+[PARA] NFID_WCNT71
+[PARA] Ch:Use(R1700E07Ch[6:0]) counter.
+[PARA] NFID_WCNT72
+[PARA] Others:Reserved.
+## PAGE 525
+[TABLE_CAPTION] Table 29-6  Generic Descriptor Format Definition(continued)
+[TABLE]
+  | Parameter | Bits | Description (Continued) OPTION[2:0] Option for address type during address cycle after the first command cycle. 0h:Issue column address and 3-byte row address. 1h:Issue column address only. 2h:Issue 3-byte row address only. 3h:Do not issue address cycle. 4h:Issue the least significant byte of column address only. 5h:Issue 4-byte row address only. 6h:Issue column address and 4-byte row address. Others:Reserved. |  |  |  |  | 
+  | XF_COUNT XF_COUNT | 16 | Same as |  | in the regular descriptor format. See Table 29-4. |  |  | 
+  | START_COL_A START_COL_ADDR | 16 | Same as |  |  | in the regular descriptor format. See Table 29-4. |  | 
+  | DDR |  |  |  |  |  |  | 
+  | CMD1 | 8 | First Command Byte. This field is used for the first command byte. |  |  |  |  | 
+  | CMD2 | 8 | Second Command Byte. This field is used for the second command byte. |  |  |  |  | 
+  | SCMD READ STATUS | 8 | READ STATUS This field is used for the | Command Byte. |  |  | command byte. | 
+  | FAIL READ STATUS | 8 | FAIL. This field determines pass/fail status. 8-bit FAIL information is bit-wise compared to the NAND flash device status value, which is read by a If a bit of FAIL information is set to 1 and the corresponding NAND flash device status bit value is set to 1, then the descriptor is reported as a failure. |  |  |  |  | command.
+  | START_ROW_A32Data Transfer Start Row Address. |  |  |  |  |  |  | 
+  | DDR |  | The row address for the operation. |  |  |  |  | 
+## PAGE 526
+[PARA] Figure 29-13 and Figure 29-14 illustrate howcontrols NAND flash interface
+[PARA] OPTION
+[PARA] sequences.
+[FIG_CAPTION] Figure 29-13  OPTION for READ Type Operation (DES_TYPE[1:0] = 0h)
+[FIGURE img/fig_p0526_118.png]
+## PAGE 527
+[PARA] Note:To issue a random data out or a(enhanced) command, program the
+[PARA] CHANGE_READ_COLUMN
+[PARA] firmware to use[21:20] instead ofor CMD2. For example, if the firmware is programmed
+[PARA] OPTIONCMD1
+[PARA] to issue acommand (05h - COL -E0h), set[10] = 1h,[2:0] =
+[PARA] CHANGE_READ_COLUMNOPTIONOPTION
+[PARA] 3h or[11] = 1h so thator CMD2 are not issued. Set[21:20] = 1h to issue the
+[PARA] OPTIONCMD1OPTION CHANGE_READ_COLUMNcommand.
+[PARA] Figure 29-14for Program and Erase Type Operation (DES_TYPE[1:0] = 1h or 2h)
+[PARA] OPTION
+## PAGE 528
+[PARA] Figure 29-15 provides some examples to show how to use the generic descriptor format.
+[FIG_CAPTION] Figure 29-15  Generic Format Examples
+[FIGURE img/fig_p0528_106.png]
+[PARA] <INDEX> x: don t care
+[PARA] For the best results, use the Read type ([1:0] = 0h) for READ STATUS and READ
+[PARA] DES_TYPE
+[PARA] STATUS ENHANCED.
+## PAGE 529
+[PARA] 29.2.6.4Generic-Flexible Descriptor Format (DES_TYPE[1:0] = 3h)
+[PARA] When[1:0] = 3h, the generic descriptor can control each NAND interface signal DES_TYPE directly to have full flexibility on the NAND control. The number of data transfers is limited to 4 bytes. See chapter 30,NAND Flash Interface Driver, for the details of the generic
+[PARA] descriptor format with[1:0] = 3h.
+[PARA] DES_TYPE
+[PARA] Figure 29-16 shows the generic descriptor format. All the reserved bits are programmed to 0.
+[FIG_CAPTION] Figure 29-16  Generic-Flexible Descriptor Format
+[FIGURE img/fig_p0529_180.png]
+[PARA] Table 29-7 provides definitions for each parameter.
+[TABLE_CAPTION] Table 29-7  Generic-Flexible Descriptor Format Definition
+[TABLE]
+  | Parameter | Bit | Description | 
+  | FD | 1 | Same as in the regular descriptor format. | 
+  | LD | 1 | Same as in the regular descriptor format. | 
+  | GF | 1 | Data Direction. 0h:Program to NAND device. 1h:Read from NAND device. | 
+  | DV | 1 | Same as in the regular descriptor format. | 
+  | PA DES_TYPE | 1 | Path Direction. This bit must be 1 for generic descriptor format with | [1:0] = 3h.
+  | DF | 2 | Descriptor Format. This bit should be 10b for generic descriptor format. | 
+## PAGE 530
+[TABLE_CAPTION] Table 29-7  Generic-Flexible Descriptor Format Definition
+[TABLE]
+  | Parameter | Bit | Description |  |  |  |  |  | 
+  | DES_TYPE target availability by checking CE only. | 4 | DES_TYPE 0h:Normal Operation. The NAND flash interface determines the 1h:Multi-LUN operation.The NAND flash interface determines the |  | [3] indicates multi-LUN operation. |  |  |  | 
+[PARA] target availability by checking CE and LUN information from FLEX_LUN_NUM. DES_TYPE[2] is reserved.
+[TABLE](续)
+  | CH | 4 | Same as in the regular descriptor format. | 
+  | DEV | 4 | Same as in the regular descriptor format. | 
+  | FLEX_LUN_NUM | 3 | This field is to specify the LUN number the flexible descriptor targets when the firmware uses chain on flexible descriptor. | 
+[PARA] ZERO1Same asin the regular descriptor format. See Table 29-4.
+[PARA] ZERO
+[TABLE](续)
+  | 2BT0 | 1 | Two-bit Type 0. | 
+  | OR1 | 1 | Same as in the regular descriptor format. | 
+  | DG | 1 | Same as in the regular descriptor format. | 
+  | TRACK_ID | 11 | Same as in the regular descriptor format. | 
+  | DQ0–DQ15 | 8 | DQ value. One of the DQ value is output to the NAND interface based on the command memory contents. See chapter 30,NAND Flash Interface Driver. | 
+[PARA] OPT[24:23]2Same as in the generic descriptor format with[1:0] = 0h, 1h,
+[PARA] DES_TYPE
+[PARA] and 2h.
+[PARA] See theTable
+[PARA] OPTION[24] and[23] descriptions in
+[PARA] OPTION
+[PARA] 29-6,Generic Descriptor Format Definition.
+[TABLE](续)
+  | OPT[31] | 1 | Same as in the generic descriptor format with DES_TYPE[1:0] = 0h, 1h, and 2h. | 
+[PARA] See theTable 29-6,Generic Descriptor OPTION[31] description in Format Definition.
+[TABLE](续)
+  | START_CMD_PTR | 8 | Start Command Pointer. This field indicates the start location of command memory. See chapter 30,NAND Flash Interface Driver. | 
+[PARA] 29.2.7Command Hierarchy on a LUN
+[PARA] The NAND flash interface command hierarchy to be executed on a LUN is illustrated below.
+[PARA] Command layer 1 consists of descriptors, which are the minimum command units to access the NAND device.
+[PARA] Command layer 2 consists of descriptor chains and/or descriptors. Some descriptors to a LUN need to be consecutively executed within either CE or CH and are grouped as a descriptor chain. The descriptor chain feature is implemented as a NAND flash interface driver arbitration scheme to be executed. There are two chain types:
+## PAGE 531
+[BULLET] Tight chain—The descriptors in a tight chain must be consecutively executed to the CH.
+[BULLET] Loose chain—The descriptors in a loose chain must be consecutively executed to the CE.
+[PARA] Command layer 3 consists of descriptor groups. The descriptors in a descriptor group must be consecutively executed to the LUN and cannot be interrupted by other descriptors to the same LUN.
+[FIG_CAPTION] Figure 29-17  Command Hierarchy on a LUN
+[TABLE](续)
+  | Layer 3 |  | DES Group |  |  |  |  |  | 
+[PARA] Layer 2DES ChainDES
+[PARA] Layer 1DESDESDES
+## PAGE 532
+[H2] 29.3Sequencer Features
+[PARA] This section describes the following features:
+[BULLET] Descriptor Chain and CE Chain
+[BULLET] Auxiliary Data or Metadata
+[BULLET] Host LBA Data
+[BULLET] NAND Flash Page-to-AU Ratio
+[BULLET] RAID Command
+[BULLET] Streaming and Media Queue
+[BULLET] ECU Deep-Retry
+[BULLET] Command Enhancement
+[BULLET] Physical Channel Remapping
+[BULLET] Physical CE Remapping
+[BULLET] Error Count Logging
+[BULLET] NAND Busy Time Monitoring
+[BULLET] Data Path Protection
+[BULLET] NAND Sequence List
+[BULLET] Histogram Data Collection for ECU Errors
+[BULLET] Prefix Scrambler Seed
+[BULLET] Descriptor Group
+[BULLET] Hardware Linked List Support
+[BULLET] Encoder Data Done

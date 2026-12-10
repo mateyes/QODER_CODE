@@ -1,0 +1,331 @@
+## PAGE 341
+[H2] 27.2Setting Up the ECU
+[PARA] This section describes the data input and output format of the ECU and explains how to set up the ECU.
+[PARA] 27.2.1Input Data Format to ECU on Program (Output from ECU on Read)
+[PARA] During program operations, the ECU receives data from the DDR and internal SRAM memory. The ECU receives auxiliary data/metadata based on configuration, and user data as input. The block of data that the ECU encodes and decodes as one unit is called an allocation unit (AU).
+[PARA] 27.2.1.1Auxiliary Data
+[PARA] Auxiliary data is transferred to the ECU through the sequencer AUX FIFO or DDR and internal SRAM memory according to the descriptor AHM bit settings. When the auxiliary data is configured, the ECU inserts the data at the beginning of the AU. An AU can have either auxiliary data or metadata, but not both.
+[PARA] The first 4, 8, or 12 bytes of auxiliary data or metadata can be compared against the reference data provided to the ECU through the sequencer during read operations.
+[PARA] Write a 1 to(R1700D004h[3]) to configure the ECU to transfer auxiliary
+[PARA] SQCR_AUX_META_SEL
+[PARA] data.
+[PARA] When(R1700D004h[3]) = 1h, set(R1700D004h
+[PARA] SQCR_AUX_META_SELSQCR_AUX_SIZE_OPT [2:1]) as follows:
+[BULLET] 0h if there is no auxiliary data
+[BULLET] 1h for 4 bytes of auxiliary data
+[BULLET] 2h for 8 bytes of auxiliary data
+[BULLET] 3h for 12 bytes of auxiliary data
+[PARA] 27.2.1.2Metadata
+[PARA] Metadata is usually a larger block of data transferred to the ECU by linked-list programming. Metadata is expected to come before user data. An AU can have either auxiliary data or metadata, not both.
+[PARA] The first 4, 8, or 12 bytes of metadata can be compared against the reference data provided to the ECU through the sequencer during read operations.
+[PARA] Write a 0 to(R1700D004h[3]) to configure the ECU to transfer
+[PARA] SQCR_AUX_META_SEL
+[PARA] metadata.
+[PARA] When(R1700D004h[3])0h, program AU Format register
+[PARA] SQCR_AUX_META_SEL= ECU_AUFMT_META_SIZE(R1700C016h[9:0]) to configure the size of the metadata. The maximum supported metadata size is 468 bytes.
+[PARA] Meta MPECC can be enabled to protect the metadata between the host and ECU. See section 27.3,Memory Protection ECCfor more information.
+## PAGE 342
+[PARA] 27.2.1.3User Data
+[PARA] User data consists of one or multiple host sectors. Each host sector consists of the following components listed in data order: Host sector data, buffer CRC (BCRC), host LBA, and host MPECC.
+[BULLET] Host sector data
+[PARA] Host sector data size is configured by(R1700C012h
+[PARA] ECU_AUFMT_HOST_SECTOR_SIZE
+[PARA] [13:0]). Theis part of the ECU AU Format register configuration.
+[PARA] ECU_AUFMT
+[BULLET] Buffer CRC A 4-byte BCRC is appended at the end of the sector data. The BCRC is configured by ECU_AUFMT_BCRC_EN(R1700C010h[15])under the ECU. The ECU treats this field as part of the data.
+[BULLET] Host LBA The HLBA size definition under the ECU is configured byECU_AUFMT_HLBA_MODE (R1700C010h[3:2]). Valid HLBA sizes are 0, 4, or 8 bytes.
+[BULLET] Host MPECC
+[PARA] Host MPECC is configured by(R1700C010h[0]).
+[PARA] ECU_AUFMT_HOST_MPECC_EN
+[PARA] The number of sectors per AU is configured byECU_AUFMT_AU_NUM_HOST_SECTOR (R1700C014h[9:0]).
+[PARA] 27.2.2Output Data Format from ECU on Program (Input from ECU on READ)
+[PARA] During normal flash program operations, if the configuration is set as described in sections 27.2.2.1 through 27.2.2.3, the ECU sends the following data and parity to the NFID module:
+[BULLET] Auxiliary data or metadata, if it exists
+[BULLET] Meta Media CRC, if enabled
+[BULLET] User data
+[BULLET] AU Media CRC, if enabled
+[BULLET] LDPC code parity
+[PARA] 27.2.2.1Auxiliary Data or Metadata, and User Data
+[PARA] Auxiliary data, metadata, and user data are kept in the data stream and sent to the flash controller. Some of the HLBA field may be stripped off. See section 27.4.3,Host LBA Strip Optionfor details.
+[PARA] 27.2.2.2Media CRC
+[PARA] META_MCRCis the media CRC (MCRC) on the metadata. Enableusing
+[PARA] META_MCRC
+[PARA] ECU_AUFMT_META_MCRC_EN(R1700C024h[8]). If= 1h, the ECU
+[PARA] ECU_AUFMT_META_MCRC_EN
+[PARA] appends a 4-byte CRC after the metadata. See section 27.7,Media CRCfor details.
+[PARA] AU_MCRCis the media CRC on the AU. EnableusingECU_AUFMT_AU_MCRC_EN
+[PARA] AU_MCRC
+[PARA] (R1700C020h[5]). When(R1700C020h[5]) = 1h, the ECU
+[PARA] ECU_AUFMT_AU_MCRC_EN
+[PARA] appends a 4-byte CRC for each AU. This CRC covers auxiliary data OR
+[PARA] metadata +, and user data. There is an increased size 6-byte CRC option. When
+[PARA] META_MCRC
+## PAGE 343
+[PARA] ECU_AUFMT_AU_MCRC_EN(R1700C020h[5]) = 1h andECU_AUFMT_AU_MCRC_SIZE_OPT (R1700C020h[7]) = 1, ECU appends a 6-byte CRC for each AU. See section 27.7,Media CRCfor details.
+[PARA] 27.2.2.3LDPC Code Parity
+[PARA] When the LDPC encoding is enabled, the ECU appends the LDPC code parity to each of the
+[PARA] codewords inside one AU, which covers auxiliary data or metadata, if it exists;,
+[PARA] META_MCRC
+[PARA] if enabled; user data; and, if enabled. Figure 27-3 shows an example of the AU data
+[PARA] AU_MCRC
+[PARA] format.
+[FIG_CAPTION] Figure 27-3  AU Data Format Example
+[FIGURE img/fig_p0343_208.png]
+[PARA] See section 27.8.3,Iterative Encoder and Decoder Setupfor details.
+[PARA] 27.2.3ECU Supported Code Rate
+[PARA] The code rate is defined as 1 - (LDPC parity bytes/codeword bytes). Because the ECU supports a maximum of 384 parity bytes and 2700 codeword bytes, the code rate support falls in the range of 0.85 to 0.953.
+[PARA] Table 27-1 through Table 27-6 provide calculation results based on differentAU_FORMAT values, which can be set by the firmware.
+[TABLE_CAPTION] Table 27-1  Supported Format Example 1
+[TABLE]
+  | AU_FORMATValues |  | Calculation Results | 
+  | •Host sector size + BCRC (if any) = 520B•Total data payload = 4172B |  |  | 
+  | • | Number of sectors per AU = 8 | • | Total AU size budget = 4416B
+  | • | HLBA = 4B (keep 1 per AU) | • | Spare per AU = 244B
+  | • | AUX = 4B | • | Spare per 2K codeword = 122B
+  | • | MCRC = 4B | • •Code rate = ~0.944 | Spare of HW compatible code = 120B
+## PAGE 344
+[TABLE_CAPTION] Table 27-2  Supported Format Example 2
+[TABLE]
+  | AU_FORMATValues |  | Calculation Results | 
+  | •Host sector size + BCRC (if any) = 512B•Total data payload = 4172B |  |  | 
+  | • | Number of sectors per AU = 8 | • | Total AU size budget = 4416B
+  | • | HLBA = 4B (keep 1 per AU) | • | Spare per AU = 308B
+  | • | AUX = 4B | • | Spare per 2K codeword = 154B
+  | • | MCRC = 4B | • •code rate = ~0.932 | Spare of HW compatible code = 150B
+[TABLE_CAPTION] Table 27-3  Supported Format Example 3
+[TABLE]
+  | AU_FORMATValues |  | Calculation Results | 
+  | •Host sector size + BCRC (if any) = 502B•Total data payload = 4028B |  |  | 
+  | • | Number of sectors per AU = 8 | • | Total AU size budget = 4416B
+  | • | HLBA = 4B (keep 1 per AU) | • | Spare per AU = 388B
+  | • | AUX = 4B | • | Spare per 2K codeword = 194B
+  | • | MCRC = 4B | • •Code rate = ~0.912 | Spare of HW compatible code = 192B
+[TABLE_CAPTION] Table 27-4  Supported Format Example 4
+[TABLE]
+  | AU_FORMATValues |  | Calculation Results | 
+  | •Host sector size + BCRC (if any) = 580B•Total data payload = 4668B |  |  | 
+  | • | Number of sectors per AU = 8 | • | Total AU size budget = 5272B
+  | • | HLBA = 4B (keep 1 per AU) | • | Spare per AU = 604B
+  | • | META = 20B | • | Spare per 2K codeword = 302B
+  | • | MCRC = 4B | • •code rate = ~0.886 | Spare of HW compatible code = 300B
+[TABLE_CAPTION] Table 27-5  Supported Format Example 5
+[TABLE]
+  | AU_FORMATValues |  | Calculation Results | 
+  | •Host sector size + BCRC (if any) = 4096•Total data payload = 4108B |  |  | 
+  | • | Number of sectors per AU = 1 | • | Total AU size budget = 4416B
+  | • | HLBA = 4B (keep 1 per AU) | • | Spare per AU = 308B
+  | • | AUX= 4B | • | Spare per 2K codeword = 154B
+  | • | MCRC = 4B | • •code rate = ~0.932 | Spare of HW compatible code = 150B
+## PAGE 345
+[TABLE_CAPTION] Table 27-6  Example of Format not Supported
+[TABLE]
+  | AU_FORMATValues |  | Calculation Results | 
+  | •Host sector size + BCRC (if any) = 524B•Total data payload = 4108B |  |  | 
+  | • | Number of sector per AU = 8 | • | Total AU size budget = 4416B
+  | • | HLBA = 4B (keep 1 per AU) | • | Spare per AU = 212B
+  | • | AUX = 4B | • | Spare per 2K codeword = 106B
+  | • 27.2.4Flexible AU Format | MCRC = 4B | • •Code rate = ~0.954 | Spare of HW compatible code = 102B
+  | The flexible AU format feature allows the firmware option to mix operations on different data |  |  | 
+  | formats or different ECU configurations. |  |  | 
+  | For example, as shown in Table 27-7, the firmware can configure three different AU formats. |  |  | 
+  | Firmware can issue program or read operation by mixing different configurations. |  |  | 
+[TABLE_CAPTION] Table 27-7  Example of Three Different AU Formats that Can Be Mixed*
+[TABLE]
+  | AU_FORMAT | HOST_SEC TOR_SIZE | ECU_AUFM T_AU_NUM _HOST_SE CTOR (R1700C01 4h[9:0]) |  | META_SIZE | META _MCR C | AU_MCRC | ECC_ITR_CO DE_SEL |  | 
+  | 1 | 0 | 0 |  | 468 bytes | 1 | 0 | 0 |  | 
+  | 2 | 512 bytes | 8 |  | 80 bytes | 1 | 0 | 1 |  | 
+  | 3 | 512 bytes | 8 |  | 80 bytes | 0 | 1 | 2 |  | 
+  | *The values in this table assume that firmware is using metadata andSQCR_AUX_META_SEL (R1700D004h[3]) is 0h. 27.2.4.1AU Format Settings |  |  |  |  |  |  |  |  | 
+  | Up to 32 sets of different AU formats can be programmed for the ECU. Each set is pointed |  |  |  |  |  |  |  |  | 
+  | to by ECU_AU_FORMAT_CONF_PTR |  |  | (R1700C01Eh[4:0]). The ECU configurations supported for |  |  |  |  |  | 
+  | flexible AU format are listed in section 27.2.4.2,Supported Flexible AU Format |  |  |  |  |  |  |  |  | 
+  | Configurations. |  |  |  |  |  |  |  |  | 
+  | The firmware programs AU_FORMAT [4:0] |  |  |  | on the descriptor for each AU to select the AU format |  |  |  |  | 
+  | being used during program or read operations. The ECU receives the |  |  |  |  |  |  | AU_FORMAT | selection | 
+  | from the sequencer and processes the data base on the selected configurations. |  |  |  |  |  |  |  |  | 
+  | The AU_FORMAT | is passed from the descriptor to the ECU. The ECU selects the |  |  |  |  |  |  |  | 
+  | corresponding configuration information from the ECU registers, based on AU_FORMAT, |  |  |  |  |  |  |  |  | and
+  | then passes it to the ECU engine. |  |  |  |  |  |  |  |  | 
+## PAGE 346
+[PARA] 27.2.4.2Supported Flexible AU Format Configurations
+[PARA] Up to 32 sets of configurations are supported in the ECU. To program and read each set of
+[PARA] configurations, set(R1700C01Eh[4:0]) to the intended
+[PARA] ECU_AU_FORMAT_CONF_PTR
+[PARA] AU_FORMATfirst, and then program and read the flexible AU format configuration register fields listed in Table 27-8.
+[PARA] Table 27-8 shows the ECU parameters that can be configured for each flexible AU format.
+[TABLE_CAPTION] Table 27-8  Flexible AU Format Register Configuration Fields
+[PARA] Field
+[PARA] ECU_AUFMT_AU_ECC_ITR_CODE_SEL(R1700C008h[13:12]) ECU_AUFMT_AU_ECC_ENC_DEC_DIS(R1700C008h[11]) ECU_AUFMT_DEC_BYPASS_EN(R1700C008h[5]) ECU_AUFMT_MCRC_PAR_INV_DIS(R1700C008h[3]) ECU_AUFMT_MEDIA_INV_DIS(R1700C008h[2]) ECU_AUFMT_MEDIA_AU_FIT_EN(R1700C008h[0]) ECU_AUFMT_BCRC_EN(R1700C010h[15]) ECU_AUFMT_ONE_ACCUM_ENABLE(R1700C010h[14]) ECU_AUFMT_ONE_ACCUM_TARGET(R1700C010h[13:12]) ECU_AUFMT_SEP_MODE_EN(R1700C010h[10]) ECU_AUFMT_META_MPECC_CHK_EN(R1700C010h[9]) ECU_AUFMT_HOST_MPECC_CHK_EN(R1700C010h[8]) ECU_AUFMT_HLBA_INSERT_OPT(R1700C010h[7]) ECU_AUFMT_HLBA_STRIP_MODE(R1700C010h[5:4]) ECU_AUFMT_META_MPECC_EN(R1700C010h[1]) ECU_AUFMT_HOST_MPECC_EN(R1700C010h[0]) ECU_AUFMT_HOST_SECTOR_SIZE(R1700C012h[13:0]) ECU_AUFMT_AU_NUM_HOST_SECTOR(R1700C014h[9:0]) ECU_AUFMT_SCR_SEED_SRC(R1700C01Ch[7:5]) ECU_AUFMT_SCR_EN(R1700C01Ch[4]) ECU_AUFMT_SCR_META_INV_EN(R1700C01Ch[3]) ECU_AUFMT_RDEC_1BIT_FRT_BAD_CW_ABORT_DIS(R1700C020h[15]) ECU_AUFMT_IDEC_1BIT_BAD_CW_ABORT_DIS(R1700C020h[14]) ECU_AUFMT_AU_ECC_ITR_MAX_NUM_ITER_OPT_SEL(R1700C020h[13:12]) ECU_AUFMT_ITR_AULOG_CW_SELECT(R1700C020h[11:8]) ECU_AUFMT_AU_MCRC_SIZE_OPT(R1700C020h[7]) ECU_AUFMT_1BIT_IDEC_RDEC_SEL(R1700C020h[6]) ECU_AUFMT_AU_MCRC_EN(R1700C020h[5]) ECU_AUFMT_RDEC_1BIT_FRT_EN(R1700C020h[4]) ECU_AUFMT_RDEC_2BIT_FRT_EN(R1700C020h[3])
+## PAGE 347
+[TABLE_CAPTION] Table 27-8  Flexible AU Format Register Configuration Fields(continued)
+[PARA] Field
+[PARA] ECU_AUFMT_AU_ECC_NUM_CW(R1700C020h[2:0]) ECU_AUFMT_MEDIA_AU_SIZE(R1700C022h[14:0]) ECU_AUFMT_META_MCRC_EN(R1700C024h[8]) ECU_AUFMT_IDEC_1BIT_FORCE_FAIL(R1700C026h[15:12]) ECU_AUFMT_IDEC_2BIT_FORCE_FAIL(R1700C028h[15:12]) ECU_AUFMT_ERASE_PAGE_COUNTING_ZERO(R1700C02Eh[12]) ECU_AUFMT_ERASE_PG_DET_THR(R1700C02Eh[11:0])
+## PAGE 348
+[H2] 27.3Memory Protection ECC
+[PARA] The function of the memory protection error correction code (MPECC) is to protect the memories on the data path between the host and the ECU. During a program operation, the ECU checks the Meta MPECC and Host MPECC when metadata and host data are read from the DDR and internal SRAM memory with Meta MPECC check enabled
+[PARA] ((R1700C010h[9]) = 1h) and Host MPECC check enabled ECU_AUFMT_META_MPECC_CHK_EN
+[PARA] ((R1700C010h[8]) = 1h). During a Read operation, the ECU_AUFMT_HOST_MPECC_CHK_EN ECU inserts the Meta MPECC and Host MPECC after the corresponding metadata and Host data respectively.
+[PARA] Figure 27-4 illustrates the data path between the DDR and internal SRAM memory and the
+[PARA] ECU with Host MPECC enabled ((R1700C010h[0]) = 1h) and
+[PARA] ECU_AUFMT_HOST_MPECC_EN
+[PARA] Meta MPECC enabled ((R1700C010h[1]) = 1h).
+[PARA] ECU_AUFMT_META_MPECC_EN
+[FIG_CAPTION] Figure 27-4  Data Format between the DDR and internal SRAM Memory and the ECU with Meta
+[FIGURE img/fig_p0348_262.png]
+[PARA] MPECC and Host MPECC Enabled
+[PARA] When the RAID turn around command is triggered (see section 29.3.5,RAID Command) during Read operations the ECU transfers an entire AU of data with MPECC parity added from the RAID buffer to DDR and internal SRAM memory; then during Program operations, it reads back the data and then performs an MPECC check for the AU data moving from DDR and internal SRAM memory to the RAID buffer. When ECU detects the MPECC error, it does not stall or revoke the data transfer for the error AU. In other words, the ECU and FCT always finishes the data transfer to NAND even if there is an MPECC error.
+[PARA] 27.3.1MPECC Data Calculation
+[PARA] The calculation of MPECC uses an RS16 ECC (T = 3) to calculate the MPECC data (12-byte parity data). For the metadata MPECC, the payload to calculate the RS16 parity data (Meta
+[PARA] MPECC) includes the metadata by programming(R1700D004h[3]) =
+[PARA] SQCR_AUX_META_SEL
+## PAGE 349
+[PARA] 0 and(= multiple of 4 bytes. For Host data MPECC, ECU_AUFMT_META_SIZER1700C016h[9:0])
+[PARA] when BCRC is enabled ((R1700C010h[15]) and HLBA is enabled
+[PARA] ECU_AUFMT_BCRC_EN
+[PARA] ((R1700C010h[3:2]) = 1 or 2), the payload to calculate the RS16 ECU_AUFMT_HLBA_MODE parity data (host MPECC) includes host sector data, 4-byte BCRC, and 4-byte or 8-byte HLBA data. Figure 27-5 illustrates the payload for the calculation of Meta MPECC and Host MPECC.
+[FIG_CAPTION] Figure 27-5  Payload to Calculate Meta MPECC and Host MPECC
+[FIGURE img/fig_p0349_168.png]
+## PAGE 350
+[PARA] 27.3.2MPECC Error Status
+[PARA] The ECU reports an MPECC error status per AU during Program operations. An AU might consist of one or more MPECC codewords (RS16), as illustrated in Figure 27-6. MPECC codeword 1 in Figure 27-6 consists of metadata. If metadata MPECC is not enabled
+[PARA] ((R1700C010h[9]) = 0h), codeword 1 does not exist. ECU_AUFMT_META_MPECC_CHK_EN Codeword 2 and codeword 3 each consist of a sector of host data with BCRC and HLBA.
+[FIG_CAPTION] Figure 27-6  ECU Consisting of Three MPECC (RS16) Codewords
+[FIGURE img/fig_p0350_175.png]
+[PARA] 27.3.2.1MPECC Error Status and Syndrome Report
+[PARA] The MPECC error information includes the following items:
+[BULLET] Total number of error codewords ((R1700C220h[9:0])
+[PARA] ECU_ENC_MPECC_ERR_CW_CNT
+[BULLET] First two error sector indexes ((R1700C222h[9:0]) and
+[PARA] ECU_ENC_MPECC_ERR_CW_NUM1
+[BULLET] ECU_ENC_MPECC_ERR_CW_NUM2(R1700C224h[9:0]))
+[BULLET] First two error syndromes ((R1700C226h[15:0]) through
+[PARA] ECU_ENC_MPECC_ERR_CW1_SYND0
+[BULLET] ECU_ENC_MPECC_ERR_CW1_SYND5(R1700C230h[15:0]) and ECU_ENC_MPECC_ERR_CW2_SYND0(R1700C232h[15:0]) through ECU_ENC_MPECC_ERR_CW2_SYND5(R1700C23Ch[15:0]))
+[PARA] The ECU reports an MPECC error to(R1700C040h[1]) when the ECU
+[PARA] ECU_MPECC_ERR
+[PARA] detects errors on any of the MPECC codewords inside the AU reading from the host side.
+[PARA] When MPECC errors are detected, the ECU records the following information:
+[BULLET] The number of error MPECC codewords to(R1700C220h
+[PARA] ECU_ENC_MPECC_ERR_CW_CNT
+[BULLET] [9:0])
+[BULLET] The syndromes from up to two MPECC codewords tox
+[PARA] ECU_ENC_MPECC_ERR_CW1_SYND
+[BULLET] (R1700C226h[15:0] toR1700C230h[15:0]) and toECU_ENC_MPECC_ERR_CW2_SYNDx (R1700C232hR1700C23Ch
+[PARA] to
+[PARA] Each erroneouscodeword corresponds to six 16-bit symbols of syndromes.
+[PARA] MPECC
+[PARA] ECU_ENC_MPECC_ERR_CW_NUM1(R1700C222h[9:0]) andECU_ENC_MPECC_ERR_CW_NUM2 (R1700C224h[9:0]) indicate the syndrome from which the MPECC codewords inside the AU
+[PARA] originate. For example, a value of 2h for(R1700C222h[9:0])
+[PARA] ECU_ENC_MPECC_ERR_CW_NUM1
+[PARA] indicates that the first set of the syndromes corresponds to the second MPECC codeword of the corresponding ECU.
+[PARA] When(R1700C040h[1]) = 1h andECU_MPECC_ERR_STATUS_INVALID ECU_MPECC_ERR (R1700C040h[3]) = 1h, the firmware fetches the MPECC error information from the registers.
+## PAGE 351
+[PARA] Due to limited hardware resources, the ECU can only hold up to two MPECC codeword
+[PARA] syndromes. When(R1700C040h[1]) is 1h, firmware should check
+[PARA] ECU_MPECC_ERR
+[PARA] ECU_MPECC_ERR_STATUS_INVALID(R1700C040h[3]) to confirm whether the syndromes stored in the following fields are valid.
+[TABLE_CAPTION] Table 27-9  Error Codeword Syndrome Fields
+[TABLE]
+  | Codeword1 |  |  | Codeword2 | 
+  | ECU_ENC_MPECC_ERR_CW1_SYND0 |  |  | ECU_ENC_MPECC_ERR_CW2_SYND0 | 
+  | (R1700C226h[15:0]) |  |  | (R1700C232h[15:0]) | 
+  | ECU_ENC_MPECC_ERR_CW1_SYND1 |  |  | ECU_ENC_MPECC_ERR_CW2_SYND1 | 
+  | (R1700C228h[15:0]) |  |  | (R1700C234h[15:0]) | 
+  | ECU_ENC_MPECC_ERR_CW1_SYND2 |  |  | ECU_ENC_MPECC_ERR_CW2_SYND2 | 
+  | (R1700C22Ah[15:0]) |  |  | (R1700C236h[15:0]) | 
+  | ECU_ENC_MPECC_ERR_CW1_SYND3 |  |  | ECU_ENC_MPECC_ERR_CW2_SYND3 | 
+  | (R1700C22Ch[15:0]) |  |  | (R1700C238h[15:0]) | 
+  | ECU_ENC_MPECC_ERR_CW1_SYND4 |  |  | ECU_ENC_MPECC_ERR_CW2_SYND4 | 
+  | (R1700C22Eh[15:0]) |  |  | (R1700C23Ah[15:0]) | 
+  | ECU_ENC_MPECC_ERR_CW1_SYND5 |  |  | ECU_ENC_MPECC_ERR_CW2_SYND5 | 
+  | (R1700C230h[15:0]) |  |  | (R1700C23Ch[15:0]) | 
+  | For RAID turnaround operations, the ECU only reports the MPECC error to MPECC_ERR |  |  |  | ; the
+  | MPECC error information is not stored, so thatECU_MPECC_ERR_STATUS_INVALID |  |  |  | 
+  | (R1700C040h[3]) = 0h. The firmware should not fetch the MPECC error information from |  |  |  | 
+  | registers. 27.3.2.2MPECC Error Interrupt |  |  |  | 
+  | When ECU_STOP_ON_MPECC_ERR |  | (R1700C002h[1]) = 1h, the ECU interrupts the Sequencer |  | 
+  | by sending an ENC_ECU_FAIL | signal if it finds that the corresponding AU has an MPECC error. |  |  | 
+  | The Sequencer then interrupts the firmware by track error interrupt. 27.3.3Firmware Correction after an MPECC Error |  |  |  | 
+  | When an MPECC error is detected, the firmware halts operation. The firmware corrects data |  |  |  | 
+  | on the DDR and internal SRAM memory and retries the Program operation with data read |  |  |  | 
+  | from the DDR and internal memory. |  |  |  | 
+## PAGE 352
+[H2] 27.4Host LBA
+[PARA] The expected location of the HLBA is at the end of each host sector data. The HLBA is expected to be one or two sets of consecutive numbers within an AU. The ECU can be configured to perform an HLBA compare during program operations. The ECU can also be configured to strip all or some of the HLBA during program operations to save space on the media. If the HLBA is stripped away during program operations, the ECU appends the HLBA back to the data stream during a read operation.
+[PARA] Figure 27-7 shows an example of the ECU performing an HLBA comparison before it strips the HLBA. After the HLBA is stripped away, the remaining user data is passed to the downstream logic. On the read path, the HLBA is automatically appended back into the data stream.
+[FIG_CAPTION] Figure 27-7  HLBA Operations on the Data Path
+[FIGURE img/fig_p0352_249.png]
+[PARA] PROGRAM path READ path
+[PARA] 27.4.1Host LBA Set-Up
+[PARA] The ECU can use 0, 4, or 8 bytes of HLBA per host sector. ProgramECU_AUFMT_HLBA_MODE (R1700C010h[3:2]) to configure the HLBA size.
+[PARA] 27.4.2Host LBA Compare on Program
+[PARA] The ECU can be configured to check the HLBA on the program path.
+## PAGE 353
+[PARA] The firmware provides one or two reference HLBAs for each AU through the sequencer
+[PARA] based on the field(R1700D004h[0]). This reference HLBA should
+[PARA] SQCR_HLBA_TWO_LBA_EN
+[PARA] be the expected HLBA of the first host sector of the corresponding AU. The ECU automatically increments the reference HLBA while comparing each sector’s HLBA, as shown in Figure 27-8.
+[FIG_CAPTION] Figure 27-8  HLBA Compare With One Set of Consecutive HLBAs
+[FIGURE img/fig_p0353_156.png]
+[PARA] If a second reference HLBA exists, it should be the expected HLBA of the (N/2+1) sector of the corresponding AU, where N is the number of sectors within this AU. Write a 1 to SQCR_HLBA_TWO_LBA_EN(R1700D004h[0]) to enable the second reference HLBA as shown in Figure 27-9.
+[FIG_CAPTION] Figure 27-9  HLBA Compare With Two Sets of Consecutive HLBAs
+[FIGURE img/fig_p0353_342.png]
+[PARA] 27.4.3Host LBA Strip Option
+[PARA] The ECU can use the following HLBA strip options:
+[BULLET] No HLBA strip
+[BULLET] Strip all HLBA
+[BULLET] Keep the first HLBA
+## PAGE 354
+[PARA] Program(R1700C010h[5:4]) to 0h for no HLBA stripping. The
+[PARA] ECU_AUFMT_HLBA_STRIP_MODE
+[PARA] ECU keeps all of the HLBA data in the data stream, and all of the HLBA is written to the media. Figure 27-10 shows an example of the no HLBA strip option.
+[FIG_CAPTION] Figure 27-10  Example of No HLBA Stripping when(R1700C010h
+[FIGURE img/fig_p0354_131.png]
+[PARA] ECU_AUFMT_HLBA_STRIP_MODE
+[PARA] [5:4]) is 0h
+[PARA] Program(R1700C010h[5:4]) to 1h to strip all HLBA. The ECU
+[PARA] ECU_AUFMT_HLBA_STRIP_MODE
+[PARA] strips all of the HLBA from the data stream during program operations and appends the all-one pattern to the HLBA field during read operations. Figure 27-11 shows an example of the strip all HLBA option.
+[FIG_CAPTION] Figure 27-11  All HLBA Stripping when(R1700C010h[5:4]) is 1h
+[FIGURE img/fig_p0354_389.png]
+[PARA] ECU_AUFMT_HLBA_STRIP_MODE
+## PAGE 355
+[PARA] Program(R1700C010h[5:4]) to 3h to keep the first HLBA.
+[PARA] ECU_AUFMT_HLBA_STRIP_MODE
+[PARA] The ECU keeps only the first HLBA of the AU and removes the rest of the HLBA during program operations. Figure 27-12 shows an example of the keep first HLBA option for one
+[PARA] consecutive set of HLBA andis 0h.
+[PARA] TWO_LBA_EN
+[FIG_CAPTION] Figure 27-12  Keep First HLBA when(R1700C010h[5:4]) is 3h, One
+[FIGURE img/fig_p0355_143.png]
+[PARA] ECU_AUFMT_HLBA_STRIP_MODE
+[PARA] Consecutive Set of HLBA
+[PARA] Figure 27-13 shows an example of the keep first HLBA option for two consecutive sets of
+[PARA] HLBA whenis 1h.
+[PARA] TWO_LBA_EN
+[FIG_CAPTION] Figure 27-13  Keep First HLBA for Two Consecutive Sets of HLBA when
+[FIGURE img/fig_p0355_387.png]
+[PARA] (R1700C010h[5:4]) is 3h
+[PARA] With the keep first HLBA option set, there is an extra option on the data pattern that is inserted by the ECU during the read operation. WhenECU_AUFMT_HLBA_INSERT_OPT (R1700C010h[7]) = 0h, the ECU inserts an incremental value to the corresponding field.
+[PARA] When(R1700C010h[7]) = 1h, ECU inserts FFFFh to the ECU_AUFMT_HLBA_INSERT_OPT HLBA field if the first kept HLBA is detected with an FFFFh pattern, and inserts an incremental value otherwise.
+## PAGE 356
+[H2] 27.5Auxiliary Data and Metadata Handling
+[PARA] Auxiliary data and metadata are fields of data at the beginning of an AU that the ECU handles differently from regular data. An AU can have either the auxiliary data field or the metadata field, but not both. Auxiliary data is transferred to the ECU through the Sequencer or SSD table LinkedList based on the descriptor field AHM setting. Metadata is usually a larger block of data transferred to the ECU by linked-list programming or from DDR and internal SRAM.
+[PARA] Writing 1h to(R1700D004h[3]) selects auxiliary data mode and
+[PARA] SQCR_AUX_META_SEL
+[PARA] configures the ECU to transfer auxiliary data between the ECU and the sequencer or DDR and internal SRAM. The ECU retrieves auxiliary data from different locations depending on AHM bits in the descriptor. See section 29.4.1.4,Auxiliary FIFO.
+[PARA] Writing 0 to(R1700D004h[3]) selects metadata mode and configures
+[PARA] SQCR_AUX_META_SEL
+[PARA] the ECU to transfer metadata.
+[PARA] The first 4, 8, or 12 bytes of auxiliary data or metadata can be compared against the reference data provided to the ECU through the sequencer compare FIFO during read operations.
+[PARA] 27.5.1Auxiliary Data Mode
+[PARA] Write a 1 to(R1700D004h[3]) to configure the ECU to auxiliary data
+[PARA] SQCR_AUX_META_SEL
+[PARA] mode. Program(R1700D004h[2:1]) to configure a valid auxiliary data
+[PARA] SQCR_AUX_SIZE_OPT
+[PARA] size, as follows:
+[BULLET] 0h if there is no auxiliary data
+[BULLET] 1h for 4 bytes of auxiliary data
+[BULLET] 2h for 8 bytes of auxiliary data
+[BULLET] 3h for 12 bytes of auxiliary data
+[PARA] For program operations, the ECU receives auxiliary data from the sequencer or DDR and internal SRAM according to the Descriptor AHM bit setting and appends the auxiliary data at the beginning of the AU.
+[PARA] For read operations, the ECU extracts the auxiliary data to the sequencer or DDR and internal SRAM according to the Descriptor AHM bit setting from the data after the ECU performs ECC decoding.

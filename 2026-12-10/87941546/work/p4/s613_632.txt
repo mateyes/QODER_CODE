@@ -1,0 +1,565 @@
+## PAGE 613
+[TABLE_CAPTION] Table 30-6  Sequencer Mode READ STATUS Operations(continued)
+[TABLE]
+  | DES_RDSR | Recommended Register Setting |  |  |  |  |  | READ STATUS Operation |  |  |  |  | 
+  | 3h [2:0]) = 0h NFID_FAIL_BIT13 | NFID_SBYTE3 NFID_READY_BIT4( NFID_FAIL_BIT12( NFID_FAIL_BIT13(R1700E3D4h[10:8]) = 1h NFID_FAIL_BIT14(R1700E3D4h[14:12]) = 2h NFID_FAIL_BIT15(R1700E3C6h[6:4]) = 3h NFID_FAIL_BIT16( NFID_EN_RDSR_ROW3( NFID_WCNT21_3( | (R1700E086h[15:8]) |  | R1700E3D4h[6:4]) = 6h R1700E3D4h R1700E3C6h[10:8]) = 4h R1700E3DEh[14:8]) | R1700E3C4h[15]) = 0h |  | Use for command byte. Use [6:4]) to determine ready condition. Use [2:0]) (or [10:8])) throughNFID_FAIL_BIT16 (R1700E3C6h[10:8]) for multi-plane operation) to determine fail condition. UseNFID_EN_RDSR_ROW3 (R1700E3C4h[15]) to enable row address for Read status when DES_RDSR = 3h. | NFID_SBYTE3 NFID_READY_BIT4 NFID_FAIL_BIT12 |  | (R1700E086h[15:8]) | (R1700E3D4h (R1700E3D4h | (R1700E3D4h
+  | 4h R1700E3C4h [8:6]) = | NFID_SBYTE4 NFID_FC_RDSR_MSK4_RBB( [2:0]) = 6h NFID_FC_RDSR_MSK4_0( 0h NFID_FC_RDSR_MSK4_1( 1h NFID_FC_RDSR_MSK4_2( = 2h NFID_FC_RDSR_MSK4_3(R1700E3C4h[14:12]) = 3h NFID_FAIL_BIT11(R1700E3C6h[2:0]) = 4h NFID_WCNT21_4 | (R1700E08Ah[15:8]) = 71h |  |  | R1700E3C4h[5:3]) = R1700E3C4h R1700E3C4h[11:9]) |  | The NFID issues a Fnh + 71h type read status command. The LUN number extracted from ROW address isn. This operation is supported in Toggle2/3/4 and NV-DDR2/3 mode only. Use [15:8]) = 71h for second command byte. UseNFID_FC_RDSR_MSK4_RBB (R1700E3C4h[2:0]) to determine ready condition. UseNFID_FC_RDSR_MSK4_0 (R1700E3C4h[5:3]) through NFID_FAIL_BIT11(R1700E3C6h[2:0]) for multi-plane operation) to determine the fail condition. | NFID_SBYTE4 |  | (R1700E08Ah |  | 
+  | The NAND flash interface driver waits until the wait timer expires before issuing the firstREAD |  |  |  |  |  |  |  |  |  |  |  | 
+  | STATUScommand. It prevents the controller from occupying the NAND flash channel |  |  |  |  |  |  |  |  |  |  |  | 
+  | unnecessarily when the NAND flash device is busy for a long time. For example, when |  |  |  |  |  |  |  |  |  |  |  | 
+  | tBERS is defined as 3 ms, the firmware can control the wait timer such that the NAND flash |  |  |  |  |  |  |  |  |  |  |  | 
+  | interface driver does not issue the first READ STATUS |  |  |  |  |  | command until after the 3 ms has |  |  |  |  |  | 
+  | elapsed after the ERASE |  | command. |  |  |  |  |  |  |  |  |  | 
+  | After the first | READ STATUS |  | is issued, the NAND flash interface driver continues issuing the |  |  |  |  |  |  |  |  | 
+  | READ STATUScommand until the NAND flash device is ready. The NAND flash interface driver |  |  |  |  |  |  |  |  |  |  |  | 
+  | uses a polling timer to control the interval of subsequent READ STATUS |  |  |  |  |  |  |  |  | command issues. |  |  | 
+## PAGE 614
+[PARA] Table 30-7 shows the wait and polling timers for different types of operation unless otherwise specified by the descriptor.
+[TABLE_CAPTION] Table 30-7  Wait Timer and Polling Timer
+[TABLE]
+  | Operation | Wait Timer |  |  |  |  |  | Polling Timer | 
+  | Type |  |  |  |  |  |  |  | 
+  | Read | NFID_WCNT11 [13:8])/ | NFID_WCNT12 | (R1700E070h |  | (R1700E070h[6:0]) |  | NFID_PCNT51 | (R1700E078h[11:8])
+  | Program | NFID_WCNT21_4NFID_WCNT22 (R1700E072h[6:0]) For DES_RDSR = 0, optionally use NFID_WCNT21_0(R1700E3DCh[6:0]) For DES_RDSR = 1, optionally use NFID_WCNT21_1(R1700E3DCh[14:8]) For DES_RDSR = 2, optionally use NFID_WCNT21_2(R1700E3DEh[6:0]) For DES_RDSR = 3, optionally use NFID_WCNT21_3(R1700E3DEh[14:8]) For DES_RDSR = 4, optionally use NFID_WCNT21_4 Note:Configure T1 through T6 timing from Flash Interface Timing CTRL1(R1700E004h) by settingNFID_TIMING_SEL_CH0 (R1700E060h[7:0]) through NFID_TIMING_SEL_CH3(R1700E066h[7:0]). |  |  | / |  |  | NFID_PCNT52 | (R1700E078h[6:0])
+  | ERASE | NFID_WCNT31 [13:8])/ | NFID_WCNT32 | (R1700E074h |  | (R1700E074h[6:0]). |  | NFID_PCNT52 | (R1700E078h[6:0])
+  | RESET | NFID_WCNT41 [13:8])/ | NFID_WCNT42 | (R1700E076h |  | (R1700E076h[6:0]). |  | NFID_PCNT51 | (R1700E078h[11:8])
+  | MULTIPLANE | NFID_WCNT61 [13:8])/ | NFID_WCNT62 | (R1700E07Ah |  | (R1700E07Ah[6:0]). |  | NFID_PCNT51 multi-plane READ. NFID_PCNT52(R1700E078h[6:0]) for multi-plane Program/Erase. | (R1700E078h[11:8]) for
+  | READ | Use wait timer only when CMD_ENH[0] = 1h. |  |  |  |  |  | NFID_PCNT51 | (R1700E078h[11:8])
+  | STATUS | When CMD_ENH[2:1] is as follow; 0h: 1h: 2h: 3h:Reserved. | NFID_WCNT11 NFID_WCNT12(R1700E070h[6:0]) NFID_WCNT21_4 (R1700E072h[6:0]) NFID_WCNT31 [13:8])/ [6:0]) | NFID_WCNT32 |  | (R1700E070h[13:8])/ /NFID_WCNT22 (R1700E074h | (R1700E074h |  | 
+  | For multi-plane operation, the NAND flash interface driver issues multipleREAD STATUS |  |  |  |  |  |  |  | 
+  | commands to collect the status of each plane. |  |  |  |  |  |  |  | 
+## PAGE 615
+[TABLE](续)
+  | When DC of the |  |  |  | descriptor is set to 1h, the NAND flash interface driver issues |  |  |  | 
+[PARA] READ STATUS
+[PARA] a singlecommand, and the sequencer returns the status of the NAND flash READ STATUS device along with ready/busy status. In that case, the status values are valid only when the device shows a ready status.
+[PARA] On the other hand, when DC of thedescriptor is set to 0h, the NAND flash
+[PARA] READ STATUS
+[TABLE](续)
+  | interface driver issues the shows a ready status. |  |  | READ STATUS |  |  | command repeatedly until the NAND flash device |  | 
+[PARA] 30.2.3.5READ STATUS Operation (Generic Descriptor)
+[PARA] For the generic descriptor format, thecommand is issued in a similar method to
+[PARA] READ STATUS
+[PARA] the other descriptor formats. The command byte, ready check bit, fail check bit, wait timer,
+[PARA] and polling timer are determined by thefield of the generic descriptor.
+[PARA] OPTION
+[PARA] 30.2.3.6Normal Read, Program, Erase, and Copy Back Operations
+[PARA] Table 30-8 lists and describes the Normal Read, Program, Erase, and Copy Back operations.
+[TABLE_CAPTION] Table 30-8  Normal Read, Program, Erase, and Copy Back Operations
+[TABLE]
+  | Operation | NAND Interface Sequence |  |  |  |  |  |  |  | 
+  | Read | When the sequencer descriptor is a Read descriptor withCMD_ENH[1:0] = 0h. 00h 1. 2. | 1 - col - row - 30h- tR- 00h- data NFID_RBYTE0 NFID_RBYTE1 |  | (R1700E042h[7:0]) (R1700E042h[15:8]) | 2 | 3 | 4 | 5 | 
+[TABLE](续)
+  |  |  |  |  | 3. | Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor) | READ STATUS | command as defined in section | 
+[PARA] 4.(R1700E044h[7:0]). This command is issued only NFID_RBYTE2
+[PARA] when(R1700E03Eh[0]) is set to 1. NFID_DUMMY_COM
+[PARA] 5.No data transfer if= 1 and= 0.
+[PARA] DCXF_COUNT
+[PARA] Change Read Column EnhancedWhen the sequencer descriptor is a Read descriptor withCMD_ENH[1:0]
+[PARA] = 1h.
+[PARA] 00h123- data - 06h- col - row - E0h
+[PARA] 1.(R1700E044h[7:0]). This command is issued only NFID_RBYTE2
+[PARA] whenis set to 1. CMD_ENH[2]
+[PARA] 2.(R1700E090h[15:8]) NFID_RBYTE4
+[PARA] 3.(R1700E092h[7:0]) NFID_RBYTE5
+[TABLE](续)
+  | Random Data Out |  |  |  | When the sequencer descriptor is a Read descriptor withCMD_ENH[1:0] = 2h. 00h | 1 | 2 | 3 | 4 - data
+[PARA] - 00h- col - row - 05h- col - E0h
+[PARA] 1.(R1700E044h[7:0]). This command is issued only NFID_RBYTE2
+[PARA] whenis set to 1. CMD_ENH[2]
+[PARA] 2.(R1700E044h[7:0]) NFID_RBYTE2
+[PARA] 3.(R1700E094h[15:8]) NFID_RBYTE8
+[PARA] 4.(R1700E092h[7:0]) NFID_RBYTE5
+## PAGE 616
+[TABLE_CAPTION] Table 30-8  Normal Read, Program, Erase, and Copy Back Operations(continued)
+[TABLE]
+  | Operation | NAND Interface Sequence |  |  |  |  |  |  | 
+  | Change Read Column | When the sequencer descriptor is a Read descriptor withCMD_ENH[1:0] = 3h: |  |  |  |  |  |  | 
+[TABLE](续)
+  |  | 00h | 1 | 2 |  |  | 3 - data |  |  | 
+[PARA] - 05h- col - row - E0h
+[TABLE](续)
+  |  | 1. 2. 3. | NFID_RBYTE2 when NFID_RBYTE8 NFID_RBYTE5 | CMD_ENH[2] | (R1700E044h[7:0]). This command is issued only (R1700E094h[15:8]) (R1700E092h[7:0]) | is set to 1. |  |  |  | 
+[PARA] Program123
+[PARA] 80h- col - row - data - 10h- tPROG
+[TABLE](续)
+  |  | 1. 2. 3. | If CMD_ENH[1:0] = 0h:NFID_PBYTE0 If CMD_ENH[1:0] = 1h: If CMD_ENH[1:0] = 2h: If CMD_ENH[3:2] = 0h:NFID_PBYTE1 If CMD_ENH[3:2] = 1h: If CMD_ENH[3:2] = 2h: Issue a | READ STATUS |  |  | NFID_PBYTE4 NFID_PBYTE3 NFID_PBYTE2 NFID_PBYTE5 command as defined inREAD STATUS |  | (R1700E046h[7:0]). (R1700E098h[7:0]). (R1700E096h[15:8]). (R1700E046h[15:8]). (R1700E096h[7:0]). (R1700E09Ah[7:0]). | 
+[PARA] Operation (Regular Descriptor)only when= 0. The wait timer is
+[PARA] DC
+[PARA] controlled by CMD_ENH[3:2]. If CMD_ENH[3:2] = 0h: NFID_WCNT21_4/NFID_WCNT22 (R1700E072h[6:0]).
+[TABLE](续)
+  |  |  | If CMD_ENH[3:2] = 1h: [13:8])/ If CMD_ENH[3:2] = 2h: NFID_WCNT21_4/NFID_WCNT22 (R1700E072h[6:0]). | NFID_WCNT62 |  |  | NFID_WCNT61 (R1700E07Ah[6:0]). |  | (R1700E07Ah | 
+  | Erase |  | 1 |  | 2 |  | 3 |  |  | 
+[PARA] 60h- row - D0h- tBERS
+[TABLE](续)
+  |  | 1. 2. 3. | NFID_EBYTE0 NFID_EBYTE1 Issue a | READ STATUS | (R1700E048h[7:0]). (R1700E048h[15:8]). |  | command as defined in 30.2.3.4,READ |  |  | 
+[PARA] STATUS Operation (Regular Descriptor)only when= 0.
+[PARA] DC
+[TABLE](续)
+  | Copy Back Read |  | 1 |  |  | 2 | 3 |  |  | 
+[PARA] 00h- col - row - 35h- tR
+[TABLE](续)
+  |  | 1. 2. 3. | NFID_RBYTE0 NFID_RBYTE6 Issue a 30.2.3.4,READ STATUS Operation (Regular Descriptor). | READ STATUS | (R1700E042h[7:0]). (R1700E092h[15:8]). |  | command as defined in section |  |  | 
+  | Copy Back Program | Use Normal sequence. |  | Program |  | to generate the Copy Back Program operation |  |  |  | 
+## PAGE 617
+[PARA] 30.2.3.7Two-Plane Read, Program, Erase, and Copy Back Operations
+[TABLE_CAPTION] Table 30-9  Two-Plane Read, Program, Erase, and Copy Back Operations
+[TABLE]
+  | Operation | Device | NAND interface Sequence |  |  |  |  |  |  |  |  | 
+  | Read |  |  | 1 |  | 1 |  |  | 2 | 3 4 |  | 5 -
+[PARA] Micron Asynchronous00h- col - row1 - 00h- col - row2- 30h- tR- 00h- 05h
+[PARA] col - row1 - E0h67567
+[PARA] - data1- 05h- col - row2 - E0h- data2
+[PARA] 1.(R1700E042h[7:0]) NFID_RBYTE0
+[PARA] 2.(R1700E042h[15:8]) NFID_RBYTE1
+[PARA] 3.Issuecommand as defined in section READ STATUS 30.2.3.4,READ STATUS Operation (Regular Descriptor).
+[PARA] 4.(R1700E044h[7:0]). This command is issued NFID_RBYTE2
+[TABLE](续)
+  |  |  |  | only when 1h. |  | NFID_DUMMY_COM |  |  | (R1700E03Eh[0]) is set to
+[PARA] 5.(R1700E090h[15:8]) NFID_RBYTE4
+[PARA] 6.(R1700E092h[7:0]) NFID_RBYTE5
+[PARA] 7.No data transfer if= 1h and= 0h.
+[PARA] DCXF_COUNT
+[PARA] Samsung Asynchronous112345- col - row1 -
+[PARA] 60h- row1 - 60h- row2- 30h- tR- 00h- 00h
+[PARA] JEDEC/Toggle05h678596- col - row2
+[PARA] - col - E0h- data1- 00h- col - rowx- 05h
+[PARA] - E0h78 - data2
+[PARA] 1.(R1700E090h[7:0]) NFID_RBYTE3
+[PARA] 2.(R1700E042h[15:8]) NFID_RBYTE1
+[PARA] 3.Issuecommand as defined in section READ STATUS 30.2.3.4,READ STATUS Operation (Regular Descriptor).
+[PARA] 4.(R1700E044h[7:0]). This command is issued NFID_RBYTE2
+[TABLE](续)
+  |  |  |  | only when 1h. |  | NFID_DUMMY_COM |  |  | (R1700E03Eh[0]) is set to
+[PARA] 5.(R1700E044h[7:0]) NFID_RBYTE2
+[PARA] 6.(R1700E090h[15:8]) NFID_RBYTE4
+[PARA] 7.(R1700E092h[7:0]) NFID_RBYTE5
+[PARA] 8.No data transfer if= 1 and= 0.
+[PARA] DCXF_COUNT
+[PARA] 9.If SA = 0, this row address is bit-wire ORed value of row1
+[PARA] and. If SA = 1, this row address is same BLK_BNDRx_CHx as row2 address. Figure 30-2 illustrates the NAND interface sequence when SA = 0. Figure 30-3 illustrates the NAND interface sequence when SA = 1.
+[PARA] NVDDR123143
+[PARA] 00h- col - row1 - 32h- tPLBSY- 00h- col - row2 - 30h- tR
+[PARA] NVDDR2- 00h56786- col - row2 -
+[PARA] - 06h- col - row1 - E0h- data1- 06h
+[PARA] E0h78 - data2
+[PARA] 1.(R1700E090h[7:0]) NFID_RBYTE3
+[PARA] 2.(R1700E094h[7:0]) NFID_RBYTE7 3.Issue READ STATUS command as defined in section 30.2.3.4,READ STATUS Operation (Regular Descriptor)
+[PARA] 4.(R1700E042h[15:8]) NFID_RBYTE1
+[PARA] 5.(R1700E044h[7:0]). This command is issued NFID_RBYTE2
+[TABLE](续)
+  |  |  |  | only when 1h. |  | NFID_DUMMY_COM |  |  | (R1700E03Eh[0]) is set to
+[PARA] 6.(R1700E090h[15:8]) NFID_RBYTE4
+[PARA] 7.(R1700E092h[7:0]) NFID_RBYTE5
+[PARA] 8.No data transfer if= 1 and= 0.
+[PARA] DCXF_COUNT
+## PAGE 618
+[TABLE_CAPTION] Table 30-9  Two-Plane Read, Program, Erase, and Copy Back Operations(continued)
+[TABLE]
+  | Operation | Device | NAND interface Sequence |  |  |  |  |  |  |  |  |  |  | 
+  | Read - 05h- col - row2 - E0h- data2 | JEDEC/Toggle2/3/4 | 00h - 00h - rowx 1. 2. 3.Issue READ STATUS command as defined in section 4. | 1 - col - row1 - 32h 4 - 00h- col - row1 - 05h- col - E0h- data1- 00h 9 NFID_RBYTE3 NFID_RBYTE7 30.2.3.4,READ STATUS Operation (Regular Descriptor) NFID_RBYTE2 | 5 6 | (R1700E090h[7:0]) (R1700E094h[7:0]) (R1700E044h[7:0]). This command is issued | 2 - tPLBSY |  | 3 - 00h 6 7 | 1 - col - row2 - 30h 7 8 |  | 8 | 4 - tR 5 - col | 3
+[TABLE](续)
+  |  |  |  | only when |  |  |  | (R1700E03Eh[0]) is set to |  |  |  | 
+[PARA] NFID_DUMMY_COM
+[PARA] 1h.
+[TABLE](续)
+  |  |  | 5. 6. 7. | NFID_RBYTE2 NFID_RBYTE4 NFID_RBYTE5 | (R1700E044h[7:0]) (R1700E090h[15:8]) (R1700E092h[7:0]) |  |  |  |  |  |  | 
+[PARA] 8.No data transfer if= 1 and= 0.
+[TABLE](续)
+  |  |  |  |  |  | DC |  | XF_COUNT |  |  |  | 
+  | Program | Micron Asynchronous | 80h | 1 - col - row1 - data1 - 11h |  |  | 2 - tPLBSY |  | 3 - 80h | 4 - col - row2 - |  | 
+[PARA] NV DDRdata2 - 10h56
+[PARA] - tPROG
+[TABLE](续)
+  |  | NV DDR2 NV DDR3 | 1. 2. | NFID_PBYTE0 NFID_PBYTE2 | (R1700E046h[7:0]) (R1700E096h[7:0]) |  |  |  |  |  |  | 
+[PARA] 3.Issue READ STATUS command as defined in section 30.2.3.4,READ STATUS Operation (Regular Descriptor).
+[TABLE](续)
+  |  |  | 4. 5. 6. | NFID_PBYTE3 NFID_PBYTE1 Issue | (R1700E096h[15:8]) (R1700E046h[15:8]) | command as defined in section |  |  |  |  |  | 
+[PARA] READ STATUS 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. DC
+[TABLE](续)
+  |  | Samsung Asynchronous |  | 1 |  |  | 2 |  | 3 | 4 - col - row2 - |  | 
+[PARA] 80h- col - row1 - data1 - 11h- tPLBSY- 81h
+[PARA] JEDEC/Toggledata2 - 10h56
+[PARA] - tPROG
+[TABLE](续)
+  |  | JEDEC/Toggle2/3/4 | 1. 2. 3. | NFID_PBYTE0 NFID_PBYTE2 Issue | (R1700E046h[7:0]) (R1700E096h[7:0]) | command as defined in section |  |  |  |  |  | 
+[PARA] READ STATUS 30.2.3.4,READ STATUS Operation (Regular Descriptor)
+[TABLE](续)
+  |  |  | 4. 5. 6. | NFID_PBYTE3 NFID_PBYTE1 Issue | (R1700E096h[15:8]) (R1700E046h[15:8]) | command as defined in section |  |  |  |  |  | 
+[PARA] READ STATUS 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. DC
+## PAGE 619
+[TABLE_CAPTION] Table 30-9  Two-Plane Read, Program, Erase, and Copy Back Operations(continued)
+[TABLE]
+  | Operation | Device | NAND interface Sequence |  |  |  |  |  |  |  |  |  |  |  | 
+  | Erase READ STATUS DC DC | Micron Asynchronous Samsung Asynchronous JEDEC/Toggle JEDEC/Toggle2/3/4 NV DDR NV DDR2 NV DDR3 | 60h 1. 2. 3. 60h- row1 - D1h- tPLBSY- 60h- row2 - D0h- tBERS 1. 2. 3.Issue READ STATUS command as defined in section 4. 5.Issue READ STATUS command as defined in section | 1 - row1 - 60h NFID_EBYTE0 NFID_EBYTE1 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. 1 NFID_EBYTE0 NFID_EBYTE2 30.2.3.4,READ STATUS Operation (Regular Descriptor). NFID_EBYTE1 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. | 1 - row2 - D0h (R1700E048h[7:0]) (R1700E048h[15:8]) 2 (R1700E048h[7:0]) (R1700E098h[15:8]) (R1700E048h[15:8]) | command as defined in section | 3 | 2 - tBERS | 1 | 3 |  | 4 |  | 5 | 
+  | Copy Back | Micron Asynchronous | 00h | 1 - col - row1 - 00h |  | 1 - col - row2- 35h |  |  |  | 2 - tR | 3 |  |  |  | 
+  | Read READ STATUS READ STATUS | Samsung Asynchronous JEDEC/Toggle JEDEC/Toggle2/3/4 | 1. 2. 3. 60h- row1 - 60h- row2- 35h- tR 1. 2. 3. | NFID_RBYTE0 NFID_RBYTE6 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor). 1 NFID_RBYTE3 NFID_RBYTE6 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor). | (R1700E042h[7:0]) (R1700E092h[15:8]) 1 (R1700E090h[7:0]) (R1700E092h[15:8]) | command as defined in section command as defined in section |  | 2 | 3 |  |  |  |  |  | 
+[TABLE](续)
+  |  | NV DDR |  | 1 |  |  | 2 |  | 3 | 1 |  |  | 4 | 3
+[PARA] 00h- col - row1 - 32h- tPLBSY- 00h- col - row2 - 35h- tR
+[TABLE](续)
+  |  | NV DDR2 NV DDR3 | 1. 2. 3. | NFID_RBYTE3 NFID_RBYTE7 Issue |  | (R1700E090h[7:0]) (R1700E094h[7:0]) |  | command as defined in section |  |  |  |  |  | 
+[PARA] READ STATUS 30.2.3.4,READ STATUS Operation (Regular Descriptor).
+[TABLE](续)
+  |  |  | 4. | NFID_RBYTE6 |  | (R1700E092h[15:8]) |  |  |  |  |  |  |  | 
+## PAGE 620
+[TABLE_CAPTION] Table 30-9  Two-Plane Read, Program, Erase, and Copy Back Operations(continued)
+[TABLE]
+  | Operation | Device | NAND interface Sequence |  |  |  |  |  |  |  | 
+  | Copy Back | Micron Asynchronous85h- col - row1 - 11h- tPLBSY- 80h- col - row2 - 10h |  | 1 |  |  | 2 |  | 3 | 4 | 5 -
+  | Program DC READ STATUS READ STATUS DC READ STATUS READ STATUS DC | Samsung Asynchronous JEDEC/Toggle JEDEC/Toggle2/3/4 NV DDR NV DDR2 NV DDR3 | tPROG 1. 2. 3.Issue READ STATUS command as defined in section 4. 5. 6.Issue READ STATUS command as defined in section 85h- col - row1 - 11h- tPLBSY- 81h- col - row2 - 10h tPROG 1. 2. 3. 4. 5. 6. 85h- col - row1 - 11h- tPLBSY- 85h- col - row2 - 10h tPROG 1. 2. 3. 4. 5. | NFID_PBYTE4 NFID_PBYTE2 30.2.3.4,READ STATUS Operation (Regular Descriptor). NFID_PBYTE3 NFID_PBYTE1 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. 1 NFID_PBYTE4 NFID_PBYTE2 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor). NFID_PBYTE3 NFID_PBYTE1 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. 1 NFID_PBYTE4 NFID_PBYTE2 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor). NFID_PBYTE1 Issue 30.2.3.4,READ STATUS Operation (Regular Descriptor) only when= 0. | 6 6 6 | (R1700E098h[7:0]) (R1700E096h[7:0]) (R1700E096h[15:8]) (R1700E046h[15:8]) (R1700E098h[7:0]). (R1700E096h[7:0]). (R1700E096h[15:8]). (R1700E046h[15:8]). (R1700E098h[7:0]). (R1700E096h[7:0]). (R1700E046h[15:8]). | 2 2 | command as defined in section command as defined in section command as defined in section command as defined in section | 3 3 | 4 1 | 5 - 5 -
+## PAGE 621
+[FIG_CAPTION] Figure 30-2  Two-Plane Page READ Operation with Two-Plane Random Data Out with SA = 0
+[PARA] R/BtR
+[TABLE](续)
+  |  | R1 |  | R2 |  |  |  |  |  |  | 
+[PARA] I/Ox60hAddress (3 Cycle)60hAddress (3 Cycle)30h
+[PARA] Row Add 1, 2, 3Row Add 1, 2, 3
+[PARA] A13~A16:A13~A16:Valid1
+[PARA] A19:Fixed LowA19:Fixed High
+[PARA] A20~A30:Fixed LowA20~A30:Valid
+[PARA] A31:Fixed LowA31:Must be same as previous
+[PARA] ValidA31
+[PARA] R/B
+[PARA] R1
+[PARA] I/Ox00hAddress (5 Cycle)05hAddress (2 Cycle)E0hData Output
+[PARA] Col Add 1, 2; Row Add 1, 2, 3Col Add 1, 2
+[PARA] 12
+[PARA] A0~A12:Fixed LowA0~A12:Valid A13~A16:Fixed Low A19:Fixed Low A20~A30:Fixed Low A31:Must be same as previous
+[PARA] R/B
+[PARA] R3
+[PARA] I/Ox00hAddress (5 Cycle)05hAddress (2 Cycle)E0hData Output
+[PARA] Col Add 1, 2; Row Add 1, 2, 3Col Add 1, 2
+[PARA] 2A0~A12:Fixed LowA0~A12:Valid
+[PARA] A13~A16:Fixed Low A19:Fixed High A20~A30:Fixed Low A31:Must be same as previous A31
+[FIG_CAPTION] Figure 30-3  Two-Plane Page READ Operation with Two-Plane Random Data Out with SA = 1
+[PARA] R/BtR
+[TABLE](续)
+  |  | R1 |  | R2 |  |  |  |  |  |  | 
+[PARA] I/Ox60hAddress (3 Cycle)60hAddress (3 Cycle)30h
+[PARA] Row Add 1, 2, 3Row Add 1, 2, 3
+[PARA] Page AddressPage Address:Page M1
+[PARA] :Page M
+[PARA] Plane AddressPlane Address:Fixed High
+[PARA] :Fixed LowBlock Address :Block N
+[PARA] Block Address :Block N
+[PARA] R/B
+[PARA] R1
+[PARA] I/Ox00hAddress (5 Cycle)05hAddress (2 Cycle)E0hData Output
+[PARA] Col Add 1, 2; Row Add 1, 2, 3Col Add 1, 2
+[PARA] 12
+[PARA] Column Address :Fixed LowColumn Address :Valid
+[PARA] Page Address:Page M
+[PARA] Plane Address:Fixed Low
+[PARA] Bloack Address:Block N
+[PARA] R/B
+[PARA] R3
+[PARA] I/Ox00hAddress (5 Cycle)05hAddress (2 Cycle)E0hData Output
+[PARA] Col Add 1, 2; Row Add 1, 2, 3Col Add 1, 2
+[PARA] 2Column Address :Valid
+[PARA] Column Address :Fixed Low
+[PARA] Page Address:Page M
+[PARA] Plane Address:Fixed High
+[PARA] Block Addrress:Block N
+[PARA] 30.2.3.8Generic Descriptor Operation (PROGRAM/ERASE type: DES_TYPE[1:0] = 01b/10b)
+[PARA] The NAND interface sequence is as follows:
+[PARA] CMD11)2)3)4)5) - ADDR- data- CMD2- tBUSY
+## PAGE 622
+[PARA] 1.Issue only when OPTION[10] is set to 0h. 2.Issue only when OPTION[2:0] is not 3h. Issue a different address cycle depending on OPTION[2:0]. 3.Shift out data only when XF_COUNT is greater than 0h. 4.Issue only when OPTION[11] is set to 0h. 5.During tBUSY time, do the following:
+[BULLET] Use a different wait counter for the first READ STATUS command depending on
+[BULLET] OPTION[6:3].
+[BULLET] Use different interval counter for READ STATUS polling depending on OPTION[8:7].
+[BULLET] For a READ STATUS command, use SCMD for command cycle.
+[BULLET] For a READ STATUS command, issue row address only when OPTION[9] is set to 1.
+[PARA] 30.2.3.9Generic Descriptor Operation (READ type: DES_TYPE[1:0] = 00b)
+[PARA] The NAND interface sequence is as follows:
+[PARA] PREFIX_CMD1)2)3)4)5)6)7)8)-
+[PARA] - CMD1- ADDR- CMD2- tBUSY- 00h- ADDR- 05h/06h
+[PARA] ADDR9)8)10)11) - E0h- data- RDSR
+[PARA] 1.No prefix command cycle when OPTION[16:15] is 0h. Issue 1 to 3 byte prefix command cycle depending on OPTION[16:15]. 2.Issue only when OPTION[10] is set to 0h. 3.Issue only when OPTION[2:0] is not 3h. Issue different address cycle depending on OPTION[2:0].
+[PARA] 4.Issue only when[11] is set to 0h.
+[PARA] OPTION
+[PARA] 5.During tBUSY time do the following:
+[BULLET] Use different wait counter for the first READ STATUS command depending on
+[BULLET] OPTION[6:3].
+[BULLET] Use different interval counter for READ STATUS polling depending on OPTION[8:7].
+[BULLET] For READ STATUS command, use SCMD for command cycle.
+[BULLET] For READ STATUS command, issue row address only when OPTION[9] is set to 1. 6.Issue only when OPTION[17] is set to 0. 7.Issue address cycle only when OPTION[19:18] is not 0h. Issue different address cycle depending on OPTION[19:18]. 8.Issue only when OPTION[21:20] is not 0h.
+[PARA] Issue the first command with 05h from(R1700E094h[15:8])or 06h from
+[PARA] NFID_RBYTE8
+[PARA] NFID_RBYTE4(R1700E090h[15:8])depending on OPTION[21:20]. Issue the second
+[PARA] command with E0h from(R1700E092h[7:0]).
+[PARA] NFID_RBYTE5
+[PARA] 9.Issue only when OPTION[21:20] is not 0h. 10.Shift in data only when XF_COUNT is greater than 0. 11.Issue READ STATUS command to check the final status only when OPTION[14:13] is not 0h. Status reporting scheme depends on OPTION[14:13].
+[BULLET] For READ STATUS command, use SCMD for command cycle.
+## PAGE 623
+[BULLET] For READ STATUS command, issue row address only when OPTION[9] is set to 1.
+[PARA] 30.2.3.10Flexible Descriptor Operation (FLEXIBLE type: DES_TYPE[1:0] = 11b)
+[PARA] The NAND interface sequence can toggle at the speed offollowing the sequence
+[PARA] FC_CLK1
+[PARA] defined by the values of Command Memory. The Flexible Descriptor can be mixed with the Regular/Generic descriptors in Sequencer mode. It can support SDR or DDR protocols at the same time without mode switching, and up to 4 bytes of read data returns to CPU along with descriptor done in parameter FIFO. The datapath through ECU is not supported in Flexible Descriptor. Set the PA field of the Flexible Descriptor to 1h.
+[PARA] The Command Memory is 256 entries by 20 bits, shared among all channels. The CPU can write the Command Memory to define the NAND command sequence by accessing the NAND flash interface driver registers atCommand Memory Access(R1700E398h) through
+[PARA] Command Memory Data Port 2(R1700E39Eh). Field(R1700E000h[7]) must be
+[PARA] NFID_PD_EN
+[PARA] set to 0h and(R1700E398h[0]) must be set to 1h before the CPU writes to
+[PARA] NFID_CM_ACC_EN
+[PARA] the Command Memory. After the write is complete, set(R1700E398h[0])
+[PARA] NFID_CM_ACC_EN
+[PARA] to 0h and then set RD_EN to either 0h or 1h.
+[PARA] The output DQ values can be specified by field DQ_TABLE, or the DQ fields in the flexible descriptor. Both methods provide 16 DQ value selections. The actual DQ output is selected by the DQ index and the DQ source fields in the Command Memory as follows:
+[BULLET] DQ_TABLE uses 16 entries for the registersFlexible Mode DQ Table 1(R1700E3A0h) to
+[BULLET] Flexible Mode DQ Table 8(R1700E3AEh) and is suitable for the static command byte.
+[BULLET] DQ_FIELD is suitable for the dynamic address cycle or data cycle.
+[PARA] The NAND flash interface driver starts to execute the Command Memory entry specified in START_CMD_PTR[7:0] specified in the Flexible Descriptor until it reaches the End bit.Table 30-10describes the format of each Command Memory entry:
+[TABLE_CAPTION] Table 30-10  Command Memory Format
+[TABLE]
+  | Bit | Field | Comments
+  | 19 | End | End of command sequence
+  | 18:13 | Wait Cycle | Specify the number of cycles executed for the current command entry in the unit of FC_CLK1 cycle. 0:1 cycle 1:2 cycles 63:64 cycles
+  | 12 | Latch DQ | Latch the DQ value at the first FC_CLK1 rising edge when hardware execute current command entry
+  | 11 | IO Direction | Set 1 for DQ/DQS input direction. Read data cycle. Set 0 for DQ/DQS output direction.
+  | 10:7 | DQ Index[3:0] | Select one of 16 DQ source either from descriptor or DQ_table.
+## PAGE 624
+[TABLE_CAPTION] Table 30-10  Command Memory Format(continued)
+[TABLE]
+  | Bit | Field | Comments | 
+  | 6 | DQ Source | Set 1 to drive DQ value from DQ0 to DQ15 fields specified in descriptor selected by DQ Index[3:0]. Set 0 to drive DQ value from the DQ_table inFlexible Mode DQ Table 1 (R1700E3A0h) throughFlexible Mode DQ Table 8(R1700E3AEh) selected by DQ index[3:0]. | 
+  | 5 | CEB Active | Set 1 to assert CEB[3:0] based on DEV[3:0] field in descriptor. Set 0 to keep CEB[3:0] = Fh. | 
+  | 4 | DQS_T Value | Control DQS_T pad value in output direction. | 
+  | 3 | RE_C Value | Control RE_C pad value. | 
+  | 2 | WEB Value | Control WEB pad value. | 
+  | 1 | ALE Value | Control ALE pad value. | 
+  | 0 | CLE Value | Control CLE pad value. | 
+  | The descriptor chain is supported using OPTION[23] |  |  | in the Flexible descriptor. The job chain is
+  | supported by OPTION[24] |  | together with descriptor chain. When both bits are set to 1, the | 
+  | command state defined by the last entry of Command Memory is maintained until executing |  |  | 
+  | the first entry of Command Memory of the next Flexible descriptor. Refer to chapter |  |  | 
+  | 29,Sequencerfor details of the Flexible descriptor. Example 1: Issue Get Feature |  |  | 
+  | The section describes the Issue Get Feature (<= 133 Mbps) by Flexible Descriptor, mixed |  |  | 
+  | with 400 Mbps Toggle2 READ sequence by Generic Descriptors. |  |  | 
+  | Figure 30-4 shows the Command Memory Entry for the Get Feature command sequence. |  |  | 
+[FIG_CAPTION] Figure 30-4  Command Memory Entry: Get Feature Command Sequence
+[FIGURE img/fig_p0624_416.png]
+[PARA] The slow speed can be controlled by the wait_cycle field in cm[18:13].
+## PAGE 625
+[PARA] Table 30-11 shows the command memory content for the Get Feature command sequence.
+[TABLE_CAPTION] Table 30-11  Command Memory Content: Get Feature Command Sequence
+[TABLE]
+  | Cm | cm bit Cm | 19 | 18:13 WAIT_ | ‘1 | 11 | 10:7 DQ | 6 DQ | 5 | 4 DQS_ | 3 | 2 | 1 | 0 | Note
+  | Addr | Entry | End | CYC | DQ Latch | Dir | Index | Src | CE En | T | RE_T | WEB | ALE | CLE | 
+  | Hex | Hex |  | [5:0] |  |  | [3:0] |  |  |  |  |  |  |  | 
+  | 1 | 020BC | 0 | 000001 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 
+  | 2 | 040B9 | 0 | 000010 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 0 | 0 | 1 | EEh value from DQ_table[1]
+  | 3 | 020BD | 0 | 000001 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 1 | 0 | 1 | EEh value from DQ_table[1]
+  | 4 | 020BC | 0 | 000001 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | EEh value from DQ_table[1]
+  | 5 | 0417A | 0 | 000010 | 0 | 0 | 0010 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | XXh value from DQ_2 in G_descriptor
+  | 6 | 7E17E | 0 | 111111 | 0 | 0 | 0010 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | XXh value from DQ_2 in G_descriptor
+  | 7 | 7E83C | 0 | 111111 | 0 | 1 | 0000 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | wait tFEAT
+  | 8 | 7E834 | 0 | 111111 | 0 | 1 | 0000 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | wait tFEAT
+  | 9 | 0A83C | 0 | 000101 | 0 | 1 | 0000 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 
+  | A | 0A834 | 0 | 000101 | 0 | 1 | 0000 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 
+  | B | 0B83C | 0 | 000101 | 1 | 1 | 0000 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | latch R-B0
+  | C | 0A834 | 0 | 000101 | 0 | 1 | 0000 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 
+  | D | 0B83C | 0 | 000101 | 1 | 1 | 0000 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | latch R-B1
+  | E | 0A824 | 0 | 000101 | 0 | 1 | 0000 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 
+  | F | 0B82C | 0 | 000101 | 1 | 1 | 0000 | 0 | 1 | 0 | 1 | 1 | 0 | 0 | latch R-B2
+  | 10 | 0A824 | 0 | 000101 | 0 | 1 | 0000 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 
+  | 11 | 1F824 | 0 | 001111 | 1 | 1 | 0000 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | latch R-B3
+  | 12 | 04804 | 0 | 000010 | 0 | 1 | 0000 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 
+  | 13 30.2.3.11Example 2: Issue Set Feature | 8480C | 1 | 000010 | 0 | 1 | 0000 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | end
+  | This section describes the Issue Set Feature (<=133 Mbps) by Flexible Descriptor, mixed |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | with 400 Mbps Toggle2 READ sequence by Generic Descriptors. |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 626
+[PARA] Figure 30-5 shows the Command Memory Entry for the Set Feature Command sequence.
+[FIG_CAPTION] Figure 30-5  Command Memory Entry: Set Feature Command Sequence
+[FIGURE img/fig_p0626_106.png]
+[PARA] Table 30-12 shows the command memory content for the Set Feature command sequence.
+[TABLE_CAPTION] Table 30-12  Command Memory Content: Set Feature Command Sequence
+[TABLE]
+  | Cm | cm bit Cm | 19 | 18:13 WAIT_ | ‘1 | 11 | 10:7 DQ | 6 DQ | 5 | 4 DQS_ | 3 | 2 | 1 | 0 | Note
+  | Addr | Entry | End | CYC | DQ Latch | Dir | Index | Src | CE En | T | RE_T | WEB | ALE | CLE | 
+  | Hex | Hex |  | [5:0] |  |  | [3:0] |  |  |  |  |  |  |  | 
+  | 1 | 020BC | 0 | 000001 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | EFh value from DQ_table[1]
+  | 2 | 040B9 | 0 | 000010 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 0 | 0 | 1 | 
+  | 3 | 040BD | 0 | 000010 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 
+  | 4 | 040BC | 0 | 000010 | 0 | 0 | 0001 | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 
+  | 5 | 0407A | 0 | 000010 | 0 | 0 | 0000 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | XXh value from DQ_0 in descriptor
+  | 6 | 0407E | 0 | 000010 | 0 | 0 | 0000 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 
+  | 7 | 7E0FC | 0 | 111111 | 0 | 0 | 0001 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | wait tADL; W-B0 value from DQ_1 in descriptor
+  | 8 | 0A0EC | 0 | 000101 | 0 | 0 | 0001 | 1 | 1 | 0 | 1 | 1 | 0 | 0 | 
+  | 9 | 0A0FC | 0 | 000101 | 0 | 0 | 0001 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 
+  | A | 0A16C | 0 | 000101 | 0 | 0 | 0010 | 1 | 1 | 0 | 1 | 1 | 0 | 0 | W-B1 value from DQ_2 in descriptor
+## PAGE 627
+[TABLE_CAPTION] Table 30-12  Command Memory Content: Set Feature Command Sequence(continued)
+[TABLE]
+  | Cm |  | cm bit Cm | 19 | 18:13 WAIT_ | ‘1 | 11 | 10:7 DQ | 6 DQ | 5 | 4 DQS_ | 3 |  | 2 | 1 | 0 | Note
+  | Addr |  | Entry | End | CYC | DQ Latch | Dir | Index | Src | CE En | T | RE_T |  | WEB | ALE | CLE | 
+  | Hex |  | Hex |  | [5:0] |  |  | [3:0] |  |  |  |  |  |  |  |  | 
+  | B |  | 0A17C | 0 | 000101 | 0 | 0 | 0010 | 1 | 1 | 1 | 1 |  | 1 | 0 | 0 | 
+  | C |  | 0A1EC | 0 | 000101 | 0 | 0 | 0011 | 1 | 1 | 0 | 1 |  | 1 | 0 | 0 | W-B2 value from DQ_3 in descriptor
+  | D |  | 0A1FC | 0 | 000101 | 0 | 0 | 0011 | 1 | 1 | 1 | 1 |  | 1 | 0 | 0 | 
+  | E |  | 0A26C | 0 | 000101 | 0 | 0 | 0100 | 1 | 1 | 0 | 1 |  | 1 | 0 | 0 | W-B3 value from DQ_4 in descriptor
+  | F |  | 0A27C | 0 | 000101 | 0 | 0 | 0100 | 1 | 1 | 1 | 1 |  | 1 | 0 | 0 | 
+  | 10 |  | 7E26C | 0 | 111111 | 0 | 0 | 0100 | 1 | 1 | 0 | 1 |  | 1 | 0 | 0 | wait tFEAT
+  | 11 |  | 7E26C | 0 | 111111 | 0 | 0 | 0100 | 1 | 1 | 0 | 1 |  | 1 | 0 | 0 | wait tFEAT
+  | 12 |  | 1E24C | 0 | 001111 | 0 | 0 | 0100 | 1 | 0 | 0 | 1 |  | 1 | 0 | 0 | wait tFEAT
+  | 13 30.2.3.12SDR Data Transfer during Toggle 1–4, or NV DDR2/3 Mode |  | 8A25C | 1 | 000101 | 0 | 0 | 0100 | 1 | 0 | 1 | 1 |  | 1 | 0 | 0 | end
+  | Normally, the NFID can send legacy (SDR) data only under legacy (SDR) mode. When the |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | NFID is working under Toggle 1–4, or NV DDR2/3 mode, the firmware waits for all NFID jobs |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | to finish on all devices before switching to SDR mode, which reduces performance. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | The NFID provides a legacy mode that allows legacy (SDR) data output. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | For Sequencer mode Toggle 1–4, or NV DDR2/3 modes, legacy mode is enabled per |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | descriptor in descriptor field. LM |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | In this SDR mode, the |  |  |  |  | signal is toggled instead of |  |  |  |  |  |  | . |  | output is disabled. The |  | 
+[PARA] WEDQS_TDQS_T
+[PARA] DQS_Tpresents the pull-up/pull-down values programmed inNFID_PULL_UP_DQS
+[PARA] (R1700E302h[5]),(R1700E302h[4]),NFID_PULL_UP_DQSC
+[PARA] NFID_PULL_DOWN_QSP
+[TABLE](续)
+  | (R1700E302h[3]), and This feature is not supported for the data input path, so status polling must be disabled for legacy mode descriptors. The firmware may either wait for the busy time to pass or issue a flexible mode read status descriptor to check the device ready state. This feature is enabled as follows: |  |  |  | NFID_PULL_DOWN_DQSC |  |  |  | (R1700E302h[2]). |  |  |  |  |  | 
+  | 1. |  |  |  |  |  |  |  |  | –4, or NV DDR2/3mode using |  |  |  |  | 
+[PARA] Program the NFID to Sequencer mode to Toggle 1
+[PARA] NFID_FLASH_TYPE_H(R1700E000h[8]) and(R1700E000h[3:2]).
+[PARA] NFID_FLASH_TYPE_L
+[PARA] 2.Program the NAND device to legacy/ASYNC mode. 3.Send a descriptor with the legacy mode,, bit set. Do not send read status polling for legacy
+[PARA] LM
+[PARA] mode descriptors. 4.(Optional) Send a flexible mode read status descriptor.
+[PARA] 30.2.4Sequencer Register Access (SQRA) Mode
+[PARA] This operation mode applies to NV DDR, NV DDR2 and Toggle2 devices only.
+## PAGE 628
+[PARA] In SQRA mode, the hardware controls the NAND interface signal and data bus with sequencer module logic indirectly through register settings. It is prohibited to use this mode
+[TABLE](续)
+  | when the sequencer module is active ( |  |  |  |  |  |  |  |  |  | (R1700E03Eh[7])). |  |  |  |  |  | 
+[PARA] NFID_SM_IDLE
+[PARA] The sequence to use SQRA mode is as follows:
+[PARA] 1.Set(R1700E000h[1:0]) to 2h. NFID_OP_MODE
+[PARA] 2.Set(R1700E000h[8]) and(R1700E000h[3:2])
+[PARA] NFID_FLASH_TYPE_HNFID_FLASH_TYPE_L accordingly for an NV DDR, NV DDR2/3, or Toggle2/3/4 device.
+[PARA] 3.Set(R1700E040h[0]) to 1h to enable Sequencer mode. NFID_FSEQ_EN 4.Check the sequencer module logic status to ensure that the logic is idle. The logic is idle when NFID_SM_IDLE(R1700E03Eh[7]) is set to 1h.
+[PARA] 5.Toggle(R1700E040h[1]) from 0h to 1h and back to 0h.
+[PARA] NFID_FSEQ_RESET
+[PARA] 6.Set(R1700E03Eh[3]) to 1h to enable SQRA mode. NFID_SQRA_EN 7.Flash Direct/Indirect Access Configuration(R1700E002h) to select a channel and device number.
+[BULLET] NFID_CHANNEL_DIR_IND(R1700E002h[11:8]) selects channel number.
+[BULLET] NFID_DEVICE_DIR_IND(R1700E002h[7:0]) selects device number. 8.Set up the NAND interface timing using Flash Interface Timing Control 4 (NV-DDR Device) and Flash Interface Data Latch Timing Control Channel 0 and Channel 1 and Flash Interface Data Latch Timing Control Channel 2 and Channel 3. 9.Set up the command and address bytes usingFlash Indirect Access Command Port 1 (R1700E022h) throughFlash Indirect Access Command Port 4(R1700E028h). 10.Set up the number of data transfer bytes usingFlash Indirect Access Data Transfer Count (R1700E02Ah). It must be set as an even number for an ONFI source synchronous device.
+[PARA] Also it must be set to twice the data transfer count forcommand likeor
+[PARA] SDRREAD STATUS
+[TABLE](续)
+  |  | READ ID |  | . For example, set the value to 2 for |  |  |  |  |  | READ STATUS |  | command with a 1-byte data |  |  |  |  | 
+[PARA] transfer, and set the value to 8 forcommand with a 4-byte data transfer.
+[PARA] READ ID
+[PARA] Example: Read ID Operation (Read 4-Byte READ ID Data from Channel 1, Device 0)
+[TABLE](续)
+  | 1. | Enter SQRA mode by setting |  |  |  |  | NFID_SQRA_EN |  |  | (R1700E03Eh[3]) to 1 as described previously. |  |  |  |  |  |  | 
+  | 2. | Set | NFID_CHANNEL_DIR_IND |  |  |  | (R1700E002h[11:8]) to 1h. |  |  |  |  |  |  |  |  |  | 
+[PARA] 3.Set(R1700E002h[7:0]) to 00h. NFID_DEVICE_DIR_IND
+[TABLE](续)
+  | 4. | Set for the first and the second byte. | NFID_BYTE1_IND |  |  | (R1700E022h[15:8]) and |  |  |  | NFID_BYTE0_IND |  |  |  | (R1700E022h[7:0]) to 2090h |  |  | 
+[PARA] 5.Set(R1700E02Ah[15:0]) to 0008h for 8-byte (4-byte SDR) data NFID_XFER_CNT_IND transfer.
+[PARA] 6.Set and reset(R1700E020h[6]).
+[PARA] NFID_FIFO_RESET
+[PARA] 7.Set(R1700E020h[3:0]) = 1h,(R1700E020h[4]) = 0,NFID_CT
+[TABLE](续)
+  |  | (R1700E020h[5]) = 0, and | NFID_CMD_NUM |  |  |  | NFID_START |  | (R1700E020h[7]) = 1. | NFID_IN_OUT |  |  |  |  |  |  | 
+[BULLET] NFID_CMD_NUM(R1700E020h[3:0]) = 1h: The hardware sends two bytes for
+[BULLET] command/address, which are(R1700E022h[7:0]) andNFID_BYTE1_IND
+[PARA] NFID_BYTE0_IND
+[PARA] (R1700E022h[15:8]).
+[BULLET] NFID_IN_OUT(R1700E020h[4]) = 0: The hardware receives data from the NAND flash
+[BULLET] device.
+## PAGE 629
+[BULLET] NFID_CT(R1700E020h[5]) = 0: The hardware generatessignal for the first command
+[PARA] CLE
+[BULLET] byte only.
+[BULLET] NFID_START(R1700E020h[7]) = 1: The hardware starts the indirect operation.
+[PARA] 8.Wait until(R1700E020h[14]) becomes 1.
+[PARA] NFID_FIFO_STATUS
+[PARA] 9.Get READ ID byte 0 and byte 1 data from(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 10.Get READ ID byte 2 and byte 3 data from(R1700E02Eh[15:0]).
+[PARA] NFID_FLASH_DATA_IND_31_16
+[PARA] 11.Wait until(R1700E020h[14]) becomes 1.
+[PARA] NFID_FIFO_STATUS
+[PARA] 12.Get READ ID byte 4 data from(R1700E02Ch[15:0]).
+[PARA] NFID_FLASH_DATA_IND_15_0
+[PARA] 13.Wait until(R1700E020h[7]) becomes 0. The bit clears automatically when
+[PARA] NFID_START
+[PARA] internal data transfer count reaches to(R1700E02Ah[15:0]).
+[PARA] NFID_XFER_CNT_IND
+[PARA] Note:The firmware does not need to check(R1700E020h[14]) if the firmware
+[PARA] NFID_FIFO_STATUS
+[PARA] enables the auto wait function ((R1700E002h[12]) = 1).
+[PARA] NFID_EN_AW_IND
+[PARA] Note:The hardware automatically starts to receive the data followed by the command byte transfer
+[PARA] when(R1700E02Ah[15:0]) > 0 and tWHR time has passed. In addition, the NFID_XFER_CNT_IND
+[PARA] hardware also checks thesignal before starting data transfer after tWHR time. It allows
+[PARA] DUMMY_RBB
+[PARA] the firmware to control data read timing by settingto 0.
+[PARA] DUMMY_RBB
+## PAGE 630
+[PARA] 30.2.5Allowed Mode Switching
+[PARA] Figure 30-6 illustrates the allowed operation mode transitions depending on the sequencer active/idle status.
+[FIG_CAPTION] Figure 30-6  Allowed Operation Mode Switching
+[FIGURE img/fig_p0630_138.png]
+[PARA] When the sequencer is active, it can only switch modes as indicated in Table 30-13
+[TABLE_CAPTION] Table 30-13  Allowed Mode Transitions When Sequencer is Active
+[TABLE]
+  | Switch From | Switch To
+  | Sequencer mode (ONFI source synchronous) | SQRA mode (ONFI source synchronous/NV DDR2/NV DDR3/Toggle2/3/4)
+  | Sequencer mode (Toggle1) | Indirect mode (Toggle1)
+  | Sequencer mode (asynchronous) | Indirect mode (asynchronous)
+## PAGE 631
+[PARA] 30.2.5.1Sequencer-Indirect Mode Switching
+[PARA] Figure 30-7 depicts an example of the firmware operation flow in switching between the
+[PARA] Sequencer mode and Indirect mode. If the(R1700E0C0h[15:0]) is not idle in
+[PARA] NFID_CH_STR
+[PARA] step 4, set(R1700E040h[0]) to 1, wait for some cycles, and repeat step 2 to 4.
+[PARA] NFID_FSEQ_EN
+[FIG_CAPTION] Figure 30-7  Firmware Operation Flow Between Sequencer Mode and Indirect Mode
+[PARA] 1. Received indirect operation request.
+[PARA] Sequencer mode
+[PARA] 2. Reset FSEQ_EN  to 0h. 3. Wait for 17 x (T1 + T2) + 43 x (T3 + T4), where T1 ~ T4 are defined in the registers Flash Interface Timing Control 1 through  Flash Interface Timing Control 4 (NV-DDR Device).
+[PARA] 4. Check CH_STR.
+[PARA] 5. Switch to indirect mode.
+[PARA] HaltIndirect mode
+[PARA] 6. Indirect mode operation.
+[PARA] .
+[PARA] - Change T1 ~ T6 if needed.
+[PARA] .
+[PARA] - Issue a command to inactive devices..
+[PARA] Done
+[PARA] 7. Switch back to sequencer mode.
+[PARA] 8. Set FSEQ_EN to 1h.
+[PARA] Resume
+[PARA] Table 30-14 lists the names and addresses of the registers and fields mentioned in Figure 30-7.
+[TABLE_CAPTION] Table 30-14  Registers and Fields in Figure 30-7
+[PARA] Register (Address) or Field (Address [bits])
+[PARA] NFID_CH_STR(R1700E0C0h[15:0]) NFID_FSEQ_EN(R1700E040h[0]) Flash Interface Timing CTRL1(R1700E004h)
+[PARA] Flash Interface Timing Control 2
+[PARA] Flash Interface Timing Control 3 (Asynchronous Device and SDR Device)
+[PARA] Flash Interface Timing Control 4 (Toggle 1/Toggle2/3/4/NV-DDR2/3 Device)
+## PAGE 632
+[PARA] 30.2.5.2Sequencer-SQRA Mode Switching
+[PARA] Figure 30-8 depicts an example of the firmware operation flow in switching between the
+[PARA] Sequencer mode and SQRA mode. If the(R1700E0C0h[15:0]) is not idle in
+[PARA] NFID_CH_STR
+[PARA] step 4, set(R1700E040h[0]) to 1, wait for some cycles, and repeat step 2 to 4.
+[PARA] NFID_FSEQ_EN
+[FIG_CAPTION] Figure 30-8  Firmware Operation Flow Between Sequencer Mode and SQRA Mode
+[PARA] Sequencer mode1. Received SQRA operation request.
+[PARA] 2. Reset FSEQ_EN to 0h. 3. Wait for 17 x (T1 + T2) + 43 x (T3 + T4), where T1 ~ T4 are defined at in the registers Flash Interface Timing Control 1 through  Flash Interface Timing Control 4 (NV-DDR Device).
+[PARA] 4. Check CH_STR.
+[PARA] 5. Switch to SQRA mode (SQRA_EN = 1h) = 1).
+[PARA] HaltSQRA mode
+[PARA] .
+[PARA] 6. SQRA mode operation..
+[PARA] . Done
+[PARA] 7. Switch back to Sequencer mode  (SQRA_EN = 0h).
+[PARA] 8. Set FSEQ_EN to 1h.
+[PARA] Resume
+[PARA] Table 30-14 lists the names and addresses of the registers and fields mentioned in Figure 30-7.
+[TABLE_CAPTION] Table 30-15  Registers and Fields Mentioned in Figure 30-8
+[PARA] Register (Address) or Field (Address [bits])
+[PARA] NFID_CH_STR(R1700E0C0h[15:0]) NFID_FSEQ_EN(R1700E040h[0]) NFID_SQRA_EN(R1700E03Eh[3]) Flash Interface Timing CTRL1(R1700E004h)
+[PARA] Flash Interface Timing Control 2
+[PARA] Flash Interface Timing Control 3 (Asynchronous Device and SDR Device)
+[PARA] Flash Interface Timing Control 4 (Toggle 1/Toggle2/3/4/NV-DDR2/3 Device)

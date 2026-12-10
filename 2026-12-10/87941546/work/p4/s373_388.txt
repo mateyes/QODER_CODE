@@ -1,0 +1,368 @@
+## PAGE 373
+[PARA] 7.After successful programming,(R1700C80Ch[11]) is asserted to
+[PARA] ECU_ITR_DEC_CONFIG_RDY
+[PARA] 1h.
+[PARA] 8.When(R1700C80Ch[11]) = 1h, write a 0h to
+[PARA] ECU_ITR_DEC_CONFIG_RDY ECU_ITR_DEC_CONFIG_MODE_ON(R1700C80Ch[10]) to disable the LDPC code download.
+[PARA] 9.The firmware may check the following fields for LDPC code parity/codeword length:
+[BULLET] ECU_ITR_PAR_LEN_0(R1700C818h[8:0])
+[BULLET] ECU_ITR_PAR_LEN_1(R1700C81Ah[8:0])
+[BULLET] ECU_ITR_CW_LEN_0(R1700C81Ch[11:0])
+[BULLET] ECU_ITR_CW_LEN_1(R1700C81Eh[11:0])
+[PARA] 27.8.4Iterative Register Set-Up
+[PARA] This section describes the setup and operation of the following encoding and decoding options:
+[BULLET] Error Count Reporting
+[BULLET] Maximum Number of Iterations
+[BULLET] Early Termination
+[BULLET] Improved Convergence Profile
+[BULLET] Force Codeword Failure
+[PARA] The ECU supports up to two different LDPC codes at one time. The firmware can program ECU_AUFMT_AU_ECC_ITR_CODE_SEL(R1700C008h[13:12]) to select the LDPC code.
+[PARA] The LDPC in-line (IDEC) and retry (RDEC) decoders are LDPC decoders that perform successive decoding iterations.
+[PARA] Note:(R1700C008h[13:12]) is an AU format register. ECU_AUFMT_AU_ECC_ITR_CODE_SEL
+[PARA] The IDEC supports both 1-bit decoding and 2-bit decoding.
+[PARA] 27.8.4.1Error Count Reporting
+[PARA] The IDEC and RDEC automatically report error counts for the last decoded codeword (not aligned with AU fail/done) using the following fields:
+[BULLET] ECU_CWX_CORR_CNT(R1700C058h[9:0])
+[BULLET] ECU_CWX_CORR_CNT_0TO1(R1700C06Ch[9:0])
+[BULLET] ECU_AU_CORR_CNT(R1700C05Ah[11:0])
+[PARA] 27.8.4.2Syndrome Weight and S Value
+[PARA] The quality of input codewords to the IDEC and output codewords from the IDEC are important metrics that can be used for evaluating the IDEC performance and fine tuning its parameters.
+[PARA] The user can monitor the quality of IDEC input and output codewords using the following read-only status fields:
+## PAGE 374
+[BULLET] ECU_IDEC0_STAT_S_VAL(R1700C856h[11:0]) and(R1700C886h
+[PARA] ECU_IDEC1_STAT_S_VAL
+[BULLET] [11:0]) indicate the quality of the last input codeword to the IDEC. For codewords with more bits in error, this value tends to be higher.
+[BULLET] ECU_IDEC0_STAT_SYND_WT(andECU_IDEC1_STAT_SYND_WT
+[PARA] R1700C858h[11:0])
+[BULLET] (indicate the quality of the last output codeword from the IDEC. For output R1700C888h[11:0]) codewords with no error, this value is zero. For output codewords with more error, this value tends to be larger.
+[PARA] The FW can monitor these fields and decide on different parameters of the IDEC or RDEC. For example, the optimal number of iterations for the IDEC and RDEC can be set based on quality of the input to the IDEC. Furthermore, if the codewords to the ECU have a large number of bits in error, the firmware might decide to force Fast Retry on all codewords and bypass the IDEC decoder.
+[PARA] 27.8.4.3Maximum Number of Iterations
+[PARA] The maximum number of iterations for different decoding modes is a programmable parameter that can be changed on the fly. The user may have different use cases with different requirements for latency and error correction performance. For example, it is possible that the optimal number of iterations is different for random reads than it is for sequential reads.
+[PARA] The user can program four fields for each of the following modes to select the maximum number of iterations for that mode:
+[BULLET] 1-bit IDEC
+[BULLET] 2-bit IDEC
+[BULLET] Fast retry RDEC
+[BULLET] Deep-retry RDEC
+[PARA] An AU format register then specifies the index to be used for that particular AU format. In
+[PARA] other words, when(12]) =
+[PARA] ECU_AUFMT_AU_ECC_ITR_MAX_NUM_ITER_OPT_SELR1700C020h[13:
+[PARA] 0h, the value of(R1700C994h[13:7]) is used for 1-bit
+[PARA] ECU_IDEC0_CFG_1BIT_MAX_NUM_ITER_0
+[PARA] IDEC, the value of(R1700C998h[13:7]) is used for
+[PARA] ECU_IDEC0_CFG_2BIT_MAX_NUM_ITER_0
+[PARA] 2-bit IDEC, and so on.
+[PARA] When(R1700C020h[13:12]) = 1h, the ECU_AUFMT_AU_ECC_ITR_MAX_NUM_ITER_OPT_SEL
+[PARA] value of(R1700C994h[6:0]) is used for 1-bit IDEC, ECU_IDEC0_CFG_1BIT_MAX_NUM_ITER_1
+[PARA] the value of(R1700C998h[6:0]) is used for 2-bit
+[PARA] ECU_IDEC0_CFG_2BIT_MAX_NUM_ITER_1
+[PARA] IDEC, and so on.
+[PARA] By switching among the AU formats, the user can switch among different values for the maximum number of iterations.
+## PAGE 375
+[PARA] One potential use case is to control which AUs can be successfully decoded. For example, assume AU format 0 and AU format 1 differ only in the setting for maximum number of iterations, and the maximum number of iterations for AU format 0 and AU format 1 are 0 and 18, respectively. With this assumption, codewords with AU format 0 almost always fail, while codewords with AU format 1 can converge.
+[PARA] Another use case is the study of throughput impact if some codewords take longer to be decoded. If switching between different maximum numbers of iterations on-the-fly is possible, then the user can accurately control the IDEC latency for every AU format.
+## PAGE 376
+[PARA] Perform the following steps to program maximum iterations:
+[PARA] 1.Configure the fields specifying the maximum number iterations for each of the decoding modes, as shown inTable 27-12.
+[TABLE_CAPTION] Table 27-12  Register Setting of Maximum Number of Iterations for LDPC Decoders
+[TABLE]
+  | Mode | Field |  | 
+  | 1-bit IDEC: | ECU_IDEC0_CFG_1BIT_MAX_NUM_ITER_0 ECU_IDEC0_CFG_1BIT_MAX_NUM_ITER_1(R1700C994h[6:0]) ECU_IDEC0_CFG_1BIT_MAX_NUM_ITER_2(R1700C996h[13:7]) ECU_IDEC0_CFG_1BIT_MAX_NUM_ITER_3(R1700C996h[6:0]) | (R1700C994h[13:7]) | 
+  | 2-bit IDEC | ECU_IDEC0_CFG_2BIT_MAX_NUM_ITER_0 ECU_IDEC0_CFG_2BIT_MAX_NUM_ITER_1(R1700C998h[6:0]) ECU_IDEC0_CFG_2BIT_MAX_NUM_ITER_2(R1700C99Ah[13:7]) ECU_IDEC_CFG_2BIT_MAX_NUM_ITER_3(R1700C99Ah[6:0]) | (R1700C998h[13:7]) | 
+  | Fast Retry RDEC | ECU_RDEC0_CFG_FRT_MAX_NUM_ITER_0 ECU_RDEC0_CFG_FRT_MAX_NUM_ITER_1(R1700C99Ch[6:0]) ECU_RDEC0_CFG_FRT_MAX_NUM_ITER_2(R1700C99Eh[13:7]) ECU_RDEC0_CFG_FRT_MAX_NUM_ITER_3(R1700C99Eh[6:0]) | (R1700C99Ch[13:7]) | 
+  | Deep-Retry RDEC | ECU_RDEC_CFG_DEEP_RETRY_MAX_NUM_ITER_0 ECU_RDEC_CFG_DEEP_RETRY_MAX_NUM_ITER_1(R1700C946h[7:1]) ECU_RDEC_CFG_DEEP_RETRY_MAX_NUM_ITER_2(R1700C976h[10:4]) ECU_RDEC_CFG_DEEP_RETRY_MAX_NUM_ITER_3(R1700C978h[10:4]) |  | (R1700C946h[14:8])
+  | 2.For each AU format in use, program the field ECU_AUFMT_AU_ECC_ITR_MAX_NUM_ITER_OPT_SEL(R1700C020h[13:12]) with the appropriate value to specify the desired maximum number of iterations. 27.8.4.4Early Termination |  |  | 
+  | The LDPC IDEC and RDEC support early termination by terminating decoding when the |  |  | 
+  | codeword is found before the maximum number of iterations. |  |  | 
+  | To enable or disable early termination for the IDEC, program the following registers. For best |  |  | 
+  | results, set the registers to the same value. |  |  | 
+  | For 1-bit decoding, program the following fields: ECU_IDEC0_CFG_EARLY_TERM_EN(R1700C854h[10]) andECU_IDEC1_CFG_EARLY_TERM_EN (R1700C884h[10]). |  |  | 
+  | For 2-bit decoding, program the following fields: ECU_IDEC0_CFG_EARLY_TERM_EN(R1700C854h[10]) andECU_IDEC1_CFG_EARLY_TERM_EN (R1700C884h[10]). |  |  | 
+## PAGE 377
+[PARA] 27.8.4.5Abort Likely Failed Codewords
+[PARA] In 1-bit IDEC mode and 1-bit RDEC mode in fast retry, codewords that are likely to be corrupted beyond the correction capability of the decoder can be aborted before the maximum number of iterations. Enabling this feature helps conserve power and decoder availability that would otherwise be wasted in decoding bad codewords.
+[PARA] If the number of erroneous bits in a codeword is beyond the correction capability of a decoder, then the decoder fails to correct the codeword. For iterative decoders such as the IDEC or the RDEC, failure to decode a codeword also means that the power and time consumed by the decoder to run up to the maximum number of iterations is wasted. To reduce this wastage, Marvell’s Gen 4 1-bit IDEC mode and 1-bit RDEC mode in fast retry are equipped with the capability to realize that a codeword is likely to be corrupted beyond correction capability, and consequently abort decoding much sooner than when the maximum number of iterations is reached.
+[PARA] For example, consider a read operation that is performed on a page with highly sub-optimal read reference voltages. In this case, the number of raw bit errors may significantly exceed the correction power of the 1-bit IDEC and 1-bit RDEC mode. In such cases, running all codewords of the page through the IDEC or the RDEC may result in a very long latency. Since the decoders are very confident that the codeword contains many more errors than the correction capability of the decoders, decoding may be aborted to improve performance.
+[PARA] It is also possible that the firmware may benefit from knowing that the failure was caused by aborting the decoding. For example, this can be used as an indicator of a very bad page or a very sub-optimal read threshold voltages.
+[PARA] In general, the decoders are very conservative in aborting bad codewords, so that it is very unlikely to abort a codeword that is correctable.
+[PARA] This feature does not apply to the usage of 1-bit RDEC mode in which codewords come directly to RDEC without first being decoded by 1-bit IDEC.
+[PARA] For the 1-bit IDEC mode, enable this feature by programming ECU_AUFMT_IDEC_1BIT_BAD_CW_ABORT_DIS(R1700C020h[14]) to 0h.
+[PARA] For the 1-bit RDEC mode in fast retry, enable this feature by programming ECU_AUFMT_RDEC_1BIT_FRT_BAD_CW_ABORT_DIS(R1700C020h[15]) to 0h.
+[PARA] If the decoding of the last codeword that is processed in the 1-bit fast retry RDEC mode is
+[PARA] aborted, then the field(R1700C854h[12]) or
+[PARA] ECU_ITR_IDEC0_FRTDEC_BAD_CW_ABORT_FLAG
+[PARA] ECU_ITR_IDEC1_FRTDEC_BAD_CW_ABORT_FLAG(R1700C884h[12]) is asserted for each
+[PARA] respective RDEC. The value inalways
+[PARA] ECU_IDECx_FRTDEC_BAD_CW_ABORT_FLAGx
+[PARA] corresponds to the last 1-bit codeword decoded by IDEC. Firmware does not need to clear this status.
+[PARA] The information on whether decoding was aborted in the 1-bit IDEC mode or the 1-bit RDEC mode in fast retry for every codeword in an AU is available in the AU log, and the ECU status upon a track error. See section 29.4.1.6,AU Status FIFO, and section 27.11.1,Data Related Errors.
+## PAGE 378
+[PARA] 27.8.4.6Improved Convergence Profile
+[PARA] The IDEC in 1-bit mode can also be configured on the fly to favor either an improved convergence profile (average number of iterations per sector) or improved error correction performance (sector failure rate). This capability allows the IDEC to strike a balance between the convergence profile and error correction performance based on current decoding
+[PARA] conditions. When this feature is enabled ((R1700C854h[9])=
+[PARA] ECU_IDEC0_1BIT_SW_CFG_EN
+[PARA] 1h), the configuration is switched automatically during decoding, based on the field ECU_IDEC0_CFG_1BIT_SW_OFFSET(R1700C854h[8:4]).
+[PARA] The 5-bit value of(R1700C854h[8:4]) is used to specify the
+[PARA] ECU_IDEC0_CFG_1BIT_SW_OFFSET
+[PARA] offset from -60 to 60 (relative to the syndrome weight threshold) in steps of 4. One approach is to use the 2’s complement form multiplied by 4. For example, ECU_IDEC0_CFG_1BIT_SW_OFFSET(R1700C854h[8:4]) = 1Fh (2’s complement value is -1) represents -4. The actual syndrome weight threshold to be compared is this offset plus the native LDPC code syndrome weight threshold, which is supplied in the LDPC code scheduler.
+[PARA] The value of(R1700C854h[8:4]) = 10h (2’s complement
+[PARA] ECU_IDEC0_CFG_1BIT_SW_OFFSET
+[PARA] value is -16) is reserved for the case in which the actual syndrome weight threshold is set to 0 (so that all codewords use rule O). For the other extreme (all codewords use rule S), the
+[PARA] user can simply disable configuration switching ((R1700C854h
+[PARA] ECU_IDEC0_1BIT_SW_CFG_EN
+[PARA] [9]) = 0h).
+[PARA] While the default setting for(R1700C854h[8:4]) is chosen
+[PARA] ECU_IDEC0_CFG_1BIT_SW_OFFSET
+[PARA] to represent the best trade-off on an ideal AWGN channel model, the user can further optimize the setting to vary the trade-offs and select the setting that is most suitable to each use case.
+[PARA] The field(R1700C854h[3:0]) specifies how many
+[PARA] ECU_IDEC0_CFG_1BIT_SW_ITER_SEL
+[PARA] iterations after(R1700C854h[8:4]) is exceeded the
+[PARA] ECU_IDEC0_CFG_1BIT_SW_OFFSET
+[PARA] configuration is switched.
+[PARA] On-the-fly configuration switching is only effective for 1-bit IDEC decoding.
+[PARA] 27.8.4.7Force Codeword Failure
+[PARA] The user can selectively force decoder failure for particular codewords by programming the following fields:
+[BULLET] ECU_AUFMT_IDEC_1BIT_FORCE_FAIL(R1700C026h[15:12])
+[BULLET] ECU_AUFMT_IDEC_2BIT_FORCE_FAIL(R1700C028h[15:12])
+[BULLET] ECU_AUFMT_RDEC_FORCE_FAIL(R1700C026h[3:0])
+[PARA] 27.8.4.8Q Scale
+[PARA] Q-scale is an important parameter that affects the error correction performance of the 1-bit RDEC mode as well as the n-read RDEC Deep-Retry mode. A good value for Q-scale is chosen based on the design of the LDPC error correction scheme. This means that the
+## PAGE 379
+[PARA] optimal Q-scales are different for Gen-4 LDPC and Gen-3 LDPC codes. The optimal Q-scales may also be different for fast retry decoding and deep-retry decoding. Note that Gen-4 LDPC is Gen-3 LDPC backward compatible.
+[PARA] The Q-scale values are stored in registers and each is used for a specific decoding mode. See Table 27-13.
+[TABLE_CAPTION] Table 27-13  Q-scale Values
+[TABLE]
+  | HD | Description | 
+  | 1-Bit RDEC Mode on Gen 4 LDPC codes._. | ECU_RDEC0_CFG_FRT_Q_SCALE_B [11:8]) | (R1700C8D0h
+  | n-read RDEC Deep-Retry Mode on Gen 4ECU_RDEC0_CFG_DEEP_RETRY_Q_SCALE_B |  | 
+  | LDPC codes | (R1700C8D0h[3:0]) | 
+  | 1-Bit RDEC Mode on Gen 3 LDPC codes | ECU_RDEC0_CFG_FRT_Q_SCALE_A [15:12]) | (R1700C8D0h
+  | n-read RDEC Deep-Retry Mode on Gen 3ECU_RDEC0_CFG_DEEP_RETRY_Q_SCALE_A |  | 
+  | LDPC codes | (R1700C8D0h[7:4]) | 
+  | The ECU automatically selects the appropriate Q-scale value. 27.8.52-BitSoft Information NAND Flash Interface |  | 
+  | This section contains the following subsections: 2-Bit Soft Information NAND Interface Type 0 2-Bit Soft Information NAND Interface Type 1 2-Bit Soft Information NAND Interface Type 2 |  | 
+  | The ECU IDEC supports 2-bit input decoding, which provides a significant performance gain |  | 
+  | over 1-bit input decoding. The 2-bit input contains one hard-decision (HD) bit and one |  | 
+  | soft-decision (SD) bit. The SD bit represents the reliability of the HD bit being 0 or 1. |  | 
+  | Table 27-14 shows how the 2-bit information is defined. |  | 
+[TABLE_CAPTION] Table 27-14  2-Bit Information Definition
+[TABLE]
+  | HD | SD | Description
+  | 1 | 0 | Weak 1
+  | 1 | 1 | Strong 1
+  | 0 | 0 | Weak 0
+  | 0 | 1 | Strong 0
+## PAGE 380
+[PARA] Table 27-15 describes the different types of the NAND flash interface for 2-bit soft information.
+[TABLE_CAPTION] Table 27-15  NAND Flash Interface for 2-Bit Soft Information
+[TABLE]
+  | Type | Description |  | Settings |  | 
+  | 0 | The NAND flash device can provide 2-bit soft information simultaneously. |  | ECU_SOFT_INFO_IF_TYPE(R1700C006h [11:10]) | = 0h. | 
+  | 1 | The NAND flash device can provide 2-bit soft information sequentially |  | ECU_SOFT_INFO_IF_TYPE(R1700C006h [11:10]) | = 1h. | 
+  | 2 REFS | The NAND flash device cannot provide 2-bit soft information. The flash controller generates 2-bit soft information based on multiple NAND reads with different V | . | ECU_SOFT_INFO_IF_TYPE(R1700C006h [11:10]) ECU_TWO_BIT_LUT | = 2h. | (R1700C67Eh[15:0])
+  | 2-bit decoding uses an external memory space to temporarily store the 2-bit codewords and |  |  |  |  | 
+  | increase the maximum number of outstanding 2-bit AUs in the system. The memory allows |  |  |  |  | 
+  | firmware to issue AUs based on NUM_OUTSTANDING_2BIT_AU. |  |  |  |  | 
+  | To avoid deadlock, the firmware must ensure the following: For Type 0 or Type 1 2-bit systems External memory space allocation size + DIB_SIZE > NUM_OUTSTANDING_2BIT_AU × AU_SIZE For Type 2 2-bit systems External memory space allocation size + DIB_SIZE > NUM_OUTSTANDING_2BIT_AU × AU_SIZE × 2 |  |  |  |  | 
+  | To maximize throughput, the firmware must ensure sufficient external space, as follows: For Type 0 or Type 1 2-bit systems External memory space allocation size = NUM_OUTSTANDING_2BIT_AU + ECU_TAG_NUM × AU_SIZE For Type 2 2-bit systems External memory space allocation size = NUM_OUTSTANDING_2BIT_AU × AU_SIZE + ECU_TAG_NUM × AU_SIZE × 2 |  |  |  |  | 
+  | To configure the external memory size, seeFast Retry Swap Setup, in section 27.8.6.1,Fast |  |  |  |  | 
+  | Retry Swap. |  |  |  |  | 
+## PAGE 381
+[PARA] 27.8.5.12-Bit Soft Information NAND Interface Type 0
+[PARA] For the type 0 interface, a single read command (or command sequence) generates both HD and SD bits, which are buffered within the NAND page buffers. Because the ECU performs decoding at the CW boundary, the firmware can setup descriptors so the 2-bit soft information is transferred to the flash controller in a CW level interleaving method, as shown in Figure 27-32.
+[FIG_CAPTION] Figure 27-32  2-Bit Soft Information NAND Interface Type 0
+[PARA] NAND
+[PARA] Step 1. Read
+[PARA] Step 2. Transfer
+[PARA] NAND
+[PARA] HD Bits Page BufferCW1CW1CW0CW0FCT
+[PARA] SDFlash
+[PARA] HDSDHD
+[PARA] SD Bits Page BufferController
+[PARA] CW0CW1
+[PARA] The following is an example of a descriptor sequence for the type 0 interface, assuming one AU contains two codewords:
+[PARA] 1.Program the descriptors to read the 2-bit soft information from the NAND array to the HD and SD bit buffers. 2.Set-up the multiple data transfer descriptors. Following is an example of a descriptor sequence for two CW AUs: a.Program the CW0 HD data transfer descriptor.
+[PARA] Set the descriptor fieldto 1h.
+[PARA] 2B_T0
+[PARA] Set the descriptor fieldsto 0h andto 0h.
+[PARA] AU_NUMZERO
+[PARA] b.Program the CW0 SD data transfer descriptor.
+[PARA] Set the descriptor fieldto 1h.
+[PARA] 2B_T0
+[PARA] Set the descriptor fieldto 1h.
+[PARA] ZERO
+[PARA] c.CW1 HD data transfer descriptor.
+[PARA] Set the descriptor fieldto1h.
+[PARA] 2B_T0
+[PARA] Set the descriptor fieldto 1h.
+[PARA] ZERO
+[PARA] d.CW1 SD data transfer descriptor.
+[PARA] Set the descriptor fieldto 1h.
+[PARA] 2B_T0
+[PARA] Set the descriptor fieldto 1h.
+[PARA] ZERO
+[PARA] Program the descriptor fieldto add the offset of the CW0 size.
+[PARA] COL_ADDR
+[PARA] 27.8.5.22-Bit Soft Information NAND Interface Type 1
+[PARA] For a type 1 interface, one read command or one command sequence generates the HD bits. Another command or command sequence then generates the SD bits. At a given time, only one page buffer is available for either the HD or SD bits. The NAND device can only provide
+## PAGE 382
+[PARA] 2-bit soft information one-by-one. The HD data is transferred to the flash controller after reading the HD bits, and then SD data is transferred after the SD read, as shown in Figure 27-33.
+[FIG_CAPTION] Figure 27-33  2-Bit Soft Information NAND Interface Type 1
+[PARA] Step 1. HDStep 3. SD
+[PARA] ReadRead
+[PARA] NAND
+[PARA] Step 4. SDStep 2. HD
+[PARA] TransferNAND
+[PARA] Transfer
+[PARA] Page Buffer :FCT
+[PARA] CW1Flash
+[PARA] CW0CW1CW0
+[PARA] HD/SD BitsController
+[PARA] SDSDHDHD
+[PARA] CW0CW1
+[PARA] The 2-bit soft information is buffered in the ECU LLRGEN memory because the ECU performs decoding at CW boundary. The 2-bit soft information is then re-ordered by the ECU for 2-bit decoding.
+[PARA] Because of limited hardware resources, the ECU supports 2-bit decoding of up to two outstanding AUs. The ECU supports an AU format of one CW when ECU_AUFMT_AU_ECC_NUM_CW(R1700C020h[2:0]) is 1h, or two codewords when ECU_AUFMT_AU_ECC_NUM_CW(R1700C020h[2:0]) is 2h.
+[PARA] The ECU supports an AU format of three codewords whenECU_AUFMT_AU_ECC_NUM_CW (R1700C020h[2:0]) is 3h, or four codewords whenECU_AUFMT_AU_ECC_NUM_CW (R1700C020h[2:0])is 4h.
+[PARA] For an AU format of 3 codewords or 4 codewords, the ECU supports 2-bit encoding of one outstanding AU.
+[PARA] 27.8.5.32-Bit Soft Information NAND Interface Type 2
+[PARA] The NAND device does not support 2-bit soft information generation for a type 2 interface. The flash controller generates 2-bit soft information by combining HD bits from three NAND reads with different Vs. Because there is only 1 available buffer for data transfer in NAND
+[PARA] REF
+[PARA] device, the HD bits from one read must be transferred before the HD bits from another read can be transferred as shown in Figure 27-34.
+[FIG_CAPTION] Figure 27-34  2-Bit Soft Information NAND Interface Type 2
+[FIGURE img/fig_p0382_516.png]
+[PARA] The HD bits of the 3 NAND read is buffered in the ECU LLRGEN memory, and is then converted into 2-bit soft information for the IDEC.
+## PAGE 383
+[PARA] The NAND interface type 2 has similar hardware limitations compared to type 1. The ECU supports 2-bit decoding of up to two outstanding AUs. The ECU supports an AU format of
+[PARA] one CW when(R1700C020h[2:0]) is 1h, or two codewords
+[PARA] ECU_AUFMT_AU_ECC_NUM_CW
+[PARA] when(R1700C020h[2:0]) is 2h. ECU_AUFMT_AU_ECC_NUM_CW
+[PARA] The ECU supports an AU format of three codewords whenECU_AUFMT_AU_ECC_NUM_CW (R1700C020h[2:0]) is 3h, or four codewords whenECU_AUFMT_AU_ECC_NUM_CW (R1700C020h[2:0]) is 4h. For an AU format of 3 codewords or 4 codewords, the ECU supports 2-bit encoding of one outstanding AU.
+[PARA] To convert the 3 HD bits to 2-bit soft information, program(R1700C67Eh
+[PARA] ECU_TWO_BIT_LUT
+[PARA] [15:0]) to setup a 3-bit to 2-bit look-up table (LUT). Figure 27-35 illustrates an example of converting 3 HD bits to 2-bit soft information. The first read bit, R1, gives the HD bit. The
+[PARA] XNOR of R2 and R3 gives the SD bit. Program(R1700C67Eh[15:0]) to
+[PARA] ECU_TWO_BIT_LUT
+[PARA] the values {3h, 2h, 1h, 0h, 1h, 0h, 3h, 2h} ({SD, HD}), as shown in Figure 27-35.
+[FIG_CAPTION] Figure 27-35  Example of Converting 3 HD Bits to 2-Bit Soft Information
+[FIGURE img/fig_p0383_268.png]
+[PARA] R11100
+[PARA] 3'b1002'b00
+[PARA] R21000
+[PARA] 3'b1012'b01
+[PARA] R33'b1102'b10
+[PARA] 1110
+[PARA] 3'b1112'b11
+[PARA] Soft Info.
+[PARA] 11010010
+[PARA] {SD, HD}
+[PARA] 27.8.6Fast Retry Decoding
+[PARA] The Fast Retry feature allows failed codewords that fail decoding in the IDEC to automatically go through a more powerful RDEC with no firmware intervention. If the codeword does not pass the fast retry attempt, then it is handled by deep-retry RTM decoding. This guarantees that for most of the failures in the IDEC, there is no interruption to the firmware flow of operation and the failed codeword is successfully decoded by the RDEC.
+[PARA] With the high throughput and lower latency RDEC, the fast retry mode provides the following options for the user:
+[BULLET] Bypass IDEC decoding on bad codewords to save time on codewords that are very likely to
+[BULLET] fail on IDEC.
+[BULLET] Find a balance between the number of iterations of IDEC and RDEC. At higher SNR, more
+[BULLET] iterations must be spent on IDEC, since codewords are more likely to pass if IDEC runs long enough. At lower SNR, the user can choose fewer iterations on IDEC and spend more
+## PAGE 384
+[PARA] iterations on RDEC. For these codewords, it is more likely that IDEC decoding will fail even with a high number of iterations. Therefore, it is beneficial to switch to RDEC after fewer iterations.
+[PARA] The user can activate IDEC and RDEC jointly by programming the following fields:
+[BULLET] ECU_AUFMT_RDEC_1BIT_FRT_EN(R1700C020h[4]): This field is used to force the codewords
+[BULLET] through RDEC without going through IDEC. It should be used for low SNR data, where the codewords will likely fail by IDEC.
+[BULLET] ECU_AUFMT_1BIT_IDEC_RDEC_SEL(R1700C020h[6]): This register enables RDEC. If
+[BULLET] disabled, the codewords will first go through IDEC.
+[BULLET] ECU_AUFMT_RDEC_2BIT_FRT_EN(R1700C020h[3]): This field enables RDEC to perform 2-bit
+[BULLET] decoding with soft information immediately after a 2-bit IDEC failure. This 2-bit RDEC fast retry has stronger correction power than 2-bit IDEC. However, 2-bit RDEC decoding requires one more codeword than 1-bit RDEC decoding. This requires more buffer space for temporary storage. If the buffer memory is used to store 2-bit codewords, it may affect normal 1-bit codeword traffic and decrease normal 1-bit decoding performance.
+[PARA] To address this limitation, setting(R1700C020h[3]) allows
+[PARA] ECU_AUFMT_RDEC_2BIT_FRT_EN
+[PARA] the hardware to use external memory space to temporarily store 2-bit codewords that failed in IDEC and are waiting to be sent to the RDEC. This helps hardware increase the maximum outstanding 2-bit RDEC codeword number that the firmware can use and increases the ECU throughput when the firmware uses 2-bit RDEC. The external memory for this feature is part of the memory described inFast Retry Swap Setup, in section 27.8.6.1,Fast Retry Swap.
+[PARA] Table 27-16 and Figure 27-36 show the IDEC/RDEC configuration fields for 1-bit fast retry.
+[TABLE_CAPTION] Table 27-16  IDEC and RDEC Configuration for 1-bit Fast Retry
+[PARA] ECU_AUFMT_RDEC_1BIT_FRT_ENECU_AUFMT_1BIT_IDEC_RDEC_SELIDECRDEC
+[PARA] (R1700C020h[4])(R1700C020h[6])
+[PARA] 1h0hActiveActive
+[PARA] 0h0hActiveInactive
+[PARA] Xh1hInactiveActive
+## PAGE 385
+[FIG_CAPTION] Figure 27-36  IDEC and RDEC Configuration for 1-bit Fast Retry
+[FIGURE img/fig_p0385_87.png]
+[PARA] Figure 27-37 shows the IDEC/RDEC configuration fields for 2-bit fast retry.
+[FIG_CAPTION] Figure 27-37  IDEC and RDEC Configuration for 2-bit Fast Retry
+[FIGURE img/fig_p0385_338.png]
+[PARA] 27.8.6.1Fast Retry Swap
+[PARA] While the RDEC is more powerful than the IDEC, the throughput of RDEC is far slower. With a limited number of decode input buffers, the ECU must swap out the codewords that are waiting to perform Fast Retry using the RDEC and save throughput bandwidth for normal HD IDEC decoding.
+## PAGE 386
+[PARA] The ECU has limited decoding input buffers, and keeping the Fast Retry codewords in decoding input buffers blocks NAND incoming traffic and degrades the ECU decoding throughput.
+[PARA] To avoid this throughput degradation, ECU sends codewords that are awaiting RDEC availability for Fast Retry to external memory through AXI for temporary storage, then retrieves these codewords when the RDEC is ready for Fast Retry. If firmware chooses not
+[PARA] to use the fast retry feature ((R1700C020h[6]) and
+[PARA] ECU_AUFMT_1BIT_IDEC_RDEC_SEL
+[PARA] ECU_AUFMT_RDEC_1BIT_FRT_EN(R1700C020h[4]) = 0h), it can disable DMA by setting DMA_DISABLEto 1h. The DMA supports two external memories (MEM0 and MEM1) used to store data, with the priority to use MEM0. The external memory can be DDR or internal SRAM. If the firmware sets SRAM as MEM0, performance is increased.
+[PARA] When Fast Retry is enabled ((R1700C020h[6]) or
+[PARA] ECU_AUFMT_1BIT_IDEC_RDEC_SEL
+[PARA] ECU_AUFMT_RDEC_1BIT_FRT_EN(R1700C020h[4]) = 1h), Fast Retry Swap is automatically triggered when there are Fast Retry AUs in the ECU and the RDEC is busy. If the RDEC is ready, codewords intended for Fast Retry are sent directly to the RDEC.
+[PARA] Fast Retry Swap is also triggered to maintain the codeword order within an AU. In other words, if a codeword is corrected by the IDEC, but any previous codewords in the same AU are undergoing or awaiting Fast Retry, the corrected codeword is also swapped out by the ECU.
+[PARA] Firmware must allocate enough external memory space to ensure that the feature functions correctly.
+[PARA] Fast Retry Swap Setup
+[PARA] Enable Fast Retry by programming either of the following:
+[BULLET] ECU_AUFMT_1BIT_IDEC_RDEC_SEL(R1700C020h[6]) to 1h in AU_FMT registers to enable
+[BULLET] Fast Retry decoding once normal HD IDEC decoding failed.
+[BULLET] ECU_AUFMT_RDEC_1BIT_FRT_EN(R1700C020h[4] to 1h in AU_FMT registers to force Fast
+[BULLET] Retry to decode without normal HD IDEC decoding.
+[PARA] The hardware supports using external memory for both 1-bit HD Fast Retry and for 2-bit decoding (described in section 27.8.5,2-Bit Soft Information NAND Flash Interface).
+[PARA] Set up the external memory as follows:
+[PARA] 1.Program(R1700C560h[15:0]) and
+[PARA] ECU_EXT_MEM0_BASE_ADDR_L
+[PARA] ECU_EXT_MEM0_BASE_ADDR_H(R1700C562h[15:0]). The unit of these fields is 4 bytes and the address should be 8-byte aligned.
+[PARA] 2.Program(R1700C568h[15:0]) and
+[PARA] ECU_EXT_MEM1_BASE_ADDR_L
+[PARA] ECU_EXT_MEM1_BASE_ADDR_H(R1700C56Ah[15:0]). The unit of these fields is 4 bytes and the address should be 8-byte aligned.
+[PARA] 3.Program(R1700C564h[7:0]). This field defines how many AUs
+[PARA] ECU_EXT_MEM0_ENTRY_NUM
+[PARA] ext_mem0 can hold. The number of entries should accommodate the percentage of all AUs that may trigger Fast Retry.
+[PARA] 4.Program(R1700C56Ch[7:0]). This field defines how many AUs
+[PARA] ECU_EXT_MEM1_ENTRY_NUM
+[PARA] ext_mem1 can hold. The number of entries should accommodate the percentage of all AUs that may trigger Fast Retry.
+## PAGE 387
+[PARA] 5.Program(R1700C570h[8:0]) to the codeword size + 4 and then
+[PARA] ECU_EXT_MEM_ENTRY_SIZE
+[PARA] round up to an 8-byte aligned value. This field should be set to the maximum codeword size, including parity, in the system.
+[PARA] 6.Program(R1700C570h[15:13]) to the maximum number of
+[PARA] ECU_EXT_MEM_CW_PER_AU
+[PARA] codewords per AU in the system.
+[PARA] External memory configuration for Type 0 or Type 1 2-bit decoding must use this formula:
+[PARA] ECU_EXT_MEM0_ENTRY_NUM(R1700C564h[7:0]) +ECU_EXT_MEM1_ENTRY_NUM (R1700C56Ch[7:0]) =ECU_TAG_NUM + CW per AUNUM_OUTSTANDING_2BIT_AU
+[PARA] ×
+[PARA] External memory configuration for Type 2 2-bit decoding support must use this formula:
+[PARA] ECU_EXT_MEM0_ENTRY_NUM(R1700C564h[7:0]) +ECU_EXT_MEM1_ENTRY_NUM
+[PARA] (R1700C56Ch[7:0]) =2
+[PARA] ECU_TAG_NUM×
+[PARA] + CW per AUNUM_OUTSTANDING_2BIT_AU
+[PARA] ×
+[PARA] Where
+[BULLET] ECU_TAG_NUM = 96
+[BULLET] NUM_OUSTANDING_2BIT_AU is determined by the number of outstanding descriptors
+[BULLET] configured for 2-bit decoding.
+[PARA] Notes:
+[BULLET] It is recommended thatR1700C564h[7:0])+
+[PARA] ECU_EXT_MEM0_ENTRY_NUM(
+[BULLET] ECU_EXT_MEM1_ENTRY_NUM(R1700C56Ch[7:0])be equal to the total number of ECU DEC tags. This ensures that a 2-bit AU will not block a 1-bit AU from NAND. The total number of ECU DEC tag is 96.
+[BULLET] If(R1700C564h[7:0]) andECU_EXT_MEM1_ENTRY_NUM
+[BULLET] ECU_EXT_MEM0_ENTRY_NUM
+[BULLET] (R1700C56Ch[7:0]) are programmed to 0h, the external memory swap feature is not used.
+[BULLET] If the external memory swap feature is used,(R1700C564h
+[PARA] ECU_EXT_MEM0_ENTRY_NUM
+[BULLET] [7:0]) and(R1700C56Ch[7:0]) must each be equal or greater
+[PARA] ECU_EXT_MEM1_ENTRY_NUM
+[PARA] than 2.
+[BULLET] The total external memory space for ext_mem0 =R1700C570h
+[PARA] ECU_EXT_MEM_ENTRY_SIZE(
+[BULLET] [8:0])(R1700C570h[15:13])×ECU_EXT_MEM0_ENTRY_NUM ×ECU_EXT_MEM_CW_PER_AU (R1700C564h[7:0]).
+[BULLET] The total external memory space for ext_mem1 =R1700C570h
+[PARA] ECU_EXT_MEM_ENTRY_SIZE(
+[BULLET] [8:0])(R1700C570h[15:13])×ECU_EXT_MEM1_ENTRY_NUM ×ECU_EXT_MEM_CW_PER_AU (R1700C56Ch[7:0]).
+[PARA] 27.8.7Deep-Retry RTM Decoding
+[PARA] If on-the-fly decoding, including in-line and fast retry, fails, then the deep-retry engine in the ECU can be triggered to perform soft decoding. The deep-retry decoding consists of two steps: soft information generation and soft decoding. The LLR generator (LLRGEN) in the ECU generates soft information based on raw data read from the NAND devices. To improve soft information quality, the functions listed below are supported in the LLR generator.
+[BULLET] Manual erasure marking (ERAM)
+[BULLET] Bad bit line detection (BBLD)
+## PAGE 388
+[PARA] Figure 27-38 shows the blocks in the LLR generator. The firmware programs descriptors to enable raw data transfer, and the LLR generator generates soft information for re-decoding performed by the LDPC retry decoder (ITR RDEC in the figure).
+[FIG_CAPTION] Figure 27-38  LLR GEN Blocks
+[FIGURE img/fig_p0388_131.png]
+[PARA] The following sections describe how the firmware can use different functions and trigger deep-retry (RTM) decoding for failed codewords.

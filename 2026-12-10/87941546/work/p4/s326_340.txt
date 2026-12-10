@@ -1,0 +1,159 @@
+## PAGE 326
+[H1] Part 4:NAND Flash
+[H1] Controller
+## PAGE 327
+[FIGURE img/fig_p0327_full.png]
+## PAGE 328
+[H1] NAND FLASH CONTROLLER OVERVIEW
+[PARA] This chapter contains the following sections:
+[BULLET] Feature List
+[BULLET] Overview
+[BULLET] Theory of Operation
+[BULLET] Read Operation Modes
+## PAGE 329
+[H2] 26.1Feature List
+[BULLET] ONFI 2.2/2.3/3.0/4.0, JEDEC mode and Toggle 1.0/2.0/3.0/4.0 mode support
+[BULLET] Conventional (includes Micron/Samsung/Toshiba conventional device) mode support
+[BULLET] 2K, 4K and 8K AU size support
+[BULLET] ECU supports up to 4.8 GB/s throughput with 600 MHz clock
+[BULLET] NAND flash interface driver supports four channels and eight native CEs per channel
+[BULLET] Generic descriptor format to enable vendor-specific command (VSC) support
+[BULLET] Support for the following optional commands in the ONFI specification:
+[BULLET] Multi-plane commands
+[BULLET] Copyback commands
+[BULLET] Change column enhanced command
+[BULLET] Commands for cache operations
+[BULLET] Read status enhanced
+[BULLET] Get/Set features commands
+[BULLET] LUN reset command and Synchronous Reset command
+[BULLET] Volume select command
+[BULLET] Support one descriptor per plane and one descriptor per AU
+[BULLET] Support 0, 4, 8, and 12 bytes AUX data insertion, extraction, mask and comparison
+[BULLET] Support up to 468 bytes metadata and MCRC check on metadata
+[BULLET] HLBA comparison/strip/insertion support
+[BULLET] Flexible AU formats per descriptor (support up to 32 sets of AU formats selected in descriptor)
+[BULLET] Adaptive read hardware support
+[BULLET] High-priority read support
+[BULLET] Support erase/program suspension operations
+[BULLET] LDPC scheduler download through AXI
+[BULLET] Marvell fourth-generation LDPC encoding
+[BULLET] Support for two LDPC codes with up to 300-byte parity per codeword
+[BULLET] Support 1-bit/2-bit in-line decoding for LDPC codes
+[BULLET] Default low-rate LDPC code stored in ROM
+[BULLET] Flexibility to use RDEC without using IDEC first
+[BULLET] Support advanced soft decoding including BCD/BBLD for LDPC codes
+[BULLET] Error histogram collection
+[BULLET] RAID functionality support
+[BULLET] Scrambler with dynamic seed selection
+[BULLET] Different scrambler seeds for different AUs within the same page
+[BULLET] Support out-of-order READ transfer within a channel
+[BULLET] Support out-of-order PROG/READ between channels
+[BULLET] Flexible mode descriptor to support any type of protocol by using micro-controller approach
+## PAGE 330
+[BULLET] Support automatically hardware re-read on AU failed in ECU decoding
+[BULLET] Descriptor Generation Engine (DGE) support automatically generation of large numbers of
+[BULLET] descriptors
+[BULLET] Support in-order AUX extraction
+[BULLET] Support track cancellation
+[BULLET] Support CE remapping
+[BULLET] Report row address and SSD pointer for failed AU
+[BULLET] Support NVDDR2 and NVDDR3
+## PAGE 331
+[H2] 26.2Overview
+[PARA] The NAND Flash Controller consists of the following major modules:
+[BULLET] Sequencer (SEQ)
+[BULLET] Descriptor Generator Engine (DGE)
+[BULLET] Hardware Re-read (HWRRD) Controller
+[BULLET] Error Correction Unit (ECU)
+[BULLET] NAND Flash Interface Driver (NFID)
+[PARA] A scratchpad memory (SPM), which is included inside the SoC and connected via an AXI port, is required to store information such as command descriptors, descriptor templates, the HWRRD descriptor FIFO, the HWRRD status FIFO, AUX data, and status information from ECU and NAND flash interface driver.
+## PAGE 332
+[PARA] Figure 26-1 shows the top architecture diagram of the NAND flash controller.
+[FIG_CAPTION] Figure 26-1  Top-level Architecture of NAND Flash Controller
+[FIGURE img/fig_p0332_106.png]
+## PAGE 333
+[H2] 26.3Theory of Operation
+[PARA] Before starting any operation, the firmware must configure the scratchpad memory to allocate an appropriate amount of space for the application. The SoC processor can program command descriptors destined for the sequencer into scratchpad memory through the AXI bus. Alternatively, the SoC processor can program commands destined for the descriptor generation engine through the AHB bus, where the DGE generates descriptors into the scratchpad memory according to the received command.
+[PARA] The sequencer parses the received descriptors and then checks the data (for Program) or
+[PARA] space (for) availability through the optional streaming interface (STRM).
+[PARA] Read
+[PARA] After the request is approved by the optional streaming controller, the sequencer sends the
+[PARA] STARTandrequest signals to the ECU module to initiate ECC encoding and
+[PARA] ADDRESS
+[PARA] decoding. At the same time, the sequencer also sends commands and parameters such as channel ID, device ID, address information and operation type to the NAND flash interface driver to trigger corresponding NAND operations.
+[PARA] Upon completion of each descriptor, the sequencer monitors and stores the status information returned by the ECU and NAND flash interface driver into status memory. The status information can be accessed by the SoC processor. At the same time, the sequencer posts a completion message to the streaming controller through the media queue (MQ) interface. The sequencer interrupts the SoC processor when certain conditions are detected. For example, when an ECU decoding failure is detected on page read operations, the NAND flash controller may interrupt the SoC processor.
+[PARA] The firmware can also set up descriptors to allow the hardware to perform re-read operations. If enabled, then the hardware re-read controller generates HWRRD descriptors for failed AUs through the descriptor generation engine, and programs it to HWRRD descriptor FIFO. HWRRD descriptors are similarly processed by the sequencer as firmware-issued descriptors.
+[PARA] All data is transferred from/to the NAND flash controller through a 64-bit AXI system memory interface. The ECU AXI master receives address information from the flash link controller (FLC) and sends data transfer requests to system memory or any other memories connecting to AXI matrix.
+[PARA] The NAND flash interface driver module handles the NAND flash interface signals between the NAND flash controller and NAND flash devices. It supports four NAND access modes, including sequencer, direct, indirect, and SQRA modes to provide flexibility to the user.
+[PARA] The DGE module supports configurable number of descriptor templates (generic and flexible descriptor) and up to 20 outstanding commands. The command to the DGE can be programmed either by the firmware through an AHB or the HWRRD controller through a dedicated interface.
+[PARA] To support RAID functions, multiple RAID buffers are implemented to store stripe parities. The NAND flash controller supports up to 288 KB size stripes construction/recovery simultaneously.
+[PARA] If a larger RAID buffer is required, firmware can allocate DDR space and the FCT internal RAID buffer is used for temporary buffering for XOR. FCT hardware controls data swapping between FCT and DDR.
+## PAGE 334
+[H2] 26.4Read Operation Modes
+[PARA] The NAND Flash Controller supports the following read operation modes:
+[BULLET] Normal Read Mode (NRM): This mode always performs ECC decoding by the in-line decoder
+[BULLET] (or retry decoder in the case of fast retry). The in-line decoder input data could be either a 1-bit hard decision or a 2-bit soft information.
+[BULLET] Extended Read Mode (ERM): ERM is also called Hardware Re-read (HWRRD). This mode
+[BULLET] automatically generates descriptors to re-read failed AUs from the NAND device and does not need firmware intervention. The firmware can define the ECU errors to trigger ERM and the HWRRD flow in advance. This mode also performs ECC decoding by the in-line decoder. The in-line decoder input data could be either 1-bit hard decision or 2-bit soft information.
+[BULLET] Retry Mode (RTM): This mode needs firmware to generate retry descriptors. The RTM is
+[BULLET] firmware-driven read flow, but doesn't affect on-going traffic. Retry types are as follows:
+[BULLET] Firmware re-read (FWRRD) performs ECC decoding by the in-line decoder. The in-line
+[BULLET] decoder input data could be either 1-bit hard decision or 2-bit soft information.
+[BULLET] Deep-Retry performs ECC decoding by the retry decoder. The retry decoder input data
+[BULLET] is multi-bit LLR.
+[PARA] The NAND flash controller performs NRM decoding first. For a failed AU, if HWRRD is enabled, the hardware automatically performs ERM decoding. If the AU still fails, the NAND flash controller sends out a track error interrupt. The firmware performs RTM decoding retry mode, including multiple rounds of FWRRD and/or deep-retry decoding. If an AU fails in the first decode in NRM, HWRRD, or FWRRD, fast retry can be triggered automatically by register settings.
+## PAGE 335
+[PARA] Figure 26-2 shows the NAND flash controller read operation flow.
+[FIG_CAPTION] Figure 26-2  NAND Flash Controller Read Operation Flow
+[FIGURE img/fig_p0335_106.png]
+## PAGE 336
+[H1] ERROR CORRECTION CONTROL
+[PARA] This chapter contains the following sections:
+[BULLET] Overview
+[BULLET] Setting Up the ECU
+[BULLET] Memory Protection ECC
+[BULLET] Host LBA
+[BULLET] Auxiliary Data and Metadata Handling
+[BULLET] Scrambler
+[BULLET] Media CRC
+[BULLET] Error Correction Code
+[BULLET] ECC Read Operation Mode
+[BULLET] ECU Transfer Count Calculation
+[BULLET] ECU Status and Error Handling
+[BULLET] RAID
+[BULLET] ECU Special Modes
+[BULLET] Power Control
+[BULLET] Memory Control
+[BULLET] ECU Linked List Controller
+## PAGE 337
+[H2] 27.1Overview
+[PARA] This section provides an overview of the Error Correction Unit (ECU) program and read data paths.
+[PARA] 27.1.1ECU Program Path
+[PARA] The ECU block performs the following functions on the program path:
+[BULLET] Memory protection error correcting code (MPECC) check
+[BULLET] Host LBA (HLBA) compare and strip
+[BULLET] Auxiliary data insertion
+[BULLET] RAID
+[BULLET] Data scrambling
+[BULLET] Media CRC encoding
+[BULLET] AU ECC encoding (LDPC code)
+[PARA] The ECU program path has one AXI port reading data from DDR and internal SRAM memory, a single RAID buffer shared by all four channels, and one ECU core module for the other functional blocks. The ECU AXI module contains one MPECC check, one HLBA compare/stripping, and one AUX Insertion. There is also a dedicated datapath for RAID turn-around parallel to the normal datapath, which includes an MPECC check module to protect the RAID turn-around datapath. Scrambler, MCRC generator, and LDPC encoder engines are also distributed in the ECU core module. Each ECU core module contains one scrambler, one MCRC generator, and two LDPC encoders.
+## PAGE 338
+[PARA] Figure 27-1 shows the ECU program path.
+[FIG_CAPTION] Figure 27-1  ECU Program Data Path
+[FIGURE img/fig_p0338_106.png]
+[PARA] 27.1.2ECU Read Data Path
+[PARA] The ECU block performs the following functions on the read path:
+[BULLET] AU correction
+[BULLET] Media CRC checking
+[BULLET] Data descrambling
+[BULLET] RAID
+[BULLET] Auxiliary data comparison and extraction
+[BULLET] HLBA insertion
+[BULLET] MPECC generation
+## PAGE 339
+[PARA] Like the program path, the read data path has one AXI port to transfer data to the DDR and internal SRAM memory, a single RAID buffer shared by all four channels. The ECU has two LDPC in-line decoders (IDECs), two LDPC retry decoders (RDECs), a media CRC (MCRC) checker, and a descrambler. The flash controller has one ECU core, which contains two LDPC in-line decoders (IDECs), two LDPC retry decoders (RDECs), a media CRC (MCRC) checker, and a descrambler. The ECU core processes the data from four channels. There is one LLR generator (LLR_GEN) and one AXI formatter module to serve all four channels.
+## PAGE 340
+[PARA] Figure 27-2 shows the ECU read data path.
+[FIG_CAPTION] Figure 27-2  ECU Read Data Path
+[FIGURE img/fig_p0340_106.png]

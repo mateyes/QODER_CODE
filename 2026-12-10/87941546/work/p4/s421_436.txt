@@ -1,0 +1,416 @@
+## PAGE 421
+[BULLET] ECU_ENC_MPECC_MEM_DPP_ERR(R1700C048h[9])— DPP error of the MPECC error
+[BULLET] result/syndrome memory.
+[BULLET] ECU_ENC_MCRC_DPP_ERR(R1700C048h[8])—Media CRC mismatch of two parallel media
+[BULLET] CRC generators.
+[BULLET] ECU_ENC_SCR_SEED_DPP_ERR(R1700C048h[7])—DPP error of the scrambler seed
+[BULLET] memory.
+[BULLET] ECU_AEFIFO_DPP_ERR(R1700C048h[6])—DPP error of the encoding path AEFIFO.
+[BULLET] ECU_HLBA_REF_DPP_ERR(R1700C048h[5])—DPP error of the HLBA reference memory.
+[BULLET] ECU_AUX_DPP_ERR(R1700C048h[4])—DPP error of the ECU AUX memory.
+[BULLET] ECU_SEQ_AUX_DPP_ERR(R1700C048h[3])—Parity check error of the AUX data from
+[BULLET] sequencer.
+[BULLET] ECU_RAID_ENC_DPP_ERR(R1700C048h[2])—DPP error of the RAID buffer at encoding path.
+[BULLET] ECU_ENC_DS_DPP_ERR(R1700C048h[1])—Data mismatch of two parallel scramblers.
+[PARA] MPECC Error
+[PARA] The ECU checks the MPECC for data coming from the DDR and internal SRAM memory at
+[PARA] the encoding path. An MPECC error is reported to(R1700C040h[1]).
+[PARA] ECU_MPECC_ERR
+[PARA] Resume ECU
+[PARA] During program operations, the ECU stops if any of the following conditions occur. However, because data continues to be written to the NAND, firmware needs to re-program the failed AUs.
+[BULLET] HLBA Mismatch error when(R1700C002h[2]) = 1h.
+[PARA] ECU_STOP_ON_HLBA_MMATCH
+[BULLET] ECC Encoder DPP error when(R1700C002h[8]) = 1h.
+[PARA] ECU_STOP_ON_DPP_ERR
+[BULLET] RAID Encoder DPP error when(R1700C002h[10]) = 1h.
+[PARA] ECU_STOP_ON_RAID_DPP_ERR
+[BULLET] MPECC error when(R1700C002h[1]) = 1h.
+[PARA] ECU_STOP_ON_MPECC_ERR
+[PARA] The sequencer sends interrupt signals to the firmware. The firmware can readECU Encode Status 0and looks for the reason for the failure. The firmware can resume from the next AU
+[PARA] by writing a 0 to(R1700C040h[0]). The firmware can also issue a reset to
+[PARA] ECU_ENC_RESUME
+[PARA] the ECU to start another operation.
+[PARA] 27.11.1.2Decoder Data Related Errors
+[PARA] The decoding status records the status of up to 16 AUs.ECU Decoder Status 0(R1700C050h) andECU Decoder Status 1report the current processed AU status.ECU Decoder Status 2,
+[PARA] .
+[PARA] ECU Decoder Status 3andECU Decoder Status 4display the detail decode status from the
+[PARA] ,
+[PARA] last 16 AUs.
+[PARA] The ECU decoder can have the following statuses:
+[BULLET] Maximum Read AU Number
+[BULLET] AXI Error
+[BULLET] DMA Data AXI Parity Check Error
+[BULLET] Decoder DPP Errors
+[BULLET] 16th AU on Read
+## PAGE 422
+[BULLET] Erase Page
+[BULLET] Auxiliary Data Mismatch
+[BULLET] META_MCRC, AU_MCRC Error
+[BULLET] Uncorrectable
+[BULLET] Unclean
+[BULLET] CW In-line Decoding Aborted
+[BULLET] CW Over-Limit
+[BULLET] AU Over Limit
+[BULLET] Corrected Count
+[BULLET] IDEC Codeword Status
+[BULLET] Fast Retry Codeword Status
+[BULLET] Codeword S Value
+[BULLET] Codeword Syndrome Weight
+[PARA] Procedure for Reading ECU Status Registers
+[PARA] Use the following loop to get all related ECU decode status information:
+[PARA] reg_read (0xC192, cur_ptr); // get current status ptr for (i=16; i>0; i--) { reg_write(0xC054, (i+cur_ptr)%16); // update read ptr with cw0 status reg_read(0xC18C, au_id); // read AU ID for reference. DEC AU done might report out of order reg_read(0xC052, data) // cw0 status, refer to spec for more detail reg_read(0xC056, data); // AU status, refer to spec for more detail reg_read(0xC058, data); // cw0 err cnt reg_read(0xC05A, data); // total AU err cnt reg_write(0xC054, ((i+cur_ptr)%16) | 0x0100); // cw1 status reg_read(0xC052, data); // cw 1 status reg_read(0xC058, data); // cw 1 err cnt }
+[PARA] Maximum Read AU Number
+[PARA] If the ECU reads more AUs thanECU_MAX_AU_NUM_THR (ECU_MAX_AU_NUM_THR_LSB
+[PARA] (and(, it reports the maximum
+[PARA] R1700C00Ch[15:0])ECU_MAX_AU_NUM_THR_MSBR1700C00Eh[15:0])
+[PARA] read AU number achieved for this AU to(R1700C050h[14]).
+[PARA] ECU_MAX_AU_NUM
+[PARA] AXI Error
+[PARA] An AXI error during the read operation is reported to(R1700C050h
+[PARA] ECU_CUR_AXI_DEC_ERR
+[PARA] [12]).
+[PARA] DMA Data AXI Parity Check Error
+[PARA] The ECU DMA stores out-of-order data to the NAND flash controller external memory through the AXI, and checks the AXI parity when reading data back.
+## PAGE 423
+[PARA] Decoder DPP Errors
+[PARA] The ECU adds CRC or parity checking for the memories in the decoder and reports the error
+[PARA] to(R1700C050h[10]). The specific DPP errors of each ECU_CUR_RAID_DEC_DPP_ERR memory are reported toECU Decoder Status 16(R1700C180h) andECU Decoder Status 25(R1700C19Ah). The reported errors include the following:
+[BULLET] ECU_DS_DPP_ERR(R1700C180h[15])—data mismatch of two parallel de-scramblers.
+[BULLET] ECU_DS_SEED_MEM_DPP_ERR(R1700C180h[14])—DPP error of the de-scrambler seed
+[BULLET] memory.
+[BULLET] ECU_MCRC_MEM_DPP_ERR(R1700C180h[13])—DPP error of the MCRC memory for the
+[BULLET] internal MCRC generator result.
+[BULLET] ECU_DEC_THR_BUF_DPP_ERR(R1700C180h[11])—DPP error of the decoder throughput
+[BULLET] matching buffer.
+[BULLET] ECU_DEC_INPUT_BUF_DPP_ERR(R1700C180h[12])—DPP error of the decoder input buffer.
+[BULLET] ECU_DEC_AEFIFO_DPP_ERR(R1700C180h[10])—DPP error of the decoding path AEFIFO.
+[BULLET] ECU_AUX_REF_DPP_ERR(R1700C180h[9])—DPP error of the AUX reference memory.
+[BULLET] ECU_SCR_SEED_MAP_DPP_ERR(R1700C048h[10])—DPP error of the de-scrambler seed
+[BULLET] mapping table memory.
+[BULLET] ECU_AUX_MASK_DPP_ERR(R1700C180h[7])—DPP error of the AUX mask memory.
+[BULLET] ECU_XTRCT_AUX_DPP_ERR(R1700C180h[6])—DPP error of the extracted AUX memory.
+[BULLET] ECU_ECNT_DPP_ERR(R1700C180h[5])—DPP error of the decoder error count memory.
+[BULLET] ECU_RAID_DEC_DPP_ERR(R1700C180h[2])—DPP error of the RAID buffer at the decoding
+[BULLET] path.
+[BULLET] ECU_SEQ_AUX_REF_PARITY_ERR(R1700C180h[1])—parity check error of the AUX reference
+[BULLET] from the sequencer.
+[BULLET] ECU_DEC_AEDF_DPP_ERR(R1700C180h[0])—DPP error of the AEDF internal memory.
+[PARA] 16th AU on Read
+[PARA] After every 16th AU is processed by the ECU decoder, the ECU reports the 16th AU status
+[PARA] to(R1700C050h[7]). ECU_CUR_AU_16
+[PARA] Erase Page
+[PARA] The ECU reports an erase page status for an AU if the number of zeros in each AU is less
+[PARA] than or equal to(R1700C02Eh[11:0]).
+[PARA] ECU_AUFMT_ERASE_PG_DET_THR
+[PARA] The erase page status is reported to(R1700C050h[6]).
+[PARA] ECU_STAT_CUR_AU_ERASE
+[PARA] Auxiliary Data Mismatch
+[PARA] The auxiliary data mismatch is reported to(R1700C050h[5]).
+[PARA] ECU_CUR_AU_AUX_MMATCH
+[PARA] META_MCRC, AU_MCRC Error
+[PARA] A Media CRC error is reported to(R1700C050h[3]), and
+[PARA] ECU_CUR_AU_META_MCRC_ERR
+[PARA] ECU_STAT_CUR_AU_MCRC_ERR(R1700C050h[4]),
+## PAGE 424
+[PARA] Uncorrectable
+[PARA] If any codeword of an AU read from the media is uncorrectable, the ECU reports
+[PARA] uncorrectable for this AU to(R1700C050h[1]).
+[PARA] ECU_STAT_CUR_AU_UNCORR
+[PARA] The codeword uncorrectable status is reported to(R1700C052h[1]).
+[PARA] ECU_CWX_UNCORR
+[PARA] Unclean
+[PARA] If an AU read from the media is correctable but contains error bits, the ECU reports an
+[PARA] unclean status for the codeword of this AU to(R1700C052h[0]).
+[PARA] ECU_CWX_UNCLEAN
+[PARA] CW In-line Decoding Aborted
+[PARA] If a codeword is aborted in LDPC in-line decoding, the CW in-line decoding aborted status is
+[PARA] reported to(R1700C052h[5]).
+[PARA] ECU_CWX_IDEC_BAD_CW_ABORT_FLAG
+[PARA] CW Over-Limit
+[PARA] A codeword is over limit if it is correctable and the number of errors of the codeword is higher
+[PARA] than the threshold specified inIf an AU read from the media is correctable, but the
+[PARA] THRSHD
+[PARA] read contains one or more codewords that are over limit, the ECU reports the over-limit
+[PARA] status for this AU to(R1700C050h[2]).
+[PARA] ECU_CUR_AU_CW_OVRLMT
+[PARA] The codeword over-limit status is reported to(R1700C052h[2]).
+[PARA] ECU_CWX_OVRLMT
+[PARA] AU Over Limit
+[PARA] An AU is over limit if it is correctable and the number of errors of the AU is higher than the
+[PARA] threshold specified in(R1700C004h[11:0]). The ECU reports the AU
+[PARA] ECU_MAX_AU_ERR_THR
+[PARA] over limit status for this AU to(R1700C050h[2]).
+[PARA] ECU_CUR_AU_CW_OVRLMT
+[PARA] Corrected Count
+[PARA] If a codeword read from media is correctable, the ECU reports the corrected from 0 to 1 bits
+[PARA] count to(R1700C06Ch[9:0]). The ECU also reports the corrected ECU_CWX_CORR_CNT_0TO1
+[PARA] bits count to(R1700C058h[9:0]) and(R1700C05Ah
+[PARA] ECU_CWX_CORR_CNTECU_AU_CORR_CNT
+[PARA] [11:0]) for the last 16 AUs.
+[PARA] IDEC Codeword Status
+[PARA] The ECU checks whether the IDEC decoding is successful and reports this status to ECU_CWX_IDEC_STATUS(R1700C052h[3]).
+[PARA] Fast Retry Codeword Status
+[PARA] The ECU checks whether Fast Retry decoding was used and whether it was successful for the codeword of the AU that triggered the track error interrupt. The field ECU_CWX_FAST_RETRY_USED(R1700C052h[8]) indicates whether fast retry was used and ECU_CWX_FAST_RETRY_STATUS(R1700C052h[4]) indicates whether fast retry was
+[PARA] successful. The field(R1700C052h[6]): whether
+[PARA] ECU_CWX_FRTDEC_BAD_CW_ABORT_FLAG
+[PARA] fast retry decoding was aborted.
+## PAGE 425
+[PARA] Codeword S Value
+[PARA] The codeword S value is reported to(R1700C1B2h[9:0]).
+[PARA] ECU_CWX_SVALUE
+[PARA] Codeword Syndrome Weight
+[PARA] The codeword final syndrome weight is reported toECU_CWX_SYNDROME_WEIGHT (R1700C1B4h[9:0]).
+[PARA] ECU Internal Tag ID
+[PARA] Each AU within the ECU has an internal tag ID. The ECU reports the ECU internal tag ID to ECU_CUR_AU_TID(R1700C06Eh[6:0]) for later use with Deep-Retry decoding or FWRRD. The ECU ensures that each channel has dedicated tag numbers. In addition, the ECU has a tag pool for all the Re-read and Deep-Retry AUs in the read path.
+[PARA] In the Encoding/Program path, each channel has four tags. The tag ID and channel ID are not bonded together, even though each channel has its own tag number limitation. Any tag ID can be assigned to any channel.
+[PARA] In the Decoding/Read path, each channel has eight normal tags for normal read traffic. While 1-bit IDEC, 1-bit RDEC-based Fast Retry and 2-bit IDEC use normal tags, there are 32 re-read retry tags shared by FWRRD, HWRRD and Deep-Retry (Legacy mode and Direct mode). As in the Encoding/Program path, tag ID and channel ID are not bonded together. Moreover, the tag ID can be assigned to any channel or moved to the re-read retry tag pool.
+[PARA] The field(R1700C050h[9]) indicates whether there are available
+[PARA] ECU_RRD_RETRY_ALLOWED
+[PARA] tags in the re-read retry tag pool. Program the firmware to check this bit before initiating
+[PARA] Firmware Re-read ((R1700C140h[6]) = 1h) or Deep-Retry Legacy mode
+[PARA] ECU_FW_RRD_EN
+[PARA] ((R1700C120h[0]) = 1h) when resuming ECU for an uncorrectable ECU_DRTM_ON_UNCORR AU interrupt. Program the firmware to also check the status ofECU_RRD_RETRY_ALLOWED (R1700C050h[9]) before issuing descriptors for Deep-Retry Direct mode.
+[PARA] It is prohibited for firmware to resume ECU and perform FWRRD or Legacy Mode
+[PARA] Deep-Retry when(R1700C050h[9]) is 0h. Instead, firmware can
+[PARA] ECU_RRD_RETRY_ALLOWED
+[PARA] do the following:
+[PARA] 1.If the failed AU is using HWLL, resume ECU without FWRRD and Legacy Mode Deep-Retry. Then the firmware can submit a new descriptor with the same host command ID (Descriptor HCMD_INDEX[8:0]) and proper AU ID (Descriptor HOST_AU_INDEX [31:16]) to perform the normal read or Direct Deep-Retry for that AU. 2.If SSD table is used for the failed AU, record SSD pointer of the failed AU first, then resume ECU without FWRRD or Legacy Mode deep Retry. See section 29.3.12,Row Address and SSD (Linked List) Pointer for Failed AU. After that, firmware can submit a new descriptor and use a new sub_segment with the failed AU SSD pointer information to perform normal read or Direct Deep-Retry for that AU.
+[PARA] Firmware must also ensure that(R1700C050h[9]) is 1h when
+[PARA] ECU_RRD_RETRY_ALLOWED
+[PARA] issuing Direct Mode Deep-Retry first read descriptors.
+[PARA] See section 27.8.7,Deep-Retry RTM Decoding, for more information.
+[PARA] Once the active HWRRD AU number is equal to(R1700C140h
+[PARA] ECU_MAX_HW_RRD_AU_NUM
+[PARA] [5:0]) and there are more AUs in need of HWRRD, the ECU directly reports AU failure and
+[PARA] sets the field(R1700C052h[10]) to 1h upon AU Fail interrupt.
+[PARA] ECU_HW_RRD_AU_NUM_OVRLMT
+## PAGE 426
+[PARA] ECU Stop/Resume and Track Error Interrupt
+[PARA] During a read operation, the ECU stops if any of the following conditions are met:
+[BULLET] ECU_CUR_AXI_DEC_ERR(R1700C050h[12]) = 1h
+[BULLET] 1h: (R1700C050h[11]) = 1h and(R1700C002h[13]) =
+[PARA] ECU_STOP_ON_RAID_BUF0CHK_ERR
+[BULLET] 1h
+[BULLET] ECU_CUR_AU_CW_OVRLMT(R1700C050h[2]) = 1h andECU_STOP_ON_AU_OVRLMT
+[BULLET] (R1700C002h[12]) = 1h
+[BULLET] ECU_MAX_AU_NUM(R1700C050h[14]) = 1h and(R1700C002h[11])
+[PARA] ECU_STOP_ON_AU_NUM
+[BULLET] = 1h
+[BULLET] ECU_CUR_RAID_DEC_DPP_ERR(R1700C050h[10])= 1h andECU_STOP_ON_RAID_DPP_ERR
+[BULLET] (R1700C002h[10]) = 1h
+[BULLET] ECU_CUR_AU_16(R1700C050h[7]) = 1h and(R1700C002h[9]) = 1h
+[PARA] ECU_STOP_ON_16_AU
+[BULLET] ECU_CUR_DEC_DPP_ERR(R1700C050h[8]) = 1h and(R1700C002h
+[PARA] ECU_STOP_ON_DPP_ERR
+[BULLET] [8]) = 1h
+[BULLET] ECU_STAT_CUR_AU_ERASE(R1700C050h[6]) = 1h and(R1700C002h
+[PARA] ECU_STOP_ON_ERASE
+[BULLET] [7]) = 1h
+[BULLET] ECU_CUR_AU_AUX_MMATCH(R1700C050h[5])= 1h andECU_STOP_ON_AUX_MMATCH
+[BULLET] (R1700C002h[6]) = 1h
+[BULLET] ECU_CUR_AU_META_MCRC_ERR(R1700C050h[3]) = 1h andECU_STOP_ON_MCRC_ERR
+[BULLET] (R1700C002h[5]) = 1h
+[BULLET] ECU_CUR_AU_CW_OVRLMT(R1700C050h[2]) = 1h andECU_STOP_ON_CW_OVRLMT
+[BULLET] (R1700C002h[4]) = 1h
+[BULLET] ECU_STAT_CUR_AU_UNCORR(R1700C050h[1]) = 1 andECU_STOP_ON_UNCORR_AU
+[BULLET] (R1700C002h[3]) = 1h
+[PARA] The sequencer sends interrupt signals to the firmware. The firmware can readECU Decoder Status 0and to look for the reason for failure. The firmware can resume from the next AU by
+[PARA] writing a 0 to(R1700C050h[0]). The firmware can also issue a reset to the
+[PARA] ECU_DEC_RESUME
+[PARA] ECU to start another operation.
+[PARA] 27.11.2Fatal Errors
+[PARA] The ECU has the following types of fatal error:
+[BULLET] AXI Related Error
+[BULLET] ECU Critical Parameter Errors
+## PAGE 427
+[PARA] The ECU reports fatal error statuses to ECU AXI Interrupt, ECU Linked List and AU ID Interrupt. These errors assert ECU interrupts to both the SOC and the MPC. The error asserted interrupts can be masked by setting the corresponding interrupt mask registers shown in Table 27-25.
+[TABLE_CAPTION] Table 27-25  Registers for Masking Error Asserted Interrupts
+[TABLE]
+  | Error Asserted Interrupt | SOC Interrupt Mask |  |  | 
+  | ECU AXI Interrupt | ECU AXI Interrupt CPU Mask |  |  | 
+  | ECU Linked List and AU ID Interrupt 27.11.2.1AXI Related Error | ECU Linked List and AU ID Interrupt CPU Mask |  |  | 
+  | There are four AXI related fatal errors: AXI ID Error AXI Read BRESP Error AXI Read BLEN Error |  |  |  | 
+  | AXI ID Error |  |  |  | 
+  | Both ECU encoding and decoding paths have this fatal error. |  |  |  | 
+  | The ECU reports an encoding path AXI ID error to ECU_AXI0_ID_ERR_INT |  |  |  | (R1700C200h[0]).
+  | The firmware can set ECU_ENC_AXI0_RD_ID_ERR_INT_MSK |  | (R1700C20Ah[0]) to block the ECU |  | 
+  | interrupts to the SoC. |  |  |  | 
+  | The ECU reports a decoding path AXI ID error to ECU_AXI0_WR_ID_ERR_INT |  |  |  | (R1700C200h
+  | [7]). The firmware can set ECU_DEC_AXI0_WR_ID_ERR_INT_MSK |  |  | (R1700C20Ah[7]) to block the | 
+  | ECU interrupts to the SoC. |  |  |  | 
+  | AXI Read BRESP Error |  |  |  | 
+  | When the AXI sends a read request, the AXI slave (usually at the DDR and internal SRAM |  |  |  | 
+  | memory side) returns a BRESP error if it is unable to return the data back. |  |  |  | 
+  | The ECU reports an AXI Read BRESP error to | ECU_AXI0_RD_RESP_ERR_INT |  |  | (R1700C200h
+  | [2]). Only the ECU encoding path has this fatal error. The firmware can set |  |  |  | 
+  | ECU_ENC_AXI0_RD_SLAVE_ERR_INT_MSK(R1700C20Ah[2]) to block the ECU interrupts. |  |  |  | 
+  | AXI Read BLEN Error |  |  |  | 
+  | When the AXI sends a read request, if the AXI slave (usually at the DDR and internal SRAM |  |  |  | 
+  | memory side) returns the data but the number of data does not match the expected one, the |  |  |  | 
+  | AXI reports a read BLEN error. |  |  |  | 
+  | The ECU reports an AXI Read BLEN error to | ECU_AXI0_RD_BLEN_ERR_INT |  |  | ( R1700C200h[4]).
+  | Only the ECU encoding path has this fatal error. The firmware can set |  |  |  | 
+  | ECU_ENC_AXI0_RD_BLEN_ERR_INT_MSK(R1700C20Ah[4]) to block the ECU interrupts. 27.11.2.2ECU Critical Parameter Errors |  |  |  | 
+  | There are two ECU critical parameter errors: Linked List Related Errors |  |  |  | 
+## PAGE 428
+[BULLET] AU ID DPP Error
+[PARA] Linked List Related Errors
+[PARA] Figure 27-53 shows the linked list DPP check in the ECU. The ECU checks the linked list at three stages. Both the encoding and decoding paths have these errors.
+[FIG_CAPTION] Figure 27-53  ECU Linked List DPP Check
+[FIGURE img/fig_p0428_160.png]
+[BULLET] ECU linked list DPP error
+[PARA] The ECU checks the DPP when fetching a linked list from the ECU memory. A DPP error for
+[TABLE](续)
+  | the linked list in ECU memory is reported to |  |  |  | (R1700C20Eh
+[PARA] ECU_ENC_ECU_LL_DPP_ERR_INT
+[PARA] [1]) and(R1700C20Eh[9]). ECU_DEC_ECU_LL_DPP_ERR_INT
+[PARA] The firmware can set(R1700C210h[1]) to block the
+[PARA] ECU_ENC_ECU_LL_DPP_ERR_INT_MSK
+[PARA] encoding path interrupts to the SOC.
+[PARA] The firmware can set(R1700C210h[9]) to block the
+[PARA] ECU_DEC_ECU_LL_DPP_ERR_INT_MSK
+[PARA] decoding path interrupts to the SOC.
+[BULLET] Linked list size mismatch error (linked list error)
+[PARA] If there is a size mismatch between the linked list and the data, the ECU reports the linked
+[PARA] list size mismatch to(R1700C20Eh[2]) andECU_DEC_LL_ERR_INT
+[PARA] ECU_ENC_LL_ERR_INT
+[PARA] (R1700C20Eh[10]).
+[TABLE](续)
+  | The firmware can set | (R1700C210h[2]) to block encoding path |  |  | 
+[PARA] ECU_ENC_LL_ERR_INT_MSK
+[PARA] interrupts to the SOC.
+[TABLE](续)
+  | The firmware can set | (R1700C210h[10]) to block decoding path |  |  | 
+[PARA] ECU_DEC_LL_ERR_INT_MSK
+[PARA] interrupts to the SOC.
+## PAGE 429
+[PARA] AU ID DPP Error
+[PARA] The ECU stores the AU ID from the sequencer in the ECU tag memory and reports the AU ID for the processed AU to the sequencer. The AU ID DPP error is reported to ECU_ENC_AU_ID_DPP_ERR_INT(R1700C20Eh[4]) andECU_DEC_AU_ID_DPP_ERR_INT (R1700C20Eh[12]).
+[PARA] The firmware can set(R1700C210h[4]) to block encoding
+[PARA] ECU_ENC_AU_ID_DPP_ERR_INT_MSK
+[PARA] path interrupts to the SOC.
+[PARA] The firmware can set(R1700C20Eh[12]) to block decoding
+[PARA] ECU_DEC_AU_ID_DPP_ERR_INT
+[PARA] path interrupts to the SOC.
+[PARA] 27.11.3Statistical Status
+[PARA] The ECU has the following statistical statuses.
+[BULLET] ACCM_CORR_CNT_LSB
+[BULLET] ACCM_CORR_CNT_MSB
+[BULLET] ACCM_UNCLEAN_AU
+[BULLET] ACCM_OVRLMT_AU
+[BULLET] ACCM_UNCORR_AU
+[BULLET] ACCM_VREF_CNT_LSB
+[BULLET] ACCM_VREF_CNT_MSB
+[PARA] ACCM_CORR_CNT
+[BULLET] The ECU accumulates the corrected bit count atACCM_CORR_CNT_LSB
+[BULLET] ACCM_CORR_CNT_MSB
+[PARA] When the 32-bit count overflows, it keeps the maximum value FFFFFFFFh. The firmware can reset the count by programming the registers.
+[PARA] ACCM_UNCLEAN_AU
+[PARA] The ECU accumulates the unclean AU count at. When the 16-bit count
+[PARA] ACCM_UNCLEAN_AU
+[PARA] overflows, it keeps the maximum value FFFFh. The firmware can reset the count by programming the registers.
+[PARA] ACCM_OVERLMT_AU
+[PARA] The ECU accumulates the CW over-limit AU count at. When the 16-bit
+[PARA] ACCM_OVRLMT_AU
+[PARA] count overflows, it keeps the maximum value FFFFh. The firmware can reset the count by programming the registers.
+[PARA] ACCM_UNCORR_AU
+[PARA] The ECU accumulates the uncorrectable AU count at. When the 16-bit
+[PARA] ACCM_UNCORR_AU
+[PARA] count overflows, it keeps the maximum value FFFFh. The firmware can reset the count by programming the registers.
+## PAGE 430
+[PARA] ACCM_VREF_CNT
+[PARA] The ECU accumulates the counts of 0s (or 1s if(R1700C008h[2])
+[PARA] ECU_AUFMT_MEDIA_INV_DIS
+[PARA] = 1h) of the data from the media atand. The
+[PARA] ACCM_VREF_CNT_LSBACCM_VREF_CNT_MSB
+[PARA] ACCM_VREF_CNTregisters support only one channel at a time. The firmware can enable the
+[PARA] channel through. When the 32-bit count overflows, it keeps the
+[PARA] ACCM_VREF_CNT_CH_EN
+[PARA] maximum value FFFFFFFFh. The firmware can reset the count by programming the
+[PARA] registers.The settings of ECC_LCPD_DIS and(R1700C008h
+[PARA] ECU_AUFMT_DEC_BYPASS_EN
+[PARA] [5]) do not affect the result.
+## PAGE 431
+[H2] 27.12RAID
+[PARA] The RAID (Redundant Array of Independent Drives) system generates an extra parity AU per RAID stripe, and the parity AU is the resulting XOR from all the AUs belonging to the stripe.
+[PARA] AU_PARITY = AU_1 ^ AU_2 ^ AU_3 ^... ^ AU_n
+[PARA] All of the AUs belonging to the same stripe (AU_1, AU_2,..., AU_N, AU_PARITY) are XOR related to all the other AUs belonging to the same stripe. This means the firmware can reconstruct only one failed AU by reading all of the other AUs.
+[PARA] The RAID controller under the ECU allows the firmware to construct multiple RAID stripes. Each RAID stripe has a corresponding RAID ID. The firmware can reuse the same RAID ID after the parity AU has been sent to DDR and internal SRAM or NAND. The only functionality provided by this controller is to generate the RAID parity and to recover failed data (RAID recovery). The firmware is responsible for managing RAID block associations, active RAID stripes and wear leveling toward the RAID system. The firmware controls the RAID operation through sequencer descriptor programming. The ECU supports a total of 256 RAID IDs ranging from 0–255. The ECU internal RAID parity buffer size is 288 KB, and firmware must partition it for each RAID ID before RAID operation.
+[PARA] The RAID controller operates on the AU, which includes auxiliary data or metadata and user data. Calculate the RAID AU size as follows:
+[PARA] RAID_AU_SIZE= User Data Size + (AUX size or META size)
+[PARA] See section 27.10,ECU Transfer Count Calculation, for the definitions of user data size, auxiliary data size, and metadata size.
+[PARA] 27.12.1RAID Operations
+[PARA] The firmware controls the RAID controller by issuing the following operations:
+[BULLET] RAID Start Transfer, RAID Start Only
+[BULLET] RAID XOR Transfer, RAID XOR Only
+[BULLET] RAID Parity Out Transfer
+[BULLET] RAID Stripe End
+[PARA] Data is sent to the NAND flash media with any RAID operations that have data transfer on program operations. For RAID Start Only commands and RAID XOR Only commands, data is not sent to the NAND flash media.
+[PARA] Data is transferred to the system data memory with any RAID operations that have data transfer on read operations. For RAID Start Only commands and RAID XOR Only commands, data is not sent to the system data memory.
+[PARA] 27.12.1.1RAID Start Transfer, RAID Start Only
+[PARA] The ECU copies input data to the parity buffer when the firmware issues a RAID Start Transfer command on the corresponding AU. The data also passes through the normal ECU path and is sent to the media on program and system data memory on read. Figure 27-54
+## PAGE 432
+[PARA] shows the programming of AU_1 with a RAID Start Transfer command. Data is copied to the RAID parity buffer. Data goes through the ECC encoder at the same time and is transferred to the media.
+[FIG_CAPTION] Figure 27-54  Program AU_1 with RAID Start Transfer Command Through the ECC Encoder.
+[FIGURE img/fig_p0432_131.png]
+[PARA] Figure 27-55 shows the read operation of AU_1 with a RAID Start Transfer command. Data is copied to the RAID parity buffer after passing through the ECC decoder. Data is also written back to the system data memory.
+[FIG_CAPTION] Figure 27-55  READ AU_1 with RAID Start Transfer Command Through the ECC Decoder
+[FIGURE img/fig_p0432_306.png]
+[PARA] The ECU copies the input data to the parity buffer when the firmware issues a RAID Start Only command. During the RAID Start Only command, the data is copied to the RAID buffer, not to the media or system data memory. Figure 27-56 shows the programming of AU_1 with a RAID Start Only operation. Data is copied to the RAID parity buffer. Data does not go through the ECC encoder and is not transferred to the media.
+[FIG_CAPTION] Figure 27-56  Program AU_1 with RAID Start Only Command Through the ECC Encoder
+[FIGURE img/fig_p0432_498.png]
+## PAGE 433
+[PARA] Figure 27-57 shows the read operation of AU_1 with a RAID Start Only command. Data is copied into the RAID parity buffer after passing through the ECC decoder.
+[FIG_CAPTION] Figure 27-57  READ AU_1 with RAID Start Only Command Through the ECC Decoder
+[FIGURE img/fig_p0433_118.png]
+[PARA] 27.12.1.2RAID XOR Transfer, RAID XOR Only
+[PARA] The ECU reads the data from the parity buffer, XORs the parity buffer data with the input data and writes the data back to the parity buffer when the firmware issues a RAID XOR Transfer command on the corresponding AU.
+[PARA] The data also passes through the normal ECU path and is sent to the media on program and system data memory on read. Figure 27-58 shows the programming of AU_2 with a RAID XOR Transfer command through the ECC encoder.
+[FIG_CAPTION] Figure 27-58  Program AU 2 with RAID XOR Transfer Command Through the ECC Encoder
+[FIGURE img/fig_p0433_348.png]
+[PARA] Figure 27-59 shows the read operation of AU_2 with a RAID XOR Transfer command through the ECC decoder.
+[FIG_CAPTION] Figure 27-59  Read AU 2 with RAID XOR Transfer Command Through the ECC Decoder
+[FIGURE img/fig_p0433_504.png]
+## PAGE 434
+[PARA] The ECU reads the data from the parity buffer, XORs it to the input data and writes the data back to the parity buffer when the firmware issues a RAID XOR Transfer command on the corresponding AU. The data is not passed through the normal ECU path and is not sent to the media on program to system data memory on read. Figure 27-60 shows the programming of AU_2 with a RAID XOR only command operation through the ECC encoder.
+[FIG_CAPTION] Figure 27-60  Program AU 2 with RAID XOR Only Command Through the ECC Encoder
+[FIGURE img/fig_p0434_156.png]
+[PARA] Figure 27-61 shows the programming of AU_2 with a RAID XOR only command operation through the ECC decoder.
+[FIG_CAPTION] Figure 27-61  Read AU 2 with RAID XOR Only Command Through the ECC Decoder
+[FIGURE img/fig_p0434_311.png]
+[PARA] 27.12.1.3RAID Parity Out Transfer
+[PARA] On program operations withParity Out Transfer, the ECU reads the data from the parity
+[PARA] RAID
+[PARA] buffer, passes it through the ECC encoder, and writes to the media. Figure 27-62 shows the
+[PARA] programming of AU_P with aParity Out Transfer command through the ECC encoder.
+[PARA] RAID
+[PARA] On read operations withParity Out Transfer, the ECU reads the data from the parity
+[PARA] RAID
+[PARA] buffer, checks the Media-CRC, and then writes to the system data memory.
+[FIG_CAPTION] Figure 27-62  Program AU_P with RAID Parity Out Transfer Operation
+[FIGURE img/fig_p0434_534.png]
+[PARA] 27.12.1.4RAID Stripe End
+[PARA] The RAID Stripe End command is used to notify the RAID controller that RAID subsection data flow direction will be turned.
+## PAGE 435
+[PARA] Each RAID subsection has the following three states:
+[BULLET] Idle state
+[BULLET] Program state
+[BULLET] Read state
+[PARA] The RAID START/XOR (Program) command changes a RAID subsection state to the Program state.
+[PARA] The RAID START/XOR (Read) command changes a RAID subsection state to the Read state.
+[PARA] The RAID ParityOut/StripeEnd (Program/Read) command changes a RAID subsection state from any state to the Idle state.
+[PARA] A state transition from the Read state to the Program state or from the Program state to the Read state is not allowed. Such a state transition is called an invalid RAID traffic turn-around.
+[PARA] To make a valid RAID traffic turn-around, the firmware must first use the RAID Stripe End (0x08) command to put the RAID subsection into the Idle state before the turn-around occurs.
+[PARA] Example of valid sequence:
+[PARA] 1.RAID Start (program) 2.RAID XOR (program) 3.RAID XOR (program) 4.RAID Stripe End (program) 5.RAID parity-out (read)
+[PARA] Example of invalid sequence:
+[PARA] 1.RAID Start (program) 2.RAID XOR (program) 3.RAID XOR (program) 4.RAID parity-out (read)
+[PARA] 27.12.1.5RAID Recovery
+[PARA] This section provides examples of recovering AU 3.
+[PARA] Example: RAID Recovery Without Uncorrectable ECU Read
+[PARA] The following example shows the sequence of operations to recover AU 3:
+[PARA] 1.READ AU_1 with RAID Start Transfer. 2.READ AU_2 with RAID XOR Transfer. 3.READ AU_4 with RAID XOR Transfer. 4.READ AU_p with RAID XOR Transfer. 5.READ AU_3’ with RAID Parity Out Transfer.
+[PARA] Figure 27-63 shows an example of the sequence of operations to recover AU_3.
+## PAGE 436
+[FIG_CAPTION] Figure 27-63  Example of Sequence of Operations to Recover AU_3
+[FIGURE img/fig_p0436_87.png]

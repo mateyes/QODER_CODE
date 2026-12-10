@@ -1,0 +1,232 @@
+## PAGE 501
+[PARA] 29.2.6Command Descriptor
+[PARA] The sequencer defines a descriptor as an operation of basic boundary in NAND flash devices. The basic boundary of Program and Read operations is a page, and the basic boundary of an Erase operation is a block. For a 4-KB physical page in a NAND flash system, one descriptor reads or writes one 4-KB physical page (or a multiple of 4-KB pages if it is a multi-plane operation). Similarly, one 8-KB physical page (or multiple of 8-KB pages for a multi-plane operation) is read or written by one descriptor in an 8-KB physical page NAND flash system.
+[PARA] Although one descriptor corresponds to one physical page in the Program or Read operation, the data transfer does not need to transfer all of the data in one physical page. The firmware can program any transfer size smaller than the physical page in the descriptor. Also, the firmware can specify the start address of data transfer in the descriptor. The combination of start address and transfer size provides flexibility of data transfer to the firmware, but in order
+[PARA] to transfer data between the DDR andbuffer and NAND flash device, the data
+[PARA] internal SRAM
+[PARA] size and format should comply with the requirements of the DDRMC and ECU.
+[PARA] The sequencer supports the following descriptor formats:
+[BULLET] Regular Descriptor Format
+[BULLET] Generic Descriptor Format (DES_TYPE[1:0] = 0h, 1h, and 2h)
+[BULLET] Generic-Flexible Descriptor Format (DES_TYPE[1:0] = 3h)
+[PARA] The generic descriptor format provides the most controllability for NAND flash devices. It is a superset of the regular descriptor format.
+[PARA] Because descriptor formats are constructed as 8-byte rows, the size of the descriptor should be equal to the number of rows multiplied by 8 bytes.
+[PARA] 29.2.6.1Regular Descriptor Format
+[PARA] In regular descriptor operations,is a zero-based number. The firmware needs to set
+[PARA] AU_NUM
+[PARA] thebit if there is no AU in the descriptor. Otherwise, setto the actual number
+[PARA] ZEROAU_NUM
+[PARA] of AU – 1. For example,= 0 means there is one AU in the descriptor, and=
+[PARA] AU_NUMAU_NUM
+[PARA] 2 means there are three AUs in descriptor.
+[PARA] The supporting registers should be programmed before an operation starts and should be
+[PARA] stable during operation.(R1700D0B0h[31:0]) provides the row address
+[PARA] SQCR_ROW_INC
+[PARA] incremental value in cases of multi-plane operation withequal to 0.
+[PARA] RR
+[PARA] In regular descriptor operations, all of the reserved descriptor bits are programmed to 0.
+## PAGE 502
+[PARA] Figure 29-8 and Figure 29-9 show the regular descriptor format.
+[FIG_CAPTION] Figure 29-8  Regular Descriptor Format (DF = 00b)
+[FIGURE img/fig_p0502_106.png]
+## PAGE 503
+[FIG_CAPTION] Figure 29-9  Regular Descriptor Format (DF = 00b) and Natural AU Number Enabled
+[FIGURE img/fig_p0503_87.png]
+[PARA] ((R1700D00Ch[21]) = 1)
+[PARA] Table 29-4 provides definitions for the fields in the regular descriptor format.
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition
+[TABLE]
+  | ParameterBitsDescription FD | 1 | First Descriptor. When set to 1, this descriptor is the first descriptor of the track.
+  | LD | 1 | Last Descriptor. When set to 1, this descriptor is the last descriptor of the track.
+## PAGE 504
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription RR START_ROW_ADDR_1 SQCR_ROW_INC SQCR_REGU_RD_PLNUM | 1 | Random Row Address. This bit is valid only for multi-plane operations. If this bit = 0, each row address for MP operation has a distance equivalent to 0h:Row address is incremental for multi-plane. The row address of the first plane is 1h:Row address is random. The firmware specifies row address of each plane by | determined by following planes are incremental address from amount of programming parameter firmware needs to program and plane addresses used for this multi-plane descriptor. | START_ROW_ADDR_1START_ROW_ADDR_8 | (R1700D0B0h[31:0]). SQCR_REGU_PG_PLNUM | SQCR_ROW_INC (R1700D010h[21:20]) to reflect the number of |  | parameter. The row address of the | START_ROW_ADDR_1 ~ | (R1700D0B0h[31:0]). | (R1700D010h[23:22]) |  | by the | . The
+  | DC | 1 | Descriptor Control. This bit determines whether the operation is a polling or non-polling operation. 0h:Polling operation. The Flash Controller Done signal is generated when the 1h:Non-polling operation. The Flash Controller Done signal is generated with the | operation is completely done. following conditions: •Read: The data is ready in the NAND flash page buffer for a Read operation. |  |  |  |  |  |  |  |  |  |  | 
+[PARA] The descriptor does not perform read data transfer. •Program: NAND flash interface transfers all the program data to the NAND flash device. •Erase: The NAND flash interface sent an ERASE command to the NAND flash device. •Read Status: The NAND flash interface received a status byte from the NAND flash device.
+[TABLE](续)
+  | PP | 1 | Prefix/Postfix Option.
+[PARA] 0h:Issue a 0–3 bytes prefix command for every plane. 1h:Issue a 1 byte postfix address for the last plane.
+[PARA] Whenis 1h, useto select from
+[PARA] PROGRAMMABLE_CMDPREFIX_CMD2
+[PARA] NFID_PRECMD2_0(R1700E166h[7:0]),(R1700E166h[15:8]), and
+[PARA] NFID_PRECMD2_1
+[PARA] NFID_PRECMD2_2(R1700E168h[7:0]). Whenis 0h, use
+[PARA] PROGRAMMABLE_CMD
+[PARA] CMD_ENH[5:4]to select the postfix address.
+[TABLE](续)
+  | SA | 1 | Samsung Device Address. This bit is set to 0 when the firmware performs a multi-plane Read operation with Samsung conventional multi-plane sequence, which requires all-0s for the first row address value. Otherwise set this bit to 1. See chapter 30,NAND Flash Interface Driver, section 30.2.3.7,Two-Plane Read, Program, Erase, and Copy Back Operations, for the NAND device protocol difference between SA = 0 and SA = 1.
+## PAGE 505
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription AHM | 2 | Auxiliary Data Insertion, Extraction, and Comparison. For Write operation: 0xb:Insert auxiliary data from linked list. 1xb:Insert auxiliary data from the auxiliary insert FIFO. For Read operation: 0h:Extract auxiliary data to linked list. 1h:Extract auxiliary data to the auxiliary extract FIFO. 2h:Extract auxiliary data to linked list and compare with the auxiliary data in AUX 3h:Remove auxiliary data. | comparison FIFO. |  |  |  |  | 
+  | HC | 1 | Host LBA Data Comparison for Program Operation. 0h:Do not perform Host LBA data comparison. 1h:Perform Host LBA data comparison. For comparison, it generates an interrupt if This field must be 0 for read operation. | the Host LBA data in the program data does not match the sequencer LBA data provided by the firmware. |  |  |  |  | 
+  | EM | 1 | NAND Flash Error Mask. When EM = 1, the error status of the NAND flash device accessed by this descriptor is ignored and does not cause track error. |  |  |  |  |  | 
+  | MQ | 1 | Media Queue Post Enable. When set to 1, the sequencer generates a media queue message. When the descriptor is complete, the media queue message is sent to the streaming controller or to the firmware, depending on the values of SQCR_MQ_SW_EN_P1(R1700D000h[2]). This field is used in combination withand. See section 29.3.6,Streaming and Media Queue. |  | SQCR_MQ_SW_EN_P0 HP | ST | (R1700D000h[1]) and |  | 
+  | ST | 1 | Hardware Streaming Check Enable. When set to 1, the sequencer checks the buffer streaming status of the Streaming Controller before executing the descriptor. This field is used in combination withand. See section 29.3.6,Streaming and Media Queue, and the Streaming Controller spec. |  | HP | MQ |  |  | 
+  | JU | 1 | Buffer Segment Jump Enable. When set to 1, the sequencer controls the Flash Link Controller to update the current linked list pointer with the pointer provided by |  |  | START_SSD_PTR |  | parameter. | 
+  | PINTLV NFID_PLANE_BIT_CHx | 1 | HW Interleave Plane Read Enable. 0h:No interleave plane operation. The NFID determines the target availability by 1h:Allow interleave plane operation. The NFID determines the target availability by | checking CE (and LUN information when DES_TYPE[3] is 1h). checking CE, LUN and Plane information (from |  |  |  |  | ).
+  | BM | 1 | Busy Time Monitor Enable. This bit is set to enable NAND flash busy time monitoring. When this bit is enabled, the sequencer monitors the NAND flash device busy time (tR/tPROG/tBERS) and stores the monitored value into the NAND busy time monitor FIFO. |  |  |  |  |  | 
+## PAGE 506
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription IW | 1 | Internal Write for Graceful Abort. This field designates internal writes to be aborted during graceful abort. |  |  |  | 
+  | DV SQCR_DES_INVLD | 1 | Descriptor Valid. This bit must be 1 for any valid descriptors. If the sequencer fetches a descriptor with DV= 0, it generates a error state. The firmware must restart the operation to recover the sequencer. |  |  | (R1700D014h[5]) interrupt and enters an | 
+  | SI SE | 1 | Suspend Immune. See also Suspend Enable (). Some Program or Erase operations are important and should not be suspended. Set this descriptor bit to prevent an Program or Erase operation from being suspended. Refer to Table 29-5. The sequencer sends this bit to NFID. |  |  |  | 
+  | CIL | 1 | Cut-In-Line. NAND flash interface driver cut-in-line enable. This field is valid only for the descriptors in the fast descriptor FIFO. |  |  |  | 
+  | DF | 2 | Descriptor Format. This bit should be 00b for regular descriptor format. |  |  |  | 
+  | DES_TYPE4Operation Type. NFID_LUN_CH0 NFID_LUN_CH7 |  | DES_TYPE[3] indicates multi-LUN operation. 0h:Normal operation. The NAND flash interface determines the target availability by 1h:Multi-LUN operation. The NAND flash interface determines the target availability DES_TYPE[2:0] indicates operation type. 0h:Read 1h:Program 2h:Erase 3h:Read Status 4h:Multi-plane Read 5h:Multi-plane Program 6h:Multi-plane Erase 7h:Multi-plane Read Status | checking only the CE. by checking CE and LUN information from through | . |  | (R1700E100h[3:0])
+  | CH | 4 | NAND Flash Channel Number. 0h:Channel 0 1h:Channel 1 3h:Channel 3 7h:Channel 7 |  |  |  | 
+## PAGE 507
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription DEV | 4 | NAND Flash Device Number. 0h:Device 0 1h:Device 1 Fh:Device 15 |  |  |  |  |  | 
+  | ZERO AU_NUM | 1 | Zero. If this bit is set to 1h, zero AUs are triggered from the sequencer to the ECU. If this bit is set to 0h, the sequencer relies on the start in the ECU. |  |  |  |  | [2:0] field to know how many AUs to | 
+  | ZL | 1 | Zero LBA Descriptor. Indicates this descriptor is a zero LBA descriptor, so no NFID operations are involved. This bit assists the TRIM command (unmapped LBA read). Once the FCT receives a descriptor with ZL set, FCT passes the information to the font-end (NVME) without triggering any NAND or decoding activity. Upon receiving the information, the font-end generates dummy data to the host. The field is only valid for read type descriptors. |  |  |  |  |  | 
+  | DES_RDSR3Read Status Command Type. READ STATUS ROW |  | See Table 30-6,Sequencer Mode READ STATUS Operations, for more detail. 0h: 1h: 2h:READ STATUS command for LUN1. 3h: 4h: | READ STATUS READ STATUS ENHANCED READ STATUS The NFID issues an Fnh + 71h type extracted from the mode and NV-DDR2 mode. | command. command for LUN2. | address is n. This operation is supported only in Toggle2 | command. |  | command. The LUN number
+  | AU_SEG4Buffer Segment Selection. |  | This field determines the buffer segment used for the descriptor. A total of 8 different segments are supported for both program and read operations. Program segment 0–7 is assigned to FLC segment 0–7, and Read segment 0–7 is assigned to FLC segment 8–15. For more information, see section 27.16,ECU Linked List Controller. 0h:Use buffer segment 0 1h:Use buffer segment 1 7h:Use buffer segment 7 8h–Fh:Reserved |  |  |  |  |  | 
+## PAGE 508
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription AU_NUM3AU Number. This field determines the number of AUs triggered by the descriptor. During multi-plane operation, each plane access triggers the number of AUs specified in this field. The firmware can access a multiple number of AUs with a single descriptor by controlling this field. The total size of AUs should match XF_COUNT |  | and must not
+  | exceed the NAND flash device page size. |  | 
+  | 0h:Descriptor triggers 1 AU per NAND flash plane |  | 
+  | 7h:Descriptor triggers 8 AUs per NAND flash plane NUM_AU4Natural AU Number. |  | 
+  | This is a 1-based number. If it is zero, it means zero AUs. |  | 
+  | This field is enabled when SQCR_NTRL_AU_NUM_EN | (R1700D00Ch[21]) = 1. | 
+## PAGE 509
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[PARA] ParameterBitsDescription
+[PARA] CMD_ENH[3Command Enhancement [2:0].
+[PARA] 2:0]This parameter is used in combination withand(as[5]).
+[PARA] CMD_ENHENH5CMD_ENH
+[PARA] This parameter controls different types of Read, Program, Erase, and Read Status operations.
+[PARA] 1.Read operation CMD_ENH[5:4] controls the following: 0h:Do not issue 1-byte prefix command.
+[PARA] 1h:Issue 1-byte prefix command from(R1700E044h[15:8]). For
+[PARA] NFID_PREBYTE0
+[PARA] multi-plane operation, the prefix command is issued for every plane if NFID_MP_RD_PREFIX_SEQ_SEL(R1700E382h[2]) to 1h. This is only valid when CMD_ENH[3:0] = 0000b.
+[PARA] 2h:Issue 1-byte prefix command from(R1700E04Ch[15:8]). For
+[PARA] NFID_PREBYTE1
+[PARA] multi-plane operation, the prefix command is issued for every plane if NFID_MP_RD_PREFIX_SEQ_SEL(R1700E382h[2]) to 1h. This is only valid when CMD_ENH[3:0] = 0000b.
+[PARA] 3h:Issue 1-byte prefix command from(R1700E17Ch[7:0]). For
+[PARA] NFID_PREBYTE2
+[PARA] multi-plane operation, prefix command is issued for every plane if NFID_MP_READ_Prefix_SEQ_SEL(E382[2])=1b. This is only valid when CMD_ENH[3:0] = 0000b. CMD_ENH[3:0] controls the following: 0h:Normal Read (00h - 30h - tR - DATA) where 30h is fromNFID_RBYTE1 (R1700E042h[15:8]). Valid for multiplane operation. For toggle2 and later devices, issue RANDOM DATA OUT (00h - ROWADDR - 05H - COLADDR - E0h - DATA); for NVDDR2 and later devices, issue CHANGE READ COLUMN (06h - ROWADDR - E0h DATA). 1h:CHANGE READ COLUMN ENHANCED (06h - E0h - DATA). 2h:RANDOM DATA OUT (00h - 05h - E0h - DATA). 3h:CHANGE READ COLUMN (05h - E0h - DATA). 4h:Reserved. 5h:CHANGE READ COLUMN ENHANCED with 00h (00h - 06h - E0h - DATA). 6h:RANDOM DATA OUT with 00h (00h - 00h - 05h - E0h - DATA). 7h:CHANGE READ COLUMN with 00h (00h - 05h - E0h - DATA). 8h:Normal Read with different second command byte (00h - 20h - tR - DATA) where
+[PARA] 20h is from(R1700E09Ah[15:8]). Valid only for non-multi-plane
+[PARA] NFID_RBYTE9
+[PARA] operation ([2] = 0h).
+[PARA] DES_TYPE
+[PARA] 9h–Fh:Reserved.
+## PAGE 510
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription CMD_ENH[3(continued) 2:0] NFID_WCNT22 CMD_BYTE DES_TYPE | 2. 0h:Do not issue 1-byte prefix command. 1h: 2h: 3h:Reserved. 0h: 1h: 2h: 3h:Reserved 0h: 1h: 2h: 3h:Reserved 3.Erase operation 0h:Do not issue 1-byte prefix command. 1h: 2h: 3h:Reserved. | Program operation CMD_ENH[5:4] controls the following: CMD_ENH[3:2] controls the second for non-multi-plane operation ( CMD_ENH[1:0] controls the first operation ( CMD_ENH[5:4] controls the following: CMD_ENH[3:0] is reserved and should be programmed with 0h. | Issue 1-byte prefix command from multi-plane operation, prefix command is issued for the first plan only. Issue 1-byte prefix command from multi-plane operation, prefix command is issued for the first plan only. NFID_PBYTE1(R1700E046h[15:8]) NFID_WCNT21_4/ NFID_PBYTE2(R1700E096h[7:0]) NFID_WCNT61(R1700E07Ah[13:8])/ NFID_PBYTE5(R1700E09Ah[7:0]) NFID_WCNT61(R1700E07Ah[13:8])/ NFID_PBYTE0(R1700E046h[7:0]) NFID_PBYTE4(R1700E098h[7:0]) NFID_PBYTE3(R1700E096h[15:8]) Issue 1-byte prefix command from multi-plane operation, prefix command is issued for the first plan only. Issue 1-byte prefix command from multi-plane operation, prefix command is issued for the first plane only. |  | [2] = 0h): | DES_TYPE | CMD_BYTE (R1700E072h[6:0]). | NFID_PREBYTE0 NFID_PREBYTE1 default =10h + tPROG wait timer with , default =11h + tDBSY wait timer with , default =12h + tPROG wait timer with , default =80h) , default =85h) , default =81h) NFID_PREBYTE0 NFID_PREBYTE1 | [2] = 0h): NFID_WCNT62 NFID_WCNT62 | , and is valid only for non-multi-plane | and the wait timer, and is valid only | (R1700E044h[15:8]). For (R1700E04Ch[15:8]). For (R1700E07Ah[6:0]). (R1700E07Ah[6:0]). (R1700E044h[15:8]). For (R1700E04Ch[15:8]). For | 
+  | CMD_ENH[3(continued) |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | 2:0] | 4. xx0b:Do not use the wait timer and start Read Statuspolling immediately. 1h: 3h: 5h: 7h:Reserved. See section 29.3.8,Command Enhancement, for more information. | Read sequencer status operation CMD_ENH[5:3] is reserved and must be programmed to 0h. CMD_ENH[2:0] controls the following: | Use [6:0]) for the wait timer, then start Read Statuspolling. Use then start Read Statuspolling. Use [6:0]) for the wait timer, then start Read Statuspolling. | NFID_WCNT11 NFID_WCNT21_4 NFID_WCNT31 | (R1700E070h[13:8]) and and (R1700E074h[13:8]) and | NFID_WCNT22 |  |  |  | (R1700E072h[6:0]) for the wait timer, | NFID_WCNT12 NFID_WCNT32 |  | (R1700E070h (R1700E074h
+## PAGE 511
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription OR1 | 1 | Optional Row 1 Enable. This bit is set to enable optional row and accept more descriptor parameters. |  |  |  | 
+  | MP_NUM3Multi-plane Number. |  | The definition for multi-plane Read/Program/Erase/Read Status operation is as follows. 0h:Reserved 1h:Two-plane operation 2h:Three-plane operation 7h:Eight-plane operation This field should be set to 0h for a single-plane operation ( |  |  | DES_TYPE | [2] = 0).
+  | DG | 1 | Dependency Group. When this bit is set to 1, the current descriptor belongs to the same dependency group as the previously issued descriptor. If any descriptor fails, the subsequent PROG/ERASE descriptors in the same dependency group are canceled. See section 29.5.2,Abort Operation. |  |  |  | 
+  | TRACK_ID11Track ID. SQCR_TRK_CONF |  | The descriptors in the same track are provided with the same track ID, where the track ID cannot be used by more than one active Track. The range of track ID is determined by |  |  | (R1700D000h[14:12]). | 
+  | START_SS16Buffer Linked List Pointer. |  |  |  |  |  | 
+  | D_PTR |  | This field is valid only when JU is set. The current buffer linked list pointer is updated with this value when the data of the descriptor is transferred between the DDR and internal SRAMbuffer and the ECU. |  |  |  | 
+  | CMD_ENH[2Command Enhancement [4:3]. |  |  |  |  |  | 
+  | 4:3] CMD_ENH[2:0] |  | See | and section 29.3.8,Command Enhancement. |  |  | 
+  | AU_FORMA5AU Format. |  |  |  |  |  | 
+  | T |  | This field determines which AU format is used for all AUs in the descriptor. Thirty-two different AU formats are supported. 00000b:Use AU format #0 11111b:Use AU format #31 See the dynamic AU format information in chapter 27,Error Correction Control. |  |  |  | 
+  | ENH5 CMD_ENH[2:0] | 1 | Command Enhancement [5]. See the |  | description and to section 29.3.8,Command Enhancement. |  | 
+## PAGE 512
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[PARA] ParameterBitsDescription
+[TABLE](续)
+  | SE | 1 | Suspend Enable. This field is only valid for read or program type descriptors. For program or erase |  |  |  | 
+[PARA] descriptors that should not be interrupted, set Suspend Immune ().
+[PARA] SI
+[PARA] For best performance, use suspension with the cut-in-line () feature for read
+[PARA] CIL
+[PARA] descriptors (always enable cut-in-line feature when suspension is enabled). Refer to Table 29-5. 0h:For a read type job, this is a normal read. For program type job, this is a normal program. 1h:For read type job, the read can suspend a same-LUN ongoing program/erase job. For program type job, the program can suspend a same-LUN ongoing erase job.
+[TABLE](续)
+  | EC | 1 | ECC Configuration. This field is valid only for Read operations, and is used for deep-retry data transfer. |  |  |  | 
+[PARA] 0h:Disable ECC configuration FIFO. 1h:Enable ECC configuration FIFO. See section 29.3.7,ECU Deep-Retry, and to chapter 27,Error Correction Control, for more information about deep-retry.
+[TABLE](续)
+  | DFL | 1 | Descriptor FIFO Lock. The DFL bit locks the descriptor FIFO for the next descriptor. For example, if the Sequencer fetches a descriptor from one of the descriptor FIFOs and the DFL bit is set for this descriptor, the Sequencer has to fetch the next descriptor from the same descriptor FIFO even though there is a descriptor ready in the descriptor FIFO with higher priority ready at that time. The Sequencer stalls and waits for descriptors coming in when the locked descriptor FIFO is empty. The Sequencer unlocks the descriptor FIFO lock until DFL bit is 0, and then, all descriptor FIFOs have priority as usual. |  |  |  | 
+  | LM | 1 | Legacy Mode Enable. |  |  |  | 
+[PARA] Sequencer sendsbit to NFID so that NFID enables Legacy Mode for that particular
+[PARA] LM
+[PARA] descriptor. See section 30.2.3.12,SDR Data Transfer during Toggle 1–4, or NV DDR2/3 Mode.
+[TABLE](续)
+  | HP | 2 | MQ Port Select. |  |  |  | 
+[PARA] This field is used in combination withand. For Program descriptor
+[PARA] STMQ
+[PARA] ([1:0]=01b) this field should be set to 0. For Read descriptor DES_TYPE
+[PARA] ([1:0]=00b) this field should be set to 1 DES_TYPE 0h:Media queue message is posted to the MQ port 0. 1h:Media queue message is posted to the MQ port 1. See section 29.3.6,Streaming and Media Queue, and to the streaming controller spec.
+[TABLE](续)
+  | HSTRM | 2 | Host Streaming Select. Settings of 0h to 3h select which streaming channel is used. When |  | (R1700D004h[5]) = 0h, HSTRM is automatically assigned |  | 
+[PARA] SQCR_EN_ST_EN based on DES_TYPE, where HSTRM = 0 for Program operation and HSTRM = 1 for Read operation.
+[TABLE](续)
+  |  |  | When |  | (R1700D004h[5]) = 1h, HSTRM is set in the descriptor field. |  | 
+[PARA] SQCR_EN_ST_EN
+## PAGE 513
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription HBLK_CTL15Streaming Controller Tag. (STC_TAG) |  | This field is only valid when MQ = 1h. | 
+  | HBLK_CNT9Host Block Count. |  | This field is only valid when MQ = 1h. | 
+  | HCMD_IND8 orHost Command Index. |  |  | 
+  | EX | 9 | This field is 8 bits if MQ = 1h, and 9 bits if HWLL = 1h. This field is only valid when HWLL = 1h. | 
+  | HOST_AU_I16Allocation Unit Index. |  |  | 
+  | NDEX |  | This field is only valid when HWLL = 1h. | 
+  | PRP_CNT7Physical Range Page Count. |  | This field is only valid when HWLL = 1h. See Table 29-15,Small and Large Commands, for more information. | 
+  | RAID_CMD4RAID Command. |  |  | 
+  | 0 |  | This field indicates the RAID command type for the descriptor. | 
+  | RAID_CMD |  | If it is a multi-plane operation, then the RAID_CMD fields are associated with the | 
+  | 1 |  | following planes: | 
+  | RAID_CMD |  | • | RAID_CMD0 is for the first plane
+  | 2 |  | • | RAID_CMD1 is for the second plane
+  | RAID_CMD |  | • | RAID_CMD2 is for the third plane
+  | 3 |  | • Note:If it is a single plane operation, then only RAID_CMD0 is used. 0h:RAID bypass transfer 1h:RAID XOR transfer 2h:RAID start transfer 3h:RAID parity-out transfer 4h:Reserved 5h:RAID XOR only 6h:RAID start only 7h:Reserved 8h:RAID stripe end (no data transfer) 9h:Reserved Ah:Reserved Bh:RAID parity-out for TA Ch:RAID start only for TA Dh–Fh:Reserved RAID parity-out for turn-around (TA) drains the internal RAID XOR result from the RAID buffer memory to the DDR. MPECC is added for the entire AU data. RAID start only for turn-around (TA) loads the internal RAID XOR result from the DDR to the RAID buffer memory. MPECC is checked for the entire AU data. See section 29.3.5,RAID Command, and the RAID information in chapter 27,Error Correction Control. | RAID_CMD3 is for the fourth plane
+## PAGE 514
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription RMIM | 1 | RAID_BUF_ID Incremental Mode. 0h:RAID_BUF_ID continues to increment across planes. 1h:RAID_BUF_ID resets for each plane. |  | 
+  | HWLL | 1 | Hardware Linked List. Hardware linked list enable. If HWLL = 1h, ST and MQ must be zero. |  | 
+  | PROGRAM1Programmable Command. |  |  |  | 
+  | MABLE_CM |  | When this is set, NFID sends one-shot PROG commands with the selection of |  | 
+  | D |  | CMD0/1_FP/MP/LP[1:0]. Prefix is sent for every plane. |  | 
+  | CMD1_LP2Last Plane Command 1. NFID_CMD1_LP_0 NFID_CMD1_LP_1 NFID_CMD1_LP_2 |  | Issue second command byte of last plane. 0h: 1h: 2h: 3h:Reserved. | Issue command with value of Issue command with value of Issue command with value of | (R1700E178h[15:8]). (R1700E17Ah[7:0]). (R1700E17Ah[15:8]).
+  | CMD0_LP2Last Plane Command 0. NFID_CMD0_LP_0 NFID_CMD0_LP_1 NFID_CMD0_LP_2 |  | Issue first command byte of last plane. 0h: 1h: 2h: 3h:Reserved. | Issue command with value of Issue command with value of Issue command with value of | (R1700E176h[7:0]). (R1700E176h[15:8]). (R1700E178h[7:0]).
+  | CMD1_MP2Middle Plane Command 1. NFID_CMD1_MP_0 NFID_CMD1_MP_1 NFID_CMD1_MP_2 |  | Issue second command byte of middle planes. 0h: 1h: 2h: 3h:Reserved. | Issue command with value of Issue command with value of Issue command with value of | (R1700E172h[15:8]). (R1700E174h[7:0]). (R1700E174h[15:8]).
+  | CMD0_MP2Middle Plane Command 0. NFID_CMD0_MP_0 NFID_CMD0_MP_1 NFID_CMD0_MP_2 |  | Issue first command byte of middle planes.For 4-plane operation, Plane1 and Plane 2 are middle planes. For 2-plane operation, there is no middle plane. For 8-plane operation, Plane 1 Plane 7 are middle planes. 0h: 1h: 2h: 3h:Reserved. | Issue command with value of Issue command with value of Issue command with value of | (R1700E170h[7:0]). (R1700E170h[15:8]). (R1700E172h[7:0]).
+  | CMD1_FP2First Plane Command 1. NFID_CMD1_FP_0 NFID_CMD1_FP_1 NFID_CMD1_FP_2 |  | Issue second command byte of first plane. 0h: 1h: 2h: 3h:Reserved. | Issue command with value of Issue command with value of Issue command with value of | (R1700E16Ch[15:8]). (R1700E16Eh[7:0]). (R1700E16Eh[15:8]).
+## PAGE 515
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription CMD0_FP2First Plane Command 0. NFID_CMD0_FP_0NFID_CMD0_FP_2 NFID_CMD0_FP_1NFID_CMD1_FP_0 NFID_CMD0_FP_2 |  | Issue first command byte of first plane. 0h: 1h: 2h: 3h:Reserved. | Issue command with value of Issue command with value of Issue command with value of | (R1700E16Ch[7:0]). | . .
+  | PREFIX_C2Select Third Prefix Command. |  |  |  |  | 
+  | MD2 NFID_PRECMD2_0 NFID_PRECMD2_1 NFID_PRECMD2_2 |  | Send 1-3 bytes prefix command when this field is non-zero. 0h:Do not send prefix command byte 0. 1h: 2h: 3h: | Issue prefix command byte 2 ( Issue prefix command byte 2 ( Issue prefix command byte 2 ( | (R1700E166h[7:0])). (R1700E166h[15:8])). (R1700E168h[7:0])). | 
+  | PREFIX_C2Select Second Prefix Command. |  |  |  |  | 
+  | MD1 NFID_PRECMD1_0 NFID_PRECMD1_1 NFID_PRECMD1_2 |  | Send 2-3 bytes prefix command when this field is non-zero. 0h:Do not send prefix command byte 0. 1h: 2h: 3h: | Issue prefix command byte 1 ( Issue prefix command byte 1 ( Issue prefix command byte 1 ( | (R1700E162h[15:8])). (R1700E164h[7:0])). (R1700E164h[15:8])). | 
+  | PREFIX_C2Select First Prefix Command. |  |  |  |  | 
+  | MD0 NFID_PRECMD0_0 NFID_PRECMD0_1 NFID_PRECMD0_2 |  | Send 3 bytes prefix command when this field is non-zero. 0h:Do not send prefix command byte 0. 1h: 2h: 3h: | Issue prefix command byte 0 ( Issue prefix command byte 0 ( Issue prefix command byte 0 ( | (R1700E160h[7:0])). (R1700E160h[15:8])). (R1700E162h[7:0])). | 
+  | NOT_RES1Not Resume. |  | This bit controls the timing of resume in hardware erase and program suspension. Set this bit to 1h to avoid NFID resuming the suspended job at this LUN after this descriptor is finished. This bit must be set when suspend operation involves multiple descriptors and resume is not allowed until all the descriptors are finished, such as in read retry operation or multiplane read operation. 0h:Resume after this descriptor is finished. 1h:Do not resume after this descriptor is finished. |  |  | 
+  | AU_IDX | 4 | Start AU Index. Indicates start AU Index in the descriptor. Hardware increases AU Index for following AUs. The Sequencer only uses bit[2:0], but reserves one more bit to support HWRRD. |  |  | 
+  | RAID_BUF_8RAID Buffer ID. |  |  |  |  | 
+  | ID |  | The Sequencer combines RAID ID and RAID Sub ID together into this 8-bit RAID buffer ID. RAID Buffer ID wraps around in this mode. |  |  | 
+## PAGE 516
+[TABLE_CAPTION] Table 29-4  Regular Descriptor Format Definition(continued)
+[TABLE]
+  | ParameterBitsDescription XF_COUNT16Data Transfer Count. START_CO16Data Transfer Start Column Address. L_ADDR START_RO32Data Transfer Start Row Address 1. W_ADDR_1 | •Read: Number of bytes to be read. •Program: Number of bytes to be written. •Erase: Don’t care •Read Status: Don’t care •Copy Back: Program to 0000h The row address for single plane operation or the row address for the first plane of multi-plane operation.
+  | START_RO32Data Transfer Start Row Address 2. | 
+  | W_ADDR_2 RR | The firmware programs this parameter only when the descriptor is a multi-plane operation withequal to 1 and it requires second plane row address.
+  | START_RO32Data Transfer Start Row Address 3. | 
+  | W_ADDR_3 RR | The firmware programs this parameter only when the descriptor is multi-plane operation withequal to 1 and it requires third plane row address.
+  | START_RO32Data Transfer Start Row Address 4. | 
+  | W_ADDR_4 RR | The firmware programs this parameter only when the descriptor is multi-plane operation withequal to 1 and it requires fourth plane row address.
+  | START_RO32Data Transfer Start Row Address 5. | 
+  | W_ADDR_5 RR | The firmware programs this parameter only when the descriptor is a multi-plane operation withequal to 1 and it requires fifth plane row address.
+  | START_RO32Data Transfer Start Row Address 6. | 
+  | W_ADDR_6 RR | The firmware programs this parameter only when the descriptor is multi-plane operation withequal to 1 and it requires sixth plane row address.
+  | START_RO32Data Transfer Start Row Address 7. | 
+  | W_ADDR_7 RR | The firmware programs this parameter only when the descriptor is multi-plane operation withequal to 1 and it requires seventh plane row address.
+  | START_RO32Data Transfer Start Row Address 8. | 
+  | W_ADDR_8 RR | The firmware programs this parameter only when the descriptor is multi-plane operation withequal to 1 and it requires eighth plane row address.

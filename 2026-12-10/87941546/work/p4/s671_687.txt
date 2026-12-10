@@ -1,0 +1,465 @@
+## PAGE 671
+[PARA] 30.6.3Encoded CE Mode
+[PARA] The NFID supports encoded CE when there are not enoughpins. With the 8 CE pins
+[PARA] CE
+[PARA] available in 88SS1321, the NFID can encode CE0 through CE4 to support up to 16 CEs and save 1 GPIO pin per channel.
+[PARA] See section 29.3.10,Physical CE Remapping, for options for remapping the CE pins.
+[PARA] Table 30-38 and Table 30-39 show the Encoded CE mode configuration options.
+[TABLE_CAPTION] Table 30-38  Encoded CE Mode Configuration Controls
+[TABLE]
+  | Mode Mode 1 | NFID_ECE_EN(R1700E000h | [11]) 0 | (R1700E000h NFID_15CE_EN [14]) 0h | NFID_EXT_CE_EN_CH (R1700E082h[3:0]) | 00h
+  | (8CE) |  |  |  |  | 
+  | Mode 2 |  | 1h | 0h |  | 00h
+  | (16 CE) |  |  |  |  | 
+  | Mode 3 |  | 1h | 1h |  | 00h
+  | (15 CE) |  |  |  |  | 
+[TABLE_CAPTION] Table 30-39  Encoded CE Mode Configuration Options
+[TABLE]
+  | CE[7:0] | Mode 1 (8 CE) | Target | CE[4:0] | Mode 2 (16 CE) | Target | CE[3:0] | Mode 3 (15 CE) | Target
+  | 11111110b |  | CE0 | 00000b |  | CE0 | 0000b |  | CE0
+  | 11111101b |  | CE1 | 00001b |  | CE1 | 0001b |  | CE1
+  | 11111011b |  | CE2 | 00010b |  | CE2 | 0010b |  | CE2
+  | 11110111b |  | CE3 | 00011b |  | CE3 | 0011b |  | CE3
+  | 11101111b |  | CE4 | 00100b |  | CE4 | 0100b |  | CE4
+  | 11011111b |  | CE5 | 00101b |  | CE5 | 0101b |  | CE5
+  | 10111111b |  | CE6 | 00110b |  | CE6 | 0110b |  | CE6
+  | 01111111b |  | CE7 | 00111b 01000b 01001b 01010b 01011b 01100b 01101b 01110b 01111b 1xxxxb |  | CE7 CE8 CE9 CE10 CE11 CE12 CE13 CE14 CE15 IDLE | 0111b 1000b 1001b 1010b 1011b 1100b 1101b 1110b 1111b |  | CE7 CE8 CE9 CE10 CE11 CE12 CE13 CE14 IDLE
+## PAGE 672
+[PARA] 30.6.4Multi-volume Support
+[PARA] The NAND Flash Interface Driver supports thecommand. The multi-volume
+[PARA] VOLUME SELECT
+[PARA] feature is defined in the ONFI specification.
+[PARA] 30.6.4.1Firmware Initialization Upon Power-On
+[PARA] The firmware can be pre-programmed to initialize multi-volume support when the system powers on.
+[PARA] Multi-volume Feature Support
+[PARA] 1.Configure the following multi-volume operation registers based on the system:
+[BULLET] SQCR_MVOP_CH0(R1700D0E0h[15:0])
+[BULLET] SQCR_MVOP_CH1(R1700D0E0h[31:16])
+[BULLET] SQCR_MVOP_CH2(R1700D0E4h[15:0])
+[BULLET] SQCR_MVOP_CH3(R1700D0E4h[31:16])
+[PARA] 2.Configure(R1700E3CAh[11:9]) based on the system.
+[PARA] NFID_VNBU
+[PARA] 3.Configure(R1700E3CCh[15:8]) for the NAND tVDLY time.
+[PARA] NFID_TVDLY
+[PARA] 4.Configure(R1700E3CCh[7:0]) for the volume switch command.
+[PARA] NFID_CMD_VOL_SEL
+[PARA] Note:The default for(R1700E3CCh[7:0]) is E1h, and does not need to be
+[PARA] NFID_CMD_VOL_SEL
+[PARA] changed for Samsung CER devices.
+[PARA] 5.Program(R1700E3CAh[0]) to 1h to enable the multi-volume feature.
+[PARA] NFID_VOL_SEL
+[PARA] 6.Issue thecommand to address 58h to assign a volume address for each
+[PARA] SET FEATURE
+[PARA] volume on each CE (within the same CE, assign the volume addresses in ascending order starting from 0).
+[PARA] 7.Issue thecommand to each CE to select a default volume.
+[PARA] VOLUME SELECT
+[PARA] The following is an example of issuing thecommand using the generic
+[PARA] VOLUME SELECT
+[PARA] descriptor format:
+[BULLET] DF= 2h
+[BULLET] DES_TYPE= 0h
+[BULLET] XF_COUNT= 0000h
+[BULLET] CMD1 = E1h
+[BULLET] START_COL_ADDR= {0000h, volume_address}
+[BULLET] START_ROW_ADDR= {volume_address, 28’h00}
+[BULLET] OPTION= 00020A8Ch
+[PARA] 8.Program(R1700E4D0h[0]) to 1h to indicate that the device is a
+[PARA] NFID_SS_CER_DEVICE
+[PARA] Samsung CER device. 9.For all descriptors issued by firmware, set the MSB, bit 4, in the Row Address field to the target chip address under the CE as the VOL_ID.
+## PAGE 673
+[PARA] 30.6.4.2Hardware On-the-Fly Volume Switching
+[PARA] In normal operating mode, the firmware must program the volume address for every
+[PARA] descriptor, and the hardware can automatically send out thecommand when
+[PARA] VOLUME SELECT
+[PARA] needed. The volume address is located at the most significant 4 bits of the START_ROW_ADDR descriptor. If the NAND flash device does not support the multi-volume
+[PARA] feature, the firmware can either programto 0h to disable the multi-volume support
+[PARA] VOL_SEL
+[PARA] or program all volume address fields to 0h in the descriptor.
+[PARA] To limit the increase of chip area due to the multi-volume feature, the NFID currently supports up to 32 volumes per channel (CE_NUM × VOL_NUM/CE <= 32), though eachDEV_NUM
+[PARA] field andfield contains 4 bits in the descriptor. The firmware must configure
+[PARA] VOL_ADD
+[PARA] NFID_VNBU(R1700E3CAh[11:9]) to specify the number of CEs per channel and number of volumes per CE. Find the description of the register in part 30.6.4.4,Registers for Multi-volume Feature.
+[PARA] 30.6.4.3Impact to the Chain Feature
+[PARA] To a descriptor chain, when the multi-volume feature is enabled, a volume is equivalent to the concept of the CE in the single-volume case. The operation rules for tight chain and loose chain are as follows:
+[BULLET] Tight chain—Identical to the single-volume case in that an active tight chain blocks all
+[BULLET] operations of other LUNs (regardless of whether or not they belong to the same volume/CE) until the end of the chain.
+[BULLET] Loose chain—Differs from the single-volume case in that an active loose chain only blocks
+[BULLET] operations on other LUNs from the same volume and same CE; operations on other volumes or other CEs can continue.
+[PARA] 30.6.4.4Registers for Multi-volume Feature
+[PARA] The following register fields control the multi-volume feature:
+[BULLET] NFID_VOL_SEL(R1700E3CAh[0])
+[BULLET] NFID_VNBU(R1700E3CAh[11:9])
+[BULLET] NFID_TVDLY(R1700E3CCh[15:8])
+[BULLET] NFID_CMD_VOL_SEL(R1700E3CCh[7:0])
+[PARA] 30.6.5NFID Descriptor Scheduling
+[PARA] The NFID is granted some level of autonomy to conduct auto-descriptor scheduling under the control of the firmware. This section introduces the following scheduling options: basic operation, high-priority read job (HPRJ) and cut-in-line feature, and suspend. The section also describes the command hierarchy, which is prerequisite knowledge to understanding the cut-in-line feature.
+[PARA] 30.6.5.1Basic Operation
+[PARA] The NFID has 16 job processors per channel and an additional four-entry job FIFO per channel, with each channel able to take a total of 20 outstanding descriptors from the Sequencer. The descriptors in any one channel share the same physical NAND I/O bus. Conceptually, each channel has a job-priority table, used for NAND access arbitration, to log
+## PAGE 674
+[PARA] the order of all incoming descriptors issued by the Sequencer. An incoming job without any special handling is always put at the bottom of the priority table, meaning it has the lowest priority among all existing jobs. In the basic operation mode (without cut-in-line or suspend options), the arbitration logic employs the following rules:
+[BULLET] All descriptors targeting to the same LUN must be processed in order.
+[BULLET] All program type descriptors must be processed in order.
+[BULLET] All read type descriptors must transfer data in order, unless out-of-order transfer is enabled.
+[BULLET] See section 30.2.3.3,Out-of-Order Read Support.
+[PARA] 30.6.5.2Command Hierarchy
+[PARA] Some control bits in the descriptor are dedicated to enhancing the performance of the controller. Commands or jobs sent to the NFID can be described in a hierarchy with three layers as shown in Figure 30-18.
+[FIG_CAPTION] Figure 30-18  NFID Command Hierarchy
+[PARA] Layer 3LUN Descriptor Group
+[PARA] Layer 2DES ChainDES
+[PARA] Layer 1DESDESDES
+[PARA] The following list describes each layer in more detail:
+[BULLET] Layer 1—Comprises descriptors, the minimum command unit for accessing the NAND flash
+[BULLET] device.
+[BULLET] Layer 2—Comprises descriptor chains or descriptors. Some descriptors to a LUN must be executed (or access channel I/O) consecutively without interruption from other descriptors targeting to the same CE or within the whole channel. They are grouped as a descriptor chain. The chain function is implemented as part of the arbitration scheme to control the channel I/O access. Types of chains are as follows:
+[BULLET] Tight chain—Once the first channel I/O access request to a single LUN in a tight chain is
+[BULLET] granted, requests from all other descriptor chains and descriptors to this NAND channel are blocked.
+[BULLET] Loose chain—Once the first channel I/O access request in a loose chain is granted,
+[BULLET] requests from all other descriptor chains and/or descriptors to the same CE are blocked.
+## PAGE 675
+[BULLET] Layer 3–Comprises the LUN descriptor group. The layer is mainly created for the cut-in-line feature. The cut-in-line feature might change the executing order of the descriptors to the same LUN by inserting higher priority descriptors to the priority table. Some descriptor chains and descriptors to a LUN must be executed in order without interrupt by other descriptors to the same LUN. The descriptor group is used to protect such operations.
+[PARA] To increase processing speed, the firmware can change the descriptor execution ordering in the channel by the three primary means:
+[BULLET] Sequencer. Put the descriptor into the descriptor FIFO with the highest priority, and let the
+[BULLET] Sequencer fetch it before other descriptors in the Normal FIFO. See section 29.4.1,Sequencer FIFOs.
+[BULLET] NFID channel queue. Set the Cut-In-Line descriptor bit () to let NFID put the descriptor at
+[PARA] CIL
+[BULLET] the front of the virtual LUN queue. See section 30.6.5.3,High-Priority Read Job Support and Cut-in-Line Feature.
+[BULLET] NAND. Set the Suspend Enable () in the Read descriptor to let NFID suspend the currently
+[PARA] SE
+[BULLET] executing Erase/Program operation on the NAND in order to execute the Read descriptor first. See section 30.6.5.4,Suspension.
+[PARA] Normally, the firmware employs all three means to permit an urgent descriptor to be executed first. The firmware can also choose to enable fewer of these mechanisms.
+[PARA] 30.6.5.3High-Priority Read Job Support and Cut-in-Line Feature
+[PARA] The NFID allows a Read operation to be executed earlier than normal and to send it as a high-priority read job (HPRJ) in order to minimize the latency for jobs such as host read and retry read.
+[PARA] To improve the service of host demand (for example, high-priority read) operations, the NFID supports the cut-in-line feature. The feature allows the high-priority read descriptor to be inserted before existing non high-priority descriptors to the priority table.
+[PARA] The rules to insert the high-priority descriptor are summarized as follows:.
+[BULLET] The high-priority descriptor must be inserted under existing high-priority descriptors.
+[BULLET] The high-priority descriptor must be inserted after the on-going tight chain.
+[BULLET] The high-priority descriptor must be inserted after the same CE on-going loose chain.
+[BULLET] The high-priority descriptor must be inserted after the same CE same LUN on-going
+[BULLET] descriptor or descriptors group.
+[BULLET] The high-priority descriptor must be inserted after the same CE existing program jobs.
+[BULLET] The high-priority descriptor must not be inserted to the middle of any chain or descriptor
+[BULLET] group.
+[PARA] The arbitration logic maintains the same rules as those used for basic operation. Because of the change in descriptor priority, however, the order of operation is different, as follows:
+[BULLET] Read descriptors can be out of order.
+[BULLET] Descriptors targeting the same LUN can be out of order.
+[BULLET] All Program type descriptors are still processed in order.
+## PAGE 676
+[BULLET] All Read type descriptors with the same priority are still processed in order.
+[BULLET] All descriptors targeting to the same LUN with the same priority are still processed in order.
+[PARA] To enable the cut-in-line feature, set thefield to 1 in the descriptor. The field is only valid
+[PARA] CIL
+[PARA] for Read type descriptors.
+[PARA] To send a read job as high-priority
+[PARA] 1.The firmware issues a descriptor into the descriptor FIFO with the highest priority (FIFO weight = 0).
+[PARA] 2.If the descriptor is in the re-read FIFO, the firmware must set.
+[PARA] RRD_USE_HPRJ
+[PARA] The partition of dedicated job processes for normal and high- priority jobs are programmable
+[PARA] through(R1700E3C2h[2:0]). NFID_HPRJ_CONFIG
+[PARA] Only read and non-data transfer type jobs can be set as a HPRJ. Feature will not work for program type descriptors. Change read column must be issued prior to read data transfer when HPRJ is set.
+[PARA] 30.6.5.4Suspension
+[PARA] The NFID supports Program and Erase suspend to improve the execution time for Host read operations (if suspend is also supported by the NAND flash device). Program and Erase suspension allows the pausing of a NAND Program or Erase operation after the command and data transfer phase. During the suspension, the read descriptor targeting the same LUN is processed. After the Read operation finishes, the Program or Erase operation is resumed from the point at which it was suspended.
+[PARA] The suspend feature is implemented as part of the arbitration logic. The management of the priority table remains the same as the basic operation. When a read descriptor is received with the suspend feature enabled (= 1), the arbitration logic searches for the same-LUN
+[PARA] SE
+[PARA] Program and Erase descriptors that came earlier.
+[PARA] The logic adheres to the following rules:
+[BULLET] If there is no match, then all descriptors are processed as normal. Program descriptors are
+[BULLET] processed in order. Read descriptors can be processed out of order, if out-of-order read is enabled.
+[BULLET] If there are matched Program descriptors, the logic only suspends Program descriptors that
+[BULLET] are not immune from suspension (= 0h) and that occur previous to the Read descriptor.
+[PARA] SI
+[BULLET] If there are matched Erase descriptors but no matched Program descriptors, the logic
+[BULLET] suspends all earlier Erase jobs.
+[BULLET] Descriptors in opened tight/loose chains cannot be suspended.
+[BULLET] Only one outstanding Erase or Program suspend job per LUN is permitted, although multiple
+[BULLET] outstanding Program and Erase suspend jobs per channel are permitted.
+[BULLET] The Program operation that attempts to suspend an Erase job cannot enable a cut-in-line
+[BULLET] (CIL). In such a case, the suspend request is accepted, but the cut-in-line request is ignored by the hardware.
+[BULLET] If the Program descriptors that attempt to suspend an Erase job are chained together, the
+[BULLET] Erase is not resumed until all the chained Programs have finished.
+[PARA] Due to the interruption of the Program or Erase operation, the following rules also apply:
+## PAGE 677
+[BULLET] Descriptors going to the same LUN can be processed out of order.
+[BULLET] Program descriptors are still processed in order.
+[BULLET] Read descriptors can be processed out of order when cut-in-line () or out-of-order read are
+[PARA] CIL
+[BULLET] enabled.
+[PARA] NAND devices have the following restrictions on suspend operations:
+[BULLET] No same-block operations during an Erase suspend.
+[BULLET] No same-page operations during a Program suspend.
+[BULLET] No Erase/Program operations during a Program suspend.
+[BULLET] The program and erase can only be suspended while a NAND device is busy (tPROG or
+[BULLET] tERS).
+[PARA] Hardware Operation for Erase/Program Suspend by a Read Operation
+[PARA] The Sequencer passes the suspend enable bit to the NFID. Read jobs withactive set the
+[PARA] SE
+[PARA] read suspend flag and post it along with the device number, volume number, and row address to the arbitration logic.
+[PARA] The arbiter checks other pending jobs for the same address information and generates “erase suspend” and “program suspend” flags for each of the other job processors with the following exceptions:
+[BULLET] The arbiter ignores the suspend flag for active tight chains, or same-device loose chains.
+[BULLET] The arbiter ignores the suspend flag for program jobs pending for the same LUN.
+[PARA] The deadlock management logic considerations for suspending program jobs in the same CE are as follows (from highest to lowest priority): P1, P2 and R2 target LUN X; P3 and R1 target LUN Y.
+[BULLET] P1 (if current job is suspended)
+[BULLET] P2
+[BULLET] P3
+[BULLET] R1
+[BULLET] R2 (suspend enable)
+[PARA] P1 blocks P2. P2 blocks P3 (in-order program). P3 blocks R1 (same LUN operation). R1 blocks R2 (in-order read).
+[PARA] Only the program operation immediately prior to the suspendable Read operation P3 is suspended. P1 cannot be suspended due to a potential deadlock.
+[PARA] For example, assuming P1, P2, P3, and R1 all target the same LUN or if P1, P2, P3 are three regular descriptors that are issuing TLC lower, middle, and upper page program commands.
+[BULLET] P1 (SI = 1, transfer data for TLC lower page)
+[BULLET] P2 (SI = 1, transfer data for TLC middle page)
+[BULLET] P3 (SI = 0, transfer data for TLC upper page with program confirmation and status polling)
+[BULLET] R1 (SE = 1)
+## PAGE 678
+[PARA] In this example, R1 can be rescheduled to suspend the P3 before the upper page data transfer. If NAND does not allow suspension in between the lower, middle, and upper page data transfer, then firmware can adjust the descriptor issuing to ensure the suspend only occurs after the data has been transfered for all three levels of pages during tProg device busy time.
+[BULLET] P1 (SI = 1, transfer data for TLC lower page)
+[BULLET] P2 (SI = 1, transfer data for TLC middle page)
+[BULLET] P3 (SI = 1, transfer data for TLC upper page with program confirmation)
+[BULLET] P4 (SI = 0, program status polling)
+[BULLET] R1 (SE = 1)
+[PARA] Hardware Operation for Erase Suspension by a Program Operation
+[PARA] Program jobs withactive set the Program suspend flag and post it along with the device
+[PARA] SE
+[PARA] number, volume number and row address to the arbitration logic.
+[PARA] The arbiter checks other pending jobs for the same address information, and generates “erase suspend” flags for each of the other job processors with the following exceptions:
+[BULLET] The arbiter ignores the suspend flag for active tight chains or same-device loose chains.
+[BULLET] The arbiter ignores the suspend flag for program operations where higher priority program
+[BULLET] operations are pending for the same CE. In other words, the program can suspend the erase only when it precedes all program jobs in a channel.
+[PARA] If the Program descriptors are chained together, the erase is not resumed until all the chained programs finished.
+[PARA] The Program job cannot enable a cut-in-line (CIL).
+[PARA] Suspension Configuration Registers
+[PARA] Users can configure the following register fields to specify the timing control and commands for suspension operations.
+[BULLET] NFID_TSPD_WT_CNT(R1700E3CAh[8:3])
+[BULLET] NFID_TSPD_STEP(R1700E3CAh[2:1])
+[BULLET] NFID_TESPD(R1700E3D2h[15:8])
+[BULLET] NFID_TPSPD(R1700E3D2h[7:0])
+[BULLET] NFID_CMD_ER_SUS(R1700E3CEh[15:8])
+[BULLET] NFID_CMD_ER_RES(R1700E3CEh[7:0])
+[BULLET] NFID_CMD_PR_SUS(R1700E3D0h[15:8])
+[BULLET] NFID_CMD_PR_RES(R1700E3D0h[7:0])
+[BULLET] NFID_PRECMD_ERS_RES(R1700E3D6h[15:8])
+[BULLET] NFID_ERS_SUSP_SEL(R1700E3C2h[5])
+[BULLET] NFID_ERS_RES_SEL(R1700E3C2h[7:6])
+[BULLET] NFID_PROG_SUSP_SEL(R1700E3CAh[13:12])
+[BULLET] NFID_PROG_RES_SEL(R1700E3CAh[15:14])
+## PAGE 679
+[PARA] To enable the suspension feature, set thefield to 1 in the descriptor. The field is valid for
+[PARA] SE
+[PARA] read- and program-type descriptors. Some program operations are very important and must not be interrupted. To protect such operations, set thefield to 1 in the descriptor. The field
+[PARA] SI
+[PARA] is valid for program- and erase-type descriptors.
+[PARA] For best performance, use suspension with cut-in-line feature (always enable cut-in-line feature when suspension is enabled for Read descriptors).
+[PARA] Suspend Command Interval Control
+[PARA] Some NAND devices require that a host not issue two consecutive Erase suspension
+[PARA] commands within 1 ms of each other.(R1700E3C2h[8]) and
+[PARA] NFID_REPEAT_ERS_SUSP_EN
+[PARA] NFID_REPEAT_PROG_SUSP_EN(R1700E3C2h[9]) are used to enable repeated Erase/Program
+[PARA] suspension. If(R1700E3C2h[8]) and
+[PARA] NFID_REPEAT_ERS_SUSP_EN
+[PARA] NFID_REPEAT_PROG_SUSP_EN(R1700E3C2h[9]) are disabled, the Erase/Program operation
+[PARA] can only be suspended once. If(R1700E3C2h[8]) and
+[PARA] NFID_REPEAT_ERS_SUSP_EN
+[PARA] NFID_REPEAT_PROG_SUSP_EN(R1700E3C2h[9]) are enabled, the Erase/Program operation can be suspended two or more times after a prescribed time interval.
+[PARA] The interval is programmed in(R1700E3ECh[13:8]),
+[PARA] NFID_SUSP_CMD_INT_PROG
+[PARA] NFID_SUSP_CMD_INT_ERS(R1700E3ECh[6:0]), and(R1700E3ECh[15:14]).
+[PARA] NFID_DIV8
+[PARA] Suspend Timing Configuration
+[PARA] Table 30-40 shows the register controls that are available for configuring the suspend timing.
+[TABLE_CAPTION] Table 30-40  Suspend Timing Configuration Controls
+[TABLE]
+  | Field Name (Register Address [bits])Description NFID_TSPD_WT_CNT(R1700E3CAh | Timing Suspend Wait Counter. |  |  |  | 
+  | [8:3]) |  |  |  |  | 
+  | NFID_TSPD_STEP(R1700E3CAh[2:1])Timing Suspend Step. |  |  |  |  | 
+  | NFID_TESPD(R1700E3D2h[15:8]) NFID_TESPD FC_CLK1 NFID_BUSY_DIV_SEL | Maximum Time for Erase Suspend Command. The amount of time before time out is calculated as follows: 16 x NFID_BUSY_DIV_SEL(R1700E388h[4:0]) x For example, set 80d. Set clock cycles), FC_CLK1 = 200 MHz. The total time is 16 x 80 x 32 x 5ns = 204.8 µs. | (R1700E3D2h[15:8]) x NFID_TESPD | (R1700E388h[4:0]) = 0h (32 FC | (R1700E3D2h[15:8]) = 50h = | .
+  | NFID_TPSPD(R1700E3D2h[7:0]) | Program Suspend Time. |  |  |  | 
+## PAGE 680
+[PARA] Suspend Configuration for Specific NAND Devices
+[PARA] Table 30-41 shows the suspend configuration for Micron NAND devices.
+[TABLE_CAPTION] Table 30-41  Suspend Configuration (Micron)
+[TABLE]
+  | Field Name (Address [bits]) | Description Erase Resume Second Command Byte. | Value D0h
+  | NFID_ERS_RES_2ND_CMD |  | 
+  | (R1700E18Ch[7:0]) | NAND Suspend Success Status Check Enable | 1h
+  | NFID_SUSP_STATUS_CHK_EN |  | 
+  | NFID_SUSP_STATUS_BIT(R1700E3EAh | NAND Suspend Status Bit Select. | 2h
+  | [14:12]) |  | 
+  | NFID_ERS_SUSP_SEL(R1700E3C2h[5]) | Erase Suspension Select. | 0h
+  | NFID_ERS_RES_SEL(R1700E3C2h[7:6]) | Erase Resume Select. | 0h or 3h*
+  | NFID_PROG_SUSP_SEL(R1700E3CAh | Program Suspension Select. | 0h
+  | [13:12]) |  | 
+  | NFID_PROG_RES_SEL(R1700E3CAh | Program Resume Select. | 0h
+  | [15:14]) |  | 
+  | NFID_CMD_ER_SUS(R1700E3CEh | Command for Erase Suspend. | 60h or D2h
+  | [15:8]) |  | 
+  | NFID_CMD_ER_RES(R1700E3CEh[7:0]) descriptor | Command for Erase Resume. | D2h or from
+  | NFID_CMD_PR_SUS(R1700E3D0h | Command for Program Suspend. | 84h
+  | [15:8]) |  | 
+  | NFID_CMD_PR_RES(R1700E3D0h[7:0]) | Command for Program Resume. | 13h
+  | Erase suspend sequence: | Erase resume sequence: | 
+  | 61h, R1, R2, R3 | 60h, R1, R2, R3, D0h or D2h | 
+  | Program suspend sequence: | Program resume sequence: | 
+  | 84h, C1, C2, R1, R2, R3 | 13h, C1, C2, R1, R2, R3 | 
+  | *According to the Micron spec, the suspended erase can be resumed by either a D2h command or a same-block erase command. ProgramNFID_ERS_RES_SEL(R1700E3C2h[7:6]) to select the expected erase resume sequence. |  | 
+  | Table 30-42 shows the suspend configuration for SKHynix NAND devices. |  | 
+[TABLE_CAPTION] Table 30-42  Suspend Configuration (SKHynix)
+[TABLE]
+  | Field Name (Address [bits]) | Description | Value
+  | NFID_SUSP_STATUS_CHK_EN | NAND Suspend Success Status Check Enable NAND Suspend Status Bit Select. | 1h 4h
+  | NFID_SUSP_STATUS_BIT(R1700E3EAh |  | 
+  | [14:12]) |  | 
+  | NFID_ERS_SUSP_SEL(R1700E3C2h[5]) | Erase Suspension Select. | 1h
+  | NFID_ERS_RES_SEL(R1700E3C2h | Erase Resume Select. | 1h
+  | [7:6]) |  | 
+## PAGE 681
+[TABLE_CAPTION] Table 30-42  Suspend Configuration (SKHynix)(continued)
+[TABLE]
+  | Field Name (Address [bits]) | Description | Value
+  | NFID_PROG_SUSP_SEL(R1700E3CAh | Program Suspension Select. | 1h
+  | [13:12]) |  | 
+  | NFID_PROG_RES_SEL(R1700E3CAh | Program Resume Select. | 1h
+  | [15:14]) |  | 
+  | NFID_CMD_ER_SUS(R1700E3CEh | Command for Erase Suspend. | 9Ah
+  | [15:8]) |  | 
+  | NFID_CMD_ER_RES(R1700E3CEh[7:0]) | Command for Erase Resume. | 9Bh
+  | NFID_CMD_PR_SUS(R1700E3D0h | Command for Program Suspend. | 9Ch
+  | [15:8]) |  | 
+  | NFID_CMD_PR_RES(R1700E3D0h[7:0]) | Command for Program Resume. | 9Dh
+  | Erase suspend sequence: | Erase resume sequence: | 
+  | 78h, R1, R2, R3, 9Ah | 78h, R1, R2, R3, 9Bh | 
+  | Program suspend sequence: | Program resume sequence: | 
+  | 78, R1, R2, R3, 9Ch | 78h, R1, R2, R3, 9Dh | 
+  | Table 30-43 suspend configuration for Toshiba NAND devices. |  | 
+[TABLE_CAPTION] Table 30-43  Suspend Configuration (Toshiba)
+[TABLE]
+  | Field Name (Address [bits]) | Description | Value
+  | NFID_ERS_RES_2ND_CMD | Erase Resume Second Command Byte. | D3h
+  | (R1700E18Ch[7:0]) |  | 
+  | NFID_SUSP_STATUS_CHK_EN (default is 1h) | NAND Suspend Success Status Check Enable. | 0h
+  | NFID_ERS_SUSP_SEL(R1700E3C2h[5]) | Erase Suspension Select. | 0h
+  | NFID_ERS_RES_SEL(R1700E3C2h | Erase Resume Select. | 2h
+  | [7:6]) |  | 
+  | NFID_PROG_SUSP_SEL(R1700E3CAh | Program Suspension Select. | 2h
+  | [13:12]) |  | 
+  | NFID_PROG_RES_SEL(R1700E3CAh | Program Resume Select. | 2h
+  | [15:14]) |  | 
+  | NFID_CMD_ER_SUS(R1700E3CEh | Command for Erase Suspend.* | FAh
+  | [15:8]) |  | 
+  | NFID_CMD_ER_RES(R1700E3CEh[7:0]) | Command for Erase Resume. | 60h
+  | NFID_PRECMD_ERS_RES(R1700E3D6h | Prefix Command for Erase Resume. | 27h
+  | [15:8]) |  | 
+  | NFID_CMD_PR_SUS(R1700E3D0h | Command for Program Suspend. | A7h
+  | [15:8]) |  | 
+  | NFID_CMD_PR_RES(R1700E3D0h[7:0]) | Command for Program Resume. | 48h
+## PAGE 682
+[TABLE_CAPTION] Table 30-43  Suspend Configuration (Toshiba)(continued)
+[TABLE]
+  | Field Name (Address [bits]) |  |  |  |  |  |  |  |  |  |  | Description |  |  |  |  |  |  |  |  |  | Value | 
+  | Erase suspend sequence: |  |  |  |  |  |  |  |  |  |  | Erase resume sequence: |  |  |  |  |  |  |  |  |  |  | 
+  | FAh, R1, R2, R3 |  |  |  |  |  |  |  |  |  |  | 27h (prefix), 60h, R1, R2, R3, D0h |  |  |  |  |  |  |  |  |  |  | 
+  | Program suspend sequence: |  |  |  |  |  |  |  |  |  |  | Program resume sequence: |  |  |  |  |  |  |  |  |  |  | 
+  | Fnh, A7h |  |  |  |  |  |  |  |  |  |  | Fnh, 48h |  |  |  |  |  |  |  |  |  |  | 
+  | *Toshiba multi-plane Erase suspend is not supported. Re-send the Erase command to every plane to resume. However, if the descriptors are issued by the generic descriptor, all the information except for the last Erase is lost at the time of the suspension. For this reason, multi-plane Erase descriptors must be programmed with suspend immunity (SI = 1). 30.6.5.5NFID Support Interleave Plane Leave Operation |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | In extend to LUN interleaving, the hardware can support plane interleaving by programming |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | PINTLVto 1h. The hardware executes a descriptor whenPINTLVis 1h when the below |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | conditions are met: | There is no previous on-going or pending same CE descriptor withDES_TYPE[3]= 0h. There is no previous on-going or pending same LUN descriptor whenPINTLVis 0h. The previous on-going same LUN descriptor whenPINTLVis 1h is targeting a different plane group. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | If the read command and read transfers are in separate descriptors, both descriptors should |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | havePINTLV= 1h. 30.6.6NAND Time-Out Detection |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | When a device is broken and does not return a Ready status, the Read status can continue |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | on, eventually blocking all other operations. The NAND time-out feature aborts Read status |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | polling after a job has taken a certain amount of time without completing. 30.6.6.1Time-Out Handling |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | Time-out handling is as follows: | Single-Plane Issue after Multi-plane READ [3]) = 1h) immediately after Single-plane ( NFID_RST_ABORT_TIME_OUT Multi-plane CE pulled to high. Issue [3]) = 1h) immediately after | RESET READ data with CE high. Issue | READ if enabled ( data transfer is completed. READ PROGRAM PROGRAM | : Stop read status on time-out. Flush out leftover read commands. Flush in | : Stop read status polling on time-out. Flush in | : Stop read status polling on time-out. Flush out leftover | NFID_RST_ABORT_TIME_OUT : Stop read status polling on time-out. Issue RESET | READ (R1700E382h[3]) = 1h). PROGRAM | RESET if enabled ( | data transfer is completed. |  | if enabled ( data transfer is completed. | NFID_RST_ABORT_TIME_OUT | NFID_RST_ABORT_TIME_OUT | (R1700E382h[3]) = 1h) immediately | READ | RESET | data with CE high. (R1700E382h | if enabled | (R1700E382h PROGRAMs |  | with
+## PAGE 683
+[TABLE](续)
+  |  | Single-plane ( NFID_RST_ABORT_TIME_OUT Multi-plane |  | ERASE ERASE |  | : Stop read status polling on time-out. Issue : Stop read status polling on time-out. Abort leftover |  |  | (R1700E382h[3]) = 1h). |  |  |  |  |  |  |  | RESET |  | if enabled ERASE |  | jobs. Issue |  | 
+[BULLET] RESETif enabled ((R1700E382h[3]) = 1h).
+[PARA] NFID_RST_ABORT_TIME_OUT
+[PARA] After aborting read status, the NFID returns a failing job status with
+[TABLE](续)
+  | FC_DES_ABORT_TIME_OUT |  |  |  |  |  | = 1, |  | FC_DES_DONE_ST[8:0] |  |  |  |  |  | = 000h for the first time out job. The |  |  |  |  |  |  |  | 
+[PARA] NFID sends= FFh for subsequent aborted jobs. The Sequencer sets track
+[PARA] FC_DES_DONE_ST
+[PARA] DS to FFh.
+[PARA] 30.6.6.2Abort on NAND Time-Out Detection
+[TABLE](续)
+  | Program reset-issued-after-abort feature. When the reset-after-abort feature is enabled, the NFID issues a reset to the NAND flash device then continues with subsequent jobs. When the reset-after-abort feature is disabled, the NFID does not reset the NAND flash device after an abort and it aborts subsequent jobs on the same CE. When any device on a |  | NFID_RST_ABORT_TIME_OUT |  |  |  |  |  |  |  | (R1700E382h[3]) to enable and disable the |  |  |  |  |  |  |  |  |  |  |  | 
+[PARA] channel has a time-out, the appropriate bit in(R1700E3C8h[15:0])is set
+[PARA] NFID_TIME_OUT_ST
+[PARA] to 1h. The firmware must clear the bit to resume NFID normal operation; otherwise, the NFID aborts any coming job to the same CH and CE that has the time-out.
+[PARA] Program the following fields and registers as follows to use the reset-after-abort feature:
+[TABLE](续)
+  | 1. | Set | NFID_ABORT_TIME_OUT_EN |  |  |  |  |  |  | (R1700E388h[6]) to 1h to enable this feature. |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | 2. | Set | NFID_BUSY_LOG_EN |  |  |  |  | (R1700E388h[5]) to enable timing counter. |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+  | 3. | Set | NFID_PD_EN |  | (R1700E000h[7]) to 0h to disable power down when using this feature. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+[PARA] 4.ProgramDDR2 Warm-up Cycle Control(R1700E384h) andNFID_ABORT_TO_RDSR (R1700E388h[11:7]) to set the time-out limit.
+[PARA] 30.6.6.3Read Time-out Data Transfer Handling
+[PARA] For a read time-out abort, programming(R1700E382h[14]) allows
+[PARA] NFID_TIMEOUT_DUMMY_DT
+[PARA] the firmware to choose whether the NFID sends dummy data to the ECU. If the dummy data is selected, when a NAND timeout occurs, the NFID stops polling, sends dummy FFh data to the ECU, and reports failure status to the Sequencer. If no dummy data is selected, the NDIF stops polling and reports failure status to the Sequencer.
+## PAGE 684
+[PARA] 30.6.7Job Processor Power Throttling
+[PARA] The NFID can support up to 16 job processors per channel. Assuming every job is targeting a different die, one channel can have up to 16 dies operating at the same time.
+[PARA] When multiple job processors are holding jobs targeted to the same die, only the job with the highest priority can leave the pending stage and be executed. The other jobs are waiting in the pending stage.
+[PARA] For some devices, having multiple dies active at the same time may consume too much
+[PARA] power. When(R1700E3C6h[11]) is 1h, the NFID supports job processor
+[PARA] NFID_JP_PT_EN
+[PARA] power throttling by limiting the number of non-pending jobs to save power or avoid high peak power. All descriptors not in the pending scope are considered non-pending.
+[PARA] This feature is implemented in two levels of control as follows:
+[BULLET] Global Control NFID_JP_PT_LMT_ALLCH(R1700E3EAh[7:0]) specifies how many non-pending jobs are allowed on the entire controller. The top control collects the number of non-pending jobs from each channel engine and calculates the total number of non-pending jobs on the chip. If the number is equal to or larger
+[PARA] than(R1700E3EAh[7:0]), the top control logic broadcasts the signal NFID_JP_PT_LMT_ALLCH GLOBAL_LIMIT_HITto all job processors on all channels.
+[BULLET] In-channel Control
+[PARA] Every channel has a dedicated field ((R1700E3E2h[3:0]) through
+[PARA] NFID_JP_PT_LMT_CH0
+[PARA] NFID_JP_PT_LMT_CH7) that specifies how many non-pending jobs are allowed in the channel. When the number of non-pending jobs in the channel equals the channel limit, the job
+[PARA] processors receive the signal.
+[PARA] LOCAL_LIMIT_HIT
+[PARA] If a job processor is in the pending stage and receives eitheror
+[PARA] GLOBAL_LIMIT_HIT
+[PARA] LOCAL_LIMIT_HIT, that job processor remains in the pending stage.
+[PARA] This feature cannot work when cut-in-line () and in-order read transfer are enabled.
+[PARA] CIL
+[PARA] 30.6.8One Shot Programming with Regular Descriptors
+[PARA] For TLC NANDs, NFID supports one-shot programming using regular descriptors. Twelve generic descriptors are required to issue a 4-plane TLC full-sequence program operation. With one-shot programming using regular descriptors, however, only three regular descriptors are required: one for every LSB, CSB and MSB page.
+[PARA] The firmware predefines commands using NFID registers as follows:
+[BULLET] Prefix command ((R1700E160h)–Prefix Command Control 4
+[PARA] Prefix Command Control 0
+[BULLET] (R1700E168h))
+[BULLET] First and second command of first plane ((R1700E16Ah)–
+[PARA] One Shot PROG Command Control 0
+[BULLET] One Shot PROG Command Control 2(R1700E16Eh))
+[BULLET] First and second command of middle plane (One Shot PROG Command Control 3
+[BULLET] (R1700E170h)–(R1700E174h))
+[PARA] One Shot PROG Command Control 5
+[BULLET] First and second command of last plane ((R1700E176h)–
+[PARA] One Shot PROG Command Control 6
+[BULLET] One Shot PROG Command Control 8(R1700E17Ah))
+## PAGE 685
+[PARA] To make the descriptor more flexible, every command has three options when the regular
+[PARA] descriptor field= 1h. Select the desired prefix with the regular
+[PARA] PROGRAMMABLE_CMD
+[PARA] descriptor field,and. Select the desired program
+[PARA] PREFIX_CMD0PREFIX_CMD1PREFIX_CMD2
+[PARA] command for a given plane of a page using the appropriate regular descriptor field,
+[PARA] CMDx_yP
+[PARA] where x = 0,1 and y = F, M, L.
+[PARA] Note:This feature is supported in TGL1, TGL2 and NV_DDR2 modes only.
+[PARA] 30.6.8.1One Shot Programming with Regular Descriptors Example
+[PARA] The following steps show an example of one-shot programming with regular descriptors:
+[PARA] 1.Program one-shot registers ((R1700E160h)–One Shot PROG
+[PARA] Prefix Command Control 0
+[PARA] Command Control 8(R1700E17Ah)) to select the desired commands. 2.Prepare descriptor fields to select commands from corresponding registers. 3.Send one descriptor for every LSB, CSB and MSB page.
+[PARA] 4.If 1-byte prefix is required, program= 0h,= 0h, andPREFIX_CMD0
+[PARA] PREFIX_CMD1PREFIX_CMD2
+[PARA] > 0h.
+[PARA] See Figure 30-19.
+[FIG_CAPTION] Figure 30-19  One Shot Programming with Regular Descriptors
+[FIGURE img/fig_p0685_323.png]
+## PAGE 686
+[PARA] Notes:
+[BULLET] In this example, DES1, DES2 and DES3 have differentvalues because
+[PARA] PREFIX_CMD0
+[BULLET] page-select commands are different between LSB, CSB and MSB pages in TLC full-sequence programming.
+[BULLET] In this example, DES3 has a differentvalue because the MSB page has a different
+[PARA] CMD1_LP
+[BULLET] program-confirm command in TLC full-sequence programming.
+## PAGE 687
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK

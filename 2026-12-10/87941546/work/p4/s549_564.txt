@@ -1,0 +1,429 @@
+## PAGE 549
+[PARA] 29.3.8.3Change Read Column/Change Read Column Enhanced/Random Data Output
+[PARA] After a Read operation or non-data Read operation (= 1,= 0), the entire data
+[PARA] DCXF_COUNT
+[PARA] is stored in the page buffer. For a two-plane operation, both pages are stored. The firmware
+[PARA] can issue a, orRANDOM DATA
+[PARA] CHANGE READ COLUMN, CHANGE READ COLUMN ENHANCED
+[PARA] OUTPUTcommand to read any part of the data from the page buffer without paying ttime.
+[PARA] R
+[PARA] ([3:2] must be 00b to specify non-multi-plan and non-multi-LUN operations. DES_TYPE
+[PARA] Figure 29-33 illustrates an example when aCHANGE READ COLUMN/CHANGE READ COLUMN ENHANCED/RANDOM DATA OUTPUTcommand reads the second AU of data by programming AU_NUMto 0 (1 AU).
+[FIG_CAPTION] Figure 29-33  Change Read Column/Change Read Column Enhanced/Random Data Output Example
+[FIGURE img/fig_p0549_218.png]
+[PARA] Table 29-11 lists the types of read data out sequences supported by command enhancement.
+[TABLE_CAPTION] Table 29-11  Command Enhancement for READ
+[TABLE]
+  | CMD_ENH[2:0] |  | Description |  |  |  |  |  |  | 
+  | 000b |  | Normal Read |  |  |  |  |  |  | 
+  | 001b |  | 06h-COL-ROW-E0h | 2 |  |  | 4 ) |  |  | 
+  | 101b |  | 00h-06h-COL-ROW-E0h |  | 2 |  |  | 4 |  | 
+  | 010b |  | 00h-COL-ROW-05h-COL-E0h | 1 |  |  | 2 |  | 4 | 
+  | 110b |  | 00h-00h-COL-ROW-05h-COL-E0h |  | 1 |  |  | 2 |  | 4 )
+  | 011b |  | 05h-COL-E0h | 3 |  | 4 |  |  |  | 
+  | 111b |  | 00h-05h-COL-E0h |  | 3 |  | 4 |  |  | 
+  | The firmware can redefine the command bytes in Table 29-11 by changing the value of the |  |  |  |  |  |  |  |  | 
+  | following fields noted in Table 29-11: |  |  |  |  |  |  |  |  | 
+  | 1 | (R1700E044h[7:0]) |  |  |  |  |  |  |  | 
+  | NFID_RBYTE2 |  |  |  |  |  |  |  |  | 
+  | 2 | (R1700E090h[15:8]) |  |  |  |  |  |  |  | 
+  | NFID_RBYTE4 |  |  |  |  |  |  |  |  | 
+  | 3 | (R1700E094h[15:8]) |  |  |  |  |  |  |  | 
+  | NFID_RBYTE8 |  |  |  |  |  |  |  |  | 
+  | 4 | (R1700E092h[7:0]) |  |  |  |  |  |  |  | 
+  | NFID_RBYTE5 |  |  |  |  |  |  |  |  | 
+## PAGE 550
+[PARA] 29.3.8.4One Descriptor per Plane
+[PARA] For a Program operation, command enhancement controls the first command byte, the second command byte, and the wait time of the NAND flash Program cycle for the single-plane descriptor.
+[PARA] Table 29-12 lists the byte selections supported by command enhancement.
+[TABLE_CAPTION] Table 29-12  Command Enhancement for Program
+[TABLE]
+  | CMD_ENH[3:0] |  | Description |  |  |  |  |  |  | 
+  | 0000b |  | 80h | 1 -COL-ROW-(DATA)-10h |  |  | 4 -tPROG (if | XF_COUNT | =0, no data) | 
+  | 0001b |  | 85h-COL-ROW-10h | 2 |  | 4 -tPROG |  |  |  | 
+  | 0010b |  | 81h-COL-ROW-10h | 3 |  | 4 -tPROG |  |  |  | 
+  | 0100b |  | 80h | 1 -COL-ROW-(DATA)-11h |  |  | 5 -tDBSY (if | XF_COUNT | =0, no data) | 
+  | 0101b |  | 85h-COL-ROW-11h | 2 |  | 5 -tDBSY |  |  |  | 
+  | 0110b |  | 81h-COL-ROW-11h | 3 |  | 5 -tDBSY |  |  |  | 
+  | 1000b |  | 80h | 1 -COL-ROW-(DATA)-12h |  |  | 6 -tPROG (if | XF_COUNT | =0, no data) | 
+  | 1001b |  | 85h-COL-ROW-12h | 2 |  | 6 -tPROG |  |  |  | 
+  | 1010b |  | 81h-COL-ROW-12h | 3 |  | 6 -tPROG |  |  |  | 
+  | The firmware can redefine the command bytes in Table 29-12 by changing the value of the |  |  |  |  |  |  |  |  | 
+  | following fields noted in Table 29-12: |  |  |  |  |  |  |  |  | 
+  | 1 | (R1700E046h[7:0]) |  |  |  |  |  |  |  | 
+  | NFID_PBYTE0 |  |  |  |  |  |  |  |  | 
+  | 2 | (R1700E098h[7:0]) |  |  |  |  |  |  |  | 
+  | NFID_PBYTE4 |  |  |  |  |  |  |  |  | 
+  | 3 | (R1700E096h[15:8]) |  |  |  |  |  |  |  | 
+  | NFID_PBYTE3 |  |  |  |  |  |  |  |  | 
+  | 4 | (R1700E046h[15:8]) |  |  |  |  |  |  |  | 
+  | NFID_PBYTE1 |  |  |  |  |  |  |  |  | 
+  | 5 | (R1700E096h[7:0]) |  |  |  |  |  |  |  | 
+  | NFID_PBYTE2 |  |  |  |  |  |  |  |  | 
+  | 6 | (R1700E09Ah[7:0]) |  |  |  |  |  |  |  | 
+  | NFID_PBYTE5 |  |  |  |  |  |  |  |  | 
+  | The firmware can also redefine the wait time of tPROG and tDBSY by changing the value of |  |  |  |  |  |  |  |  | 
+  | NFID_WCNT21_4 | / NFID_WCNT22 |  |  | (R1700E072h[6:0]) and |  |  | NFID_WCNT61 |  | (R1700E07Ah
+  | [13:8])/ NFID_WCNT62 |  |  | (R1700E07Ah[6:0]). This feature is called One Descriptor per Plane |  |  |  |  |  | 
+  | because, by using several single-plane Program descriptors with different settings of |  |  |  |  |  |  |  |  | 
+  | command enhancement, the firmware can actually issue a multi-plane Program sequence to |  |  |  |  |  |  |  |  | 
+  | the NAND flash. 29.3.8.5Polling Time Control |  |  |  |  |  |  |  |  | 
+  | Command enhancement controls the polling time for Read Status operations. |  |  |  |  |  |  |  |  | 
+  | Table 29-13 lists the wait timer selections supported by command enhancement |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 29-13  Command Enhancement for READ STATUS
+[TABLE]
+  | CMD_ENH[2:0] | Description |  |  | 
+  | XX0b | Do not use the wait counter. Start Read Status polling immediately. |  |  | 
+  | 001b | NFID_WCNT11 | (R1700E070h[13:8])/ | NFID_WCNT12 | (R1700E070h[6:0])
+## PAGE 551
+[TABLE_CAPTION] Table 29-13  Command Enhancement for READ STATUS(continued)
+[TABLE]
+  | CMD_ENH[2:0] | Description |  |  |  |  |  |  |  |  |  | 
+  | 011b | NFID_WCNT21_4NFID_WCNT22 |  | / |  |  | (R1700E072h[6:0]) |  |  |  |  | 
+  | 101b 29.3.9Physical Channel Remapping | NFID_WCNT31 | (R1700E074h[13:8])/ |  |  |  |  | NFID_WCNT32 |  | (R1700E074h[6:0]) |  | 
+  | The sequencer provides the following registers to map the logical channels used by the |  |  |  |  |  |  |  |  |  |  | 
+  | firmware onto the physical channels: SQCR_PHY_MAP_CH0_TO_CH3(R1700D1D0h[15:0]) 29.3.10Physical CE Remapping |  |  |  |  |  |  |  |  |  |  | 
+  | The sequencer supports re-mapping the device number in the descriptor to a different |  |  |  |  |  |  |  |  |  |  | 
+  | physical CE destination programmed in the following fields: SQCR_PHY_MAP_CE_4TO7 SQCR_PHY_MAP_CE_0TO3 SQCR_PHY_MAP_CE_CTOF SQCR_PHY_MAP_CE8TOB 29.3.11Error Count Logging |  |  |  |  |  |  |  |  |  |  | 
+  | When the ECU receives data from the NAND flash, based on ECC decoding results, it |  |  |  |  |  |  |  |  |  |  | 
+  | gathers the error count information and provides it to the sequencer with |  |  |  |  |  |  |  |  |  | AU_DONE | . The
+  | sequencer stores the error count information in the error count FIFO. This feature can be |  |  |  |  |  |  |  |  |  |  | 
+  | enabled by SQCR_AU_STATUS_FIFO_LOGGING_EN |  |  |  | (R1700D004h[14]). For generic format, the |  |  |  |  |  |  | 
+  | firmware can further decide whether to enable or disable the error count logging for each |  |  |  |  |  |  |  |  |  |  | 
+  | descriptor by setting. | EE |  |  |  |  |  |  |  |  |  | 
+  | When there are multiple AU transfers from one descriptor with an |  |  |  |  |  |  |  |  | AU_NUM | greater than 0, | 
+  | only the first AU error count is logged. The other AUs do not report error count information. |  |  |  |  |  |  |  |  |  |  | 
+  | If the descriptor is a multi-plane descriptor with an |  |  |  |  | AU_NUM |  |  | greater than 0, the first AU of each |  |  | 
+  | plane reports an error count and the other AUs do not report error counts. |  |  |  |  |  |  |  |  |  |  | 
+  | One limitation is that this feature does not work for= 1 during multi-plane Read |  |  |  |  |  | RR |  |  |  |  | 
+  | operations. See section 29.4.1.6,AU Status FIFO 29.3.12Row Address and SSD (Linked List) Pointer for Failed AU |  |  |  |  | , for more information. |  |  |  |  |  | 
+  | This feature provides the row address and SSD (linked list) pointer for a failed AU so that the |  |  |  |  |  |  |  |  |  |  | 
+  | firmware can identify a failed AU, understand the failed AU, and create descriptors to re-read |  |  |  |  |  |  |  |  |  |  | 
+  | the failed AU. |  |  |  |  |  |  |  |  |  |  | 
+  | Set SQCR_ERR_AU_SSD_STATUS_EN |  | (R1700D010h[10]) to 1. When there is a track error |  |  |  |  |  |  |  |  | 
+  | interrupt and the track has failed AUs, read the following fields to gain the failed AU |  |  |  |  |  |  |  |  |  |  | 
+  | information: |  |  |  |  |  |  |  |  |  |  | 
+## PAGE 552
+[BULLET] SQCR_ERR_AU_DEV_DEC(R1700D2E0h[23:20])
+[BULLET] SQCR_ERR_AU_CH_DEC(R1700D2E0h[19:16])
+[BULLET] SQCR_ERR_AU_SSD_PTR_DEC(R1700D2E0h[15:0])
+[BULLET] SQCR_ERR_AU_SSD_XFR_OFFST_DEC(R1700D2E4h[31:0])
+[BULLET] SQCR_ERR_AU_ROW_ADDR_DEC(R1700D2E8h[31:0])
+[BULLET] SQCR_ERR_AU_DEV_ENC(R1700D2F0h[23:20])
+[BULLET] SQCR_ERR_AU_CH_ENC(R1700D2F0h[19:16])
+[BULLET] SQCR_ERR_AU_SSD_PTR_ENC(R1700D2F0h[15:0])
+[BULLET] SQCR_ERR_AU_SSD_XFR_OFFST_ENC(R1700D2F4h[31:0])
+[BULLET] SQCR_ERR_AU_ROW_ADDR_ENC
+[PARA] 29.3.13NAND Busy Time Monitoring
+[PARA] The NAND busy time monitoring feature allows the firmware to monitor the NAND device busy time, including tR/tPROG/tBERS/tRST for each descriptor. The information can be used to determine the status of the NAND device. This feature is enabled using NFID_BUSY_LOG_EN(R1700E388h[5]). The firmware can further decide whether to enable or disable the error count logging for each descriptor by setting the BM descriptor bit.
+[PARA] There are two methods for monitoring the NAND busy time usingNFID_BUSY_INFO_SEL
+[TABLE](续)
+  | (R1700E382h[9]). When |  |  |  | (R1700E382h[9]) = 0, the 8-byte FIFO |  |  |  |  |  |  | 
+[PARA] NFID_BUSY_INFO_SEL
+[PARA] information shows the number of ready/busy status checks issued. When NFID_BUSY_INFO_SEL(R1700E382h[9]) = 1, the FIFO information shows the number of cycles
+[PARA] spent during the busy time. The cycle length is defined by(R1700E388h
+[PARA] NFID_BUSY_DIV_SEL
+[PARA] [4:0]).
+[PARA] See section 29.4.1.7,NAND Busy Time Monitoring FIFO, for more details.
+[PARA] 29.3.14Data Path Protection
+[PARA] The sequencer often accesses system memory through the AXI bus to utilize several sequencer FIFOs. To protect the data through AXI bus, the sequencer checks 1-bit parity during the AXI read and generates 1-bit parity during the AXI write.
+[TABLE](续)
+  | The AXI data protection feature is enabled by setting [7]). The parity type can be chosen as either even parity or odd parity based on |  |  |  |  |  |  | SQCR_AXI_PARCHK_EN |  |  | (R1700D004h | 
+[PARA] SQCR_AXI_PAR_SEL(R1700D000h[19]). If the sequencer detects a parity mismatch from the AXI read data, the error is reported in the same way as an AXI read error, as shown by SQCR_SAC_R_ERR(R1700D014h[14]).
+[PARA] 29.3.15NAND Sequence List
+[PARA] See chapter 30,NAND Flash Interface Driver, section 30.2.3,Sequencer Mode, for an illustration of the NAND sequence list.
+## PAGE 553
+[PARA] 29.3.16Histogram Data Collection for ECU Errors
+[PARA] The Sequencer supports up to eight programmable threshold values, with one error counter
+[PARA] for each threshold value. The Sequencer obtains the AU error count ()
+[PARA] DEC_EC_HISTO_ECNT
+[PARA] for a Read operation from the ECU and decides which thresholds that error count exceeds. When the incoming error count is great than a given threshold value, the counter for the given threshold value increases by 1.
+[PARA] For a given incoming error count, multiple counters may be updated. For example, if the
+[PARA] coming error count is greater than(R1700D210h[27:16]),
+[PARA] SQCR_ERR_HISTO_THR0
+[PARA] SQCR_ERR_HISTO_THR1(R1700D214h[11:0]), and(R1700D214h
+[PARA] SQCR_ERR_HISTO_THR2
+[PARA] [27:16]), then all the three corresponding counters—(R1700D224h
+[PARA] SQCR_ERR_HISTO_CNT0
+[PARA] [31:0]),(R1700D228h[31:0]), andSQCR_ERR_HISTO_CNT2 SQCR_ERR_HISTO_CNT1
+[PARA] (R1700D22Ch[31:0])—are updated.is valid whenAU_FAIL
+[PARA] DEC_EC_HISTO_ECNT
+[PARA] () andare both asserted.
+[PARA] DEC_EC_FAILDEC_EC_HISTO_ECNT_VALID
+[PARA] The firmware can write to registers to set the threshold values. To read out the status result, there are eight counters, each corresponding to one threshold value. Counter 0 to counter 7 count for threshold 0 to threshold 7, respectively. A ninth counter counts the total number of AUs read for histogram collection. Table 29-14 lists the registers associated with the threshold counters.
+[TABLE_CAPTION] Table 29-14  Registers for Threshold Counters
+[TABLE]
+  | Threshold | Register for Threshold Value |  |  | Register for Counter |  | 
+  | Threshold 0 | SQCR_ERR_HISTO_THR0 (R1700D210h[27:16]) |  |  | SQCR_ERR_HISTO_CNT0 | (R1700D224h[31:0]) | 
+  | Threshold 1 | SQCR_ERR_HISTO_THR1 (R1700D214h[11:0]) |  |  | SQCR_ERR_HISTO_CNT1 | (R1700D228h[31:0]) | 
+  | Threshold 2 | SQCR_ERR_HISTO_THR2 (R1700D214h[27:16]) |  |  | SQCR_ERR_HISTO_CNT2 | (R1700D22Ch[31:0]) | 
+  | Threshold 3 | SQCR_ERR_HISTO_THR3 (R1700D218h[11:0]) |  |  | SQCR_ERR_HISTO_CNT3 | (R1700D230h[31:0]) | 
+  | Threshold 4 | SQCR_ERR_HISTO_THR4 (R1700D218h[27:16]) |  |  | SQCR_ERR_HISTO_CNT4 | (R1700D234h[31:0]) | 
+  | Threshold 5 | SQCR_ERR_HISTO_THR5 (R1700D21Ch[11:0]) |  |  | SQCR_ERR_HISTO_CNT5 | (R1700D238h[31:0]) | 
+  | Threshold 6 | SQCR_ERR_HISTO_THR6 (R1700D21Ch[27:16]) |  |  | SQCR_ERR_HISTO_CNT6 | (R1700D23Ch[31:0]) | 
+  | Threshold 7 | SQCR_ERR_HISTO_THR7 (R1700D220h[11:0]) |  |  | SQCR_ERR_HISTO_CNT7 | (R1700D240h[31:0]) | 
+  | Total number of |  |  |  | SQCR_HISTO_COLLECT_TOT_AU_CNT |  | 
+  | AUs |  |  |  | (R1700D244h[31:0]) |  | 
+  | The Sequencer also updates a status register |  |  |  | SQCR_ERR_HISTO_FLAG | (R1700D24Ch[7:0]) | 
+  | per AU. Each bit in the register corresponds to one of the counters in the error histogram. |  |  |  |  |  | 
+  | SQCR_ERR_HISTO_FLAG SQCR_ERR_HISTO_THR7 |  | (R1700D24Ch[7:0]) is for |  |  |  | (R1700D220h
+  | [11:0]) to SQCR_ERR_HISTO_THR0 |  |  | (R1700D210h[27:16]), and bit[0] is for threshold 0, and so |  |  | 
+  | on. |  |  |  |  |  | 
+## PAGE 554
+[PARA] The Sequencer can enable and clear the nine counters separately. SQCR_ERR_HISTO_CNT_CLR(R1700D248h[8:0]) is the clear control signal. Write a 1 to this bit to clear the counter. In this register, bits [7:0] are the counters for the thresholds
+[TABLE](续)
+  | SQCR_ERR_HISTO_CNT7 |  | (R1700D240h[31:0]) to |  | SQCR_ERR_HISTO_CNT0 | (R1700D224h | 
+  | [31:0]), and bit [8] is the total counter, |  |  |  |  |  | (R1700D244h
+[PARA] SQCR_HISTO_COLLECT_TOT_AU_CNT
+[TABLE](续)
+  | [31:0]). |  |  | (R1700D248h[24:16]) is the enable control signal. Write a |  |  | 
+[PARA] SQCR_ERR_HISTO_CNT_EN 1 to this bit to enable the counter or write a 0 to disable the counter.
+[PARA] Similar to clear signal, bits [7:0] ofenableSQCR_ERR_HISTO_CNT7
+[PARA] Histogram Group 20
+[TABLE](续)
+  | (R1700D240h[31:0]) to |  | SQCR_ERR_HISTO_CNT0 |  | (R1700D224h[31:0]), and bit [8] enables |  | 
+[PARA] SQCR_HISTO_COLLECT_TOT_AU_CNT(R1700D244h[31:0]). If counter overflow occurs, the counters saturate at their maximum value until they are reset.
+[PARA] The histogram data collection feature has two modes for collecting failure data. In Mode 1, failure data is collected for all channels, devices, and dies. In Mode 2, the firmware can specify, through register settings, a specific die to collect data for.
+[PARA] The following fields are associated with histogram failure data collection.
+[BULLET] SQCR_HISTO_COLLECT_ROW_SEL(R1700D210h[15:12])
+[BULLET] SQCR_HISTO_COLLECT_DIE_ID(R1700D210h[11:10])
+[BULLET] SQCR_HISTO_COLLECT_DEV_ID(R1700D210h[9:6])
+[BULLET] SQCR_HISTO_COLLECT_CH_ID(R1700D210h[5:2])
+[BULLET] SQCR_HISTO_COLLECT_MODE(R1700D210h[1:0])
+[PARA] Seein the registers book for detailed information for each field. Histogram Group 1
+[PARA] To enable the histogram collection feature
+[PARA] 1.Enable thebit in the descriptor.
+[PARA] EE
+[PARA] 2.Set(R1700D248h[24:16]) to 1h. SQCR_ERR_HISTO_CNT_EN
+[PARA] 3.(Optional) set(R1700C006h[9]).
+[PARA] ECU_SEND_UNCORR_HISTO_ECNT
+[PARA] 29.3.17Prefix Scrambler Seed
+[PARA] For some TLC NAND types, programming consists of the following steps:
+[BULLET] Lower
+[BULLET] Foggy
+[BULLET] Fine
+[PARA] Each step involves loading three pages of data, because each NAND cell can store three bits worth of data. A prefix command byte is given to distinguish between the three pages. The 3-byte prefix feature of generic descriptor in the SoC can be used to issue each program command with a given command byte for lower, foggy, and fine steps, as well as a page number. Moreover, a descriptor chain (tight or loose) can be used for the firmware to ensure that the three-page program commands are sent contiguously to the NAND device.
+[PARA] For non-TLC operations, the SoC has the option to use the first row address as the scrambler seed to the ECU. However, for TLC operations, lower, foggy, and fine pages all have the same row address. To generate different scrambler seeds for three-level pages, the
+## PAGE 555
+[PARA] Sequencer appends two bits from the first prefix byte to the row address used for the
+[PARA] scrambler seed. Set(R1700D010h[6]) to 1h to enable this
+[PARA] SQCR_SCR_SEED_PREFIX_EN
+[PARA] feature and use the prefix command field in the generic descriptor. Program SQCR_TLC_SCRMBLR_SD_BIT_SEL(R1700D00Ch[20:18]) to further define which two bits of the prefix command field are used.
+[PARA] SeeEffective PBA in Raw Seed Calculationin section 27.6,Scrambler, for more information about scrambler seed prefix selection.
+[PARA] 29.3.18Descriptor Group
+[PARA] The sequencer processes descriptors in different Descriptor FIFOs based on the Descriptor FIFO priority, but some descriptors to a LUN must be executed consecutively. For example to read a page with a particular V, the following descriptors are needed: Vadjustment,
+[PARA] REFREF
+[PARA] page read, and reset Vto default. These descriptors form a descriptor group to read a
+[PARA] REF
+[PARA] page for a particular V.
+[PARA] REF
+[PARA] Figure 29-34 shows how to construct a descriptor group by using DGRP. A descriptor group consists of descriptors and/or descriptor chains, and it should always be closed by setting DGRP to 0h at the end of the group.
+[FIG_CAPTION] Figure 29-34  Descriptor Group Example
+[PARA] Descriptor #1
+[PARA] Descriptor #2
+[PARA] Descriptor #3: VLUN0DGRP = 1Beginning of the group
+[PARA] REFadjust
+[PARA] Descriptor #4: Page readLUN0DGRP = 1
+[PARA] Descriptor #5: Reset VLUN0DGRP = 0End of the group
+[PARA] REFto default
+[PARA] Descriptor #6
+[PARA] Descriptor #7
+[PARA] 29.3.19Hardware Linked List Support
+[PARA] If the descriptor field= 1h, the sequencer forwards the descriptor fields HCMD_INDEX
+[PARA] HWLL
+[PARA] and AU_INDEX to the Hardware Linked List Controller (HWLLC).
+## PAGE 556
+[PARA] See section 27.16.2,Hardware Linked List Controller, for more information regarding the Hardware Linked List Builder (HWLLB).
+[PARA] 29.3.19.1Physical Region Page Count Checking
+[PARA] The Sequencer supports physical region page (PRP) count checking. This feature prevents the flash controller from issuing too many AUs to the NAND flash device when streaming is disabled. In this scenario, the NVMe might receive an allocation unit without an available PRP entry, which results in a NVMe deadlock.
+[PARA] When streaming is enabled for a host read, the PRP entry check is not necessary. The streaming controller always releases data to the front end of the NVMe in order. As long as the NVMe follows the order of the activation FIFO, which also has the same order as the back-end flash controller to fetch the PRP, starvation does not occur.
+[PARA] To enable this PRP count checking, set the field(R1700D004h[11]) to 1h,
+[PARA] SQCR_PRP_CHK_EN
+[PARA] setto 1h, and set thedescriptor bit to 1.
+[PARA] DATM_TD64_BM_MODEHWLL
+[PARA] The field(R1700D2C4h[15:0]) indicates the number of available PRP
+[PARA] SQCR_PRP_AV_CNT
+[PARA] counts on the NVMe side as this register is the 2’s complement. The firmware uses SQCR_PRP_AV_CNT_ADJ(R1700D2C4h[31:16]) to adjust theSQCR_PRP_AV_CNT (R1700D2C4h[15:0]) on the fly. The firmware also can adjust the minimum PRP threshold
+[PARA] with the field(R1700D2C8h[15:0]), to indicate potential PRP
+[PARA] SQCR_MIN_PRP_THRSHD
+[PARA] starvation. The real available PRP count is(R1700D2C4h[15:0]) –
+[PARA] SQCR_PRP_AV_CNT
+[PARA] SQCR_MIN_PRP_THRSHD(R1700D2C8h[15:0]).
+[PARA] The front-end NVMe only has 256 PRP entries (one entry for one allocation unit) and defines “small” commands and “large” commands. Small commands have 64 or fewer AUs. With small commands, the NVMe allocates and retires the PRP entry for each AU.
+[PARA] Large commands have more than 64 AUs. With large commands, the NVMe allocates two 64-entry PRP groups for the command. After issuing the first 128 AUs, the NVMe waits for one PRP group to be available, then issues the next 64 AUs. When the large command is complete, the NVMe retires all 128 entries. The firmware can use the PRP_CNT descriptor field to define this descriptor as a small command, the first data of a large command, or the non-first data of a large command. Table 29-15 shows how to use PRP_CNT.
+[TABLE_CAPTION] Table 29-15  Small and Large Commands
+[TABLE]
+  | Command | Description
+  | Small CommandPRP_CNT[6:5] is less than 3, the PRP_CNT[6:5] is less than 3, the PRP_CNT is the | extracted AU number in the descriptor, which can be 1 through 64.
+## PAGE 557
+[TABLE_CAPTION] Table 29-15  Small and Large Commands(continued)
+[TABLE]
+  | Command |  |  |  | Description |  |  |  |  |  |  | 
+  | Large CommandThe first descriptor of the first data chunk 29.3.20Encoder Data Done |  |  |  | PRP_CNT = 1100010b Requires 128 PRP entries Other descriptors of the first data chunk PRP_CNT = 1100000b Requires 0 PRP entries The first descriptor of the non-first data chunk. PRP_CNT = 1100001b Requires 64 PRP entries Other descriptors of the non-first data chunk. PRP_CNT = 1100000b Requires 0 PRP entries |  |  |  |  |  |  | 
+  | This feature indicates to the firmware when data is transferred into the NAND page buffer |  |  |  |  |  |  |  |  |  |  | 
+  | (and is accumulated into the XOR buffer), but before Tprog begins. The firmware uses this |  |  |  |  |  |  |  |  |  |  | 
+  | indication to release the write buffer for use on another write, decreasing the average time |  |  |  |  |  |  |  |  |  |  | 
+  | that a buffer is held for writer data and the buffering requirements needed for a given write |  |  |  |  |  |  |  |  |  |  | 
+  | throughput. |  |  |  |  |  |  |  |  |  |  | 
+  | Note:RAID is required in order to recover the data if the program operation fails. |  |  |  |  |  |  |  |  |  |  | 
+  | To use this feature, use the following procedure: |  |  |  |  |  |  |  |  |  |  | 
+  | 1. SQCR_ENC_DONE_STATUS_EN | Program |  |  |  |  |  | (R1700D010h[26]) to 1h to enable this feature. |  |  |  | 
+  | 2. | The sequencer sends out the the encoder is done for each track. |  |  |  |  | SQCR_ENC_DATA_DONE |  |  | (R1700D014h[4]) interrupt to report |  | 
+  | 3. | The firmware reads the TRK_ID from encoder. |  |  |  |  |  | SQCR_TRK_ID |  | (R1700D018h[10:0]) for the finished |  | 
+  | 4. SQCR_ENC_DATA_DONE | The firmware writes 1h to |  |  |  |  |  |  | (R1700D014h[4]) to clear the interrupt. |  |  | 
+  | Notes: SQCR_ENC_DONE_STATUS_EN SQCR_ENC_DONE_STATUS_EN SQCR_ENC_DONE_STATUS_EN |  | • When Encoder Data Done is enabled ( •The ECU can be skipped by programming certain descriptor fields, such as PA=1, ZERO_AU, • | 1h), and XF_COUNT=0. Tracks with descriptors that skip the ECU can only contain additional non-program type descriptors when When Encoder Data Done is enabled ( 1h) and 29.5.3.1, | TRACK_ID SQCR_TRK_ERR | = 0h is reserved and cannot be used by firmware. | (R1700D014h[1]) = 1h, firmware must follow the steps in section |  |  | (R1700D010h[26]) = 1h. | . | (R1700D010h[26]) = (R1700D010h[26]) =
+[PARA] SQCR_TRK_ERRInterrupt During the Operation
+## PAGE 558
+[H2] 29.4Firmware Interface
+[PARA] The firmware provides the proper number of data to FIFOs and counters to ensure correct sequencer operation. The firmware communicates with the sequencer through several sequencer registers, FIFOs, and memories. The following sections describe important features of the firmware interface in maintaining sequencer operation:
+[BULLET] Sequencer FIFOs
+[BULLET] Sequencer Track Memory
+[BULLET] Sequencer Miscellaneous Memory
+[BULLET] Sequencer Counters
+[BULLET] Sequencer Interrupt
+[BULLET] Sequencer Power Saving
+## PAGE 559
+[PARA] 29.4.1Sequencer FIFOs
+[PARA] This following FIFO structures help the sequencer operation:
+[BULLET] Descriptor FIFO Sets
+[BULLET] ECC Configuration FIFO
+[BULLET] ECU Command Look-up Tables
+[BULLET] Auxiliary FIFO
+[BULLET] Host LBA FIFO
+[BULLET] AU Status FIFO
+[BULLET] NAND Busy Time Monitoring FIFO
+[BULLET] NAND Parameter FIFO
+[BULLET] Media Queue FIFO
+[BULLET] Miscellaneous FIFOs
+[PARA] Each structure can be assigned to any AXI connected memories. The firmware has flexibility on the FIFO location and FIFO size, and can customize the FIFO structure depending on the usage model. Table 29-16 summarizes characteristics of the FIFOs associated with the sequencer.
+[TABLE_CAPTION] Table 29-16  Sequencer FIFOs
+[TABLE]
+  | FIFO Name | Allocate When | One FIFO Entry per. . .
+  | Descriptor FIFO | Always | Descriptor
+  | Auxiliary FIFO | Auxiliary data is used or metadata is used with Meta compare | FAU
+  | Host LBA FIFO | Host LBA compare feature is used | FAU
+  | Slow retry FIFO | Always | Descriptor (plane if multi-plane descriptor)
+  | Error count FIFO | Error count feature is used | Descriptor
+  | NAND busy time | NAND busy time monitoring feature is used | Descriptor
+  | monitoring FIFO |  | 
+  | NAND parameter FIFO | Always | Descriptor
+  | Media queue FIFO | Hardware streaming is used or firmware streaming is used with media queue information | Descriptor
+  | AU encoder FIFO | Always | N/A
+  | AU decoder FIFO | Always | N/A
+  | Look-up table FIFO | Always | N/A
+  | AENC look-up table | Always | N/A
+  | FIFO |  | 
+  | ADEC look-up table | Always | N/A
+  | FIFO 29.4.1.1Descriptor FIFO Sets |  | 
+  | The hardware provides four descriptor FIFO sets, plus a re-read descriptor FIFO. |  | 
+## PAGE 560
+[PARA] The descriptor FIFO 0 location and size are determined by(R1700D030h
+[PARA] SQCR_DF_START
+[PARA] [31:0]) and(R1700D034h[31:0]). Both address values should be 8 byte
+[PARA] SQCR_DF_END
+[PARA] aligned, and the total FIFO size is ((R1700D034h[31:0]) –SQCR_DF_START
+[PARA] SQCR_DF_END
+[PARA] (R1700D030h[31:0]) + 8) bytes.
+[PARA] SQCR_DF_PTR(R1700D038h[31:0]) indicates the FIFO location where the sequencer reads out the descriptor parameter. Because this FIFO has a circular FIFO structure, the pointer is
+[PARA] rolled back to(R1700D030h[31:0]) when it reachesSQCR_DF_END
+[PARA] SQCR_DF_START
+[PARA] (R1700D034h[31:0]). Before the sequencer starts an operation, the pointer must be set to point the beginning of the first descriptor.
+[PARA] Each descriptor FIFO has a programmable weight that allows the firmware to configure the priority with which the sequencer fetches descriptors from each FIFO set. This feature allows systems with multiple CPUs to each generate descriptors to meet high IOPs requirements without requiring synchronization among the CPUs.
+[PARA] The fields for programming the descriptor FIFO weights are in the following locations:
+[BULLET] SQCR_DF0_WEIGHT(R1700D018h[19:16])
+[BULLET] SQCR_DF1_WEIGHT(R1700D42Ch[19:16])
+[BULLET] SQCR_DF2_WEIGHT(R1700D47Ch[19:16])
+[BULLET] SQCR_DF3_WEIGHT(R1700D4BCh[19:16])
+[PARA] When more than one descriptor FIFO has a weight value of 0, the descriptors are fetched from those FIFOs using round-robin arbitration.
+[PARA] Figure 29-35 shows an example of descriptor FIFO weighting for a two-CPU system.
+[FIG_CAPTION] Figure 29-35  Example of Descriptor FIFO Weighting for a Two-CPU System
+[FIGURE img/fig_p0560_402.png]
+[PARA] The configuration registers for descriptor FIFO set 1, 2, and 3 are in the following locations:
+[BULLET] Descriptor FIFO 1 Start Address(R1700D420h)
+[BULLET] Descriptor FIFO 1 End Address(R1700D424h)
+## PAGE 561
+[BULLET] Descriptor FIFO 1 Pointer(R1700D428h)
+[BULLET] Descriptor FIFO 1 Count(R1700D42Ch)
+[BULLET] Descriptor FIFO 2 Start Address(R1700D470h)
+[BULLET] Descriptor FIFO 2 End Address(R1700D474h)
+[BULLET] Descriptor FIFO 2 Pointer(R1700D478h)
+[BULLET] Descriptor FIFO 2 Count(R1700D47Ch)
+[BULLET] Descriptor FIFO 3 Start Address(R1700D4B0h)
+[BULLET] Descriptor FIFO 3 End Address(R1700D4B4h)
+[BULLET] Descriptor FIFO 3 Pointer(R1700D4B8h)
+[BULLET] Descriptor FIFO 3 Count(R1700D4BCh)
+[PARA] Each descriptor FIFO set has the following supplementary FIFOs with their own configuration registers:
+[BULLET] Auxiliary insert FIFO
+[BULLET] Auxiliary compare FIFO
+[BULLET] Auxiliary extract FIFO
+[BULLET] HLBA compare FIFO
+[BULLET] NAND GETP FIFO
+[BULLET] NAND busy time monitor FIFO
+[BULLET] ECC configuration FIFO
+[PARA] Note:A complete RAID stripe should be contained in one descriptor FIFO.
+[PARA] The sequencer fetches descriptors in the following priority order:
+[PARA] 1.Re-read descriptor FIFO 2.High-priority descriptor FIFO (determined by programmable FIFO weight value) 3.Normal descriptor FIFO
+[PARA] The priority order of descriptor fetch is overridden when open chains are present in a given descriptor FIFO. If an open chain is present, descriptor fetch is allowed to continue in that FIFO until the chain is closed.
+[PARA] Each descriptor FIFO contains sequencer descriptors. By having sufficiently large descriptor FIFOs, the firmware can stack more descriptors ahead of time before the previous descriptors are executed.
+[PARA] When the firmware prepares a descriptor, it should setto 1 to make the descriptor valid.
+[PARA] DV
+[PARA] If the sequencer fetches a descriptor with= 0, it generates aSQCR_DES_INVLD
+[PARA] DV
+[PARA] (R1700D014h[5]) interrupt signal. If an invalid descriptor format (= 3h) is issued, the
+[PARA] DF
+[PARA] sequencer also generates(R1700D014h[5]). In either case, the operation
+[PARA] SQCR_DES_INVLD
+[PARA] must be restarted.
+[PARA] There is no hardware indication of FIFO full status. The firmware must maintain enough FIFO space to avoid FIFO overflow.
+## PAGE 562
+[PARA] Re-read Descriptor FIFO
+[PARA] The re-read descriptor FIFO start and end pointers are set up through HWRRD registers, not
+[PARA] sequencer registers. The corresponding fields are(R1700FC1Ch[31:0]),
+[PARA] RRD_DF_ADDR_ST
+[PARA] RRD_DF_ADDR_END(R1700FC20h[31:0]), and(R1700FC24h[15:0]).
+[PARA] RRD_DF_SIZE
+[PARA] The re-read descriptor FIFO is written by the HWRRD engine. The HWRRD engine is able to populate descriptors into the re-read descriptor FIFO without the intervention of the firmware.
+[PARA] Refer to section 32.2.2.5,Hardware Re-read Descriptor Template, for details about configuring the descriptor templates used for hardware re-read.
+## PAGE 563
+[PARA] 29.4.1.2ECC Configuration FIFO
+[PARA] The ECC configuration FIFO is used in codeword-level deep-retry when the descriptor field
+[PARA] EC= 1 and the FIFO entry field= 0h.
+[PARA] DRT_DIS
+[PARA] The FIFO is used to configure ECC parameters related to the re-read feature when the
+[PARA] descriptor field= 1 and= 1. The re-read feature can be driven by the hardware
+[PARA] ECDRT_DIS
+[PARA] or by the firmware.
+[PARA] An ECC configuration FIFO is provided for each of the four descriptor FIFO sets. For descriptor FIFO set 0, the ECC configuration FIFO location and size are determined by
+[PARA] SQCR_ECFG0_START(R1700D4F0h[31:0]) and(R1700D4F4h[31:0]). Both
+[PARA] SQCR_ECFG0_END
+[PARA] address values should be 8 bytes aligned, and the total FIFO size is (SQCR_ECFG0_END
+[PARA] (R1700D4F4h[31:0]) -(R1700D4F0h[31:0]) + 8) bytes.
+[PARA] SQCR_ECFG0_START
+[PARA] SQCR_ECFG0_PTR(R1700D4F8h[31:0]) indicates the FIFO location where the sequencer reads out the slow retry information. Because this FIFO has a circular FIFO structure, the
+[PARA] pointer is rolled back to(R1700D4F0h[31:0]) when it reaches
+[PARA] SQCR_ECFG0_START
+[PARA] SQCR_ECFG0_END(R1700D4F4h[31:0]). Before the sequencer starts an operation, the pointer should be set to point to the beginning of the first slow retry information.
+[PARA] ECC configuration FIFO registers for descriptor FIFOs set 1, 2, and 3 are in the following locations:
+[BULLET] ECC Configuration FIFO 1 Start Address(R1700D460h)
+[BULLET] ECC Configuration FIFO 1 End Address(R1700D464h)
+[BULLET] ECC Configuration FIFO 1 Pointer(R1700D468h)
+[BULLET] ECC Configuration FIFO 2 Start Address(R1700D4A4h)
+[BULLET] ECC Configuration FIFO 2 End Address(R1700D4A8h)
+[BULLET] ECC Configuration FIFO 2 Pointer(R1700D4ACh)
+[BULLET] ECC Configuration FIFO 3 Start Address(R1700D4E4h)
+[BULLET] ECC Configuration FIFO 3 End Address(R1700D4E8h)
+[BULLET] ECC Configuration FIFO 3 Pointer(R1700D4ECh)
+[PARA] Each ECC configuration FIFO entry needs to be set up on a per descriptor basis.
+## PAGE 564
+[PARA] Figure 29-36 shows the ECC configuration FIFO formats.
+[FIG_CAPTION] Figure 29-36  ECC Configuration FIFO Data (per AU)
+[FIGURE img/fig_p0564_106.png]
+[PARA] Note:This ECC configuration FIFO data also exists for all of the descriptor FIFO sets.
+[PARA] Table 29-17 describes the fields in the ECC configuration FIFO entry formats.
+[TABLE_CAPTION] Table 29-17  ECC Configuration FIFO Entry Fields
+[TABLE]
+  | Field | Description
+  | 2B_AU_ID | Two-bit Decoding AU ID. This field is only valid for type 1 and type 2 two-bit soft information interface.
+  | 2B_T12 | Two-bit Decoding Type 1 and 2 AU Indicator.
+  | DR_DRT | Direct Deep-Retry. Set this bit to start direct deep-retry mode flow without the requirement for an AU decoding failure. The firmware should issue the descriptor to re-read the whole AU no matter which CW(s) require(s) re-read. The ECU drops the unnecessary CW(s) automatically.
+  | DRT_DIS | Deep-Retry Disable. 0h:Deep-retry enabled. 1h:Deep-retry disabled.

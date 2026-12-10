@@ -1,0 +1,284 @@
+## PAGE 469
+[PARA] Figure 28-7 shows the example settings of the streaming break and join operation for a write case.
+[FIG_CAPTION] Figure 28-7  Example Setting of Streaming Break and Join Operation in Write Case (PCIE->FCT)
+[FIGURE img/fig_p0469_118.png]
+## PAGE 470
+[PARA] 28.3.1.6Firmware Streaming in Separate Counter Mode
+[PARA] In firmware streaming mode, the HSn_SSC and FSn_SSC are decoupled, and the firmware has to maintain these counters for buffer space or count. An an example of the firmware streaming operation is as follows:
+[PARA] The command in the HOST is a data transfer job, and can be for either NVMe or ESATA. The
+[PARA] DESC in the SEQ is the NAND transfer job for programming. Theandare
+[PARA] HS_SIZEFS_SIZE
+[PARA] both 100 sectors.
+[PARA] 1.At the beginning of streaming, the firmware initializesand. Theis
+[PARA] HS_SSCFS_SSCHS_AVSC
+[PARA] indicating available buffer space (--).is indicating
+[PARA] HS0_SIZEHS0_SSCHS0_DELTAFS_AVSC
+[PARA] available buffer count (-).
+[PARA] FS0_SSCFS0_DELTA
+[PARA] Note:At error recovery, firmware has to apply streaming controller flow control reset and MQ reset before starting streaming.
+[PARA] Figure 28-8 shows the firmware streaming flow.
+[FIG_CAPTION] Figure 28-8  Firmware Streaming Flow
+[FIGURE img/fig_p0470_283.png]
+[PARA] 2.HOST requests streaming for 8 sectors from the CMD0 and CMD1, and 4 sectors from the CMD0 are sent to the data buffer.
+[BULLET] HOST_SSC= 4 4 sectors are sent to the HOST segment0 (HS0)
+[BULLET] HOST_AVSC= 92
+[PARA] The HOST requests 8 sectors.is sent to the HOST, and the HOST checks
+[PARA] HS_AVSC
+[PARA] HS_AVSC before requesting.
+[BULLET] HS0_DELTA= 4 CMD1(4) is requested but is not transferred. This counter indicates the uncompleted transfer sector count.
+[BULLET] FS_AVSC= 0
+[PARA] SEQ cannot request a transfer since= 0.
+[PARA] FS_AVSC
+## PAGE 471
+[PARA] Figure 28-9 shows the HOST streaming request.
+[FIG_CAPTION] Figure 28-9  HOST Streaming Request
+[FIGURE img/fig_p0471_105.png]
+[PARA] 3.Firmware updates counters, and HOST completed sends 8 sectors (CMD0 and CMD1) to HS0, which can be released to the SEQ.
+[BULLET] HOST_SSC= 8 8 sectors are sent to the HOST segment0 (HS0).
+[BULLET] HOST_DELTA= 0 There is no uncompleted transfer in the HOST at this timing.
+[BULLET] FS0_SSC= 8
+[PARA] Firmware adjusts theby 8.
+[PARA] FS_SSC
+[BULLET] FS0_AVSC= 8 8 sectors can be transferred to the SEQ. Figure 28-10 shows the HOST sending 8 sectors to HS0.
+[FIG_CAPTION] Figure 28-10  HOST Sector Transfer
+[FIGURE img/fig_p0471_397.png]
+[PARA] 4.SEQ requests data transfer, and SEQ transfer starts.
+[BULLET] FS0_AVSC= 0
+[PARA] SEQ requests 8 sectors.goes to 0.
+[PARA] FS0_AVSC
+[BULLET] FS0_DELTA= 8 SEQ requests 8 sectors, but it is not yet transferred.
+## PAGE 472
+[PARA] Figure 28-11 shows the SEQ transfer request and start.
+[FIG_CAPTION] Figure 28-11  SEQ Transfer Request and Start
+[FIGURE img/fig_p0472_105.png]
+[PARA] 5.SEQ completed DESC0 and data transfer.
+[BULLET] FS0_SSC= 0
+[PARA] SEQ completed 8 sectors.is decremented by 8.
+[PARA] FS0_SSC
+[BULLET] FS0_DELTA= 0 There is no uncompleted transfer in the SEQ at this timing.
+[BULLET] HS0_SSC= 0
+[PARA] Firmware adjusts theby -8. Buffer space is released.
+[PARA] HS_SSC
+[BULLET] HS0_AVSC= 100
+[PARA] HS_AVSC is adjusted by firmware to increase by.
+[PARA] HS0_SSC
+[PARA] Figure 28-12 shows the DESC0 completed for SEQ, and the data transfer.
+[FIG_CAPTION] Figure 28-12  SEQ Completed DESC0 and Data Transfer
+[FIGURE img/fig_p0472_385.png]
+## PAGE 473
+[PARA] 28.3.2Shared Counter Mode (STC_MODE = 1)
+[PARA] In this mode, the STC provides 32 shared counters for the host, flash, and extend ports. The
+[PARA] fields(R10118060h[4:0]),(R10118064h[2:0]), and
+[PARA] HOST0_SEG_SELFLASH_SEG_SEL EXTEND_SEG_SEL(R10118066h[2:0]) are automatically updated by the host or by the
+[PARA] descriptor in SEQ. For example, when the value of(R10118060h[4:0]) is
+[PARA] HOST0_SEG_SEL
+[PARA] equal to(R10118064h[2:0]), the host and flash are in the streaming
+[PARA] FLASH_SEG_SEL
+[PARA] condition. Figure 28-13 shows the segment sector count control whenSTC_MODE (R10118000h[15]) = 1.
+[FIG_CAPTION] Figure 28-13  Segment Sector Count Control (STC_MODE = 1)
+[FIGURE img/fig_p0473_200.png]
+## PAGE 474
+[H2] 28.4Register Relationship Between STC_MODE = 0 and STC_MODE = 1
+[PARA] Table 28-1 shows the register relationship between(R10118000h[15]) = 0 and
+[PARA] STC_MODE
+[PARA] STC_MODE(R10118000h[15]) = 1.
+[TABLE_CAPTION] Table 28-1  Register Relationship of STC_MODE
+[TABLE]
+  | Register Name | STC_MODE = 0 | STC_MODE = 1
+  | Host 0 Segment Sector Count | Adjust Host Segment registers 0每 | The firmware can adjust shared
+  | Adjust(R10118078h) | 31 | Segment register 0每31 through these registers. If any of the HS,
+  | Flash Segment Sector Count AdjustAdjust Flash Segment registers |  | FS, or ES are used, the end result
+  | (R1011807Ch) | 0每7 | is the same.
+  | Extend Segment Sector Count | Adjust Extend Segment registers | 
+  | Adjust(R1011807Eh) | 0每7 | 
+  | Host 0 Segment 0 Sector Size | The firmware can specify the dedicated segment size for HS side. | 
+  | (R10118100h)每 | HS full and HS empty are generated based on this size setting with | 
+  | Host 0 Segment 31 Sector Size | HS SSC count. | 
+  | (R1011813Eh) |  | 
+  | Flash Segment 0 Sector Size | The firmware can specify the dedicated segment size for FS side. | 
+  | (R10118180h)每 | FS full and FS empty are generated based on this size value with FS | 
+  | Flash Segment 31 Sector Size | SSC count. | 
+  | (R101181BEh) |  | 
+  | Extend Segment 0 Sector Size | The firmware can specify the dedicated segment size for ES side. | 
+  | (R101181C0h)每 | ES full and ES empty are generated based on this size value with ES | 
+  | Extend Segment 31 Sector Size | SSC count. | 
+  | (R101181FEh) |  | 
+  | Host 0 Segment 0 Sector Count | These registers indicate the Host | These registers indicate shared
+  | (R10118200h)每 | Segment 0每31 sector count. | Segment 0每31 sector count.
+  | Host 0 Segment 31 Sector Count |  | HS, FS or ES indicate the same
+  | (R1011823Eh) |  | value because they use a shared counter.
+  | Flash Segment 0 Sector Count | These registers indicate the Flash | 
+  | (R10118280h)每 | Segment 0每7 sector count. | 
+  | Flash Segment 31 Sector Count |  | 
+  | (R101182BEh) |  | 
+  | Extend Segment 0 Sector CountThese registers indicate the |  | 
+  | (R101182C0h)每 | Extend Segment 0每7 sector | 
+  | Extend Segment 31 Sector Countcount. |  | 
+  | (R101182FEh) |  | 
+## PAGE 475
+[H2] 28.5STC Segment Counter, Size, and Full/Empty Detection
+[PARA] The host segment size, flash segment size, and extend segment size can be specified
+[PARA] independently regardless of the(R10118000h[15]) setting.
+[PARA] STC_MODE
+[PARA] When the segment counter reaches the value of the segment size, the STC indicates the segment_full condition through the segment status register.
+[PARA] When the segment counter reaches 0, the STC indicates the segment_empty condition.
+[PARA] The STC can generate the interrupt for the CPU by the detection of segment_full or segment_empty.
+[PARA] The STC always counts the segment sector counter value with the minimum transfer unit. When the host is working with ratio = 2, the STC increments or decrements 2 for every one sector transfer.
+## PAGE 476
+[H2] 28.6STC Segment Full and Empty Detection for Multiple Commands
+[PARA] Note:This function is available for ESATA only.
+[PARA] When the block size is one (non-multiple sectors command), the segment full or empty is working based on a sector unit. However, when the block size is greater than one (multiple sectors command), firmware needs to know the buffer full or empty status with the block size unit. The following subsections describe the write and read operations.
+[PARA] 28.6.1Transfer Write Operation
+[PARA] During a write operation where the host block size is 4, the host issues 8 sectors with the
+[PARA] Write Multiple Command, and(buffer segment size) is 6. At the middle of the
+[PARA] HSn_SIZE
+[PARA] transfer, the segment still has buffer space (AVHSC = 2), but the transfer is pausing. CURR_HOST0_SEGMENT_FULL(R10118090h[1]) is not set, but CURR_HOST0_SEGMENT_FULL_MULTI(R10118090h[3]) is set to 1h because of the block size.
+[PARA] Firmware can use(R10118090h[3]) for write operation
+[PARA] CURR_HOST0_SEGMENT_FULL_MULTI
+[PARA] pausing detection. Figure 28-14 shows a transfer write operation.
+[FIG_CAPTION] Figure 28-14  Transfer Write Operation
+[FIGURE img/fig_p0476_316.png]
+[PARA] Note:is not a multiple of the block size. HSn_SIZE
+## PAGE 477
+[PARA] 28.6.2Transfer Read Operation
+[PARA] During a read operation where the block size is 4, the host issues 8 sectors with the Read
+[PARA] Multiple Command, andandare 6. At the middle of the transfer, the
+[PARA] HSn_SIZEHSn_SSC
+[PARA] segment still has buffer space (AVHSC = 2), but the transfer is pausing. CURR_HOST0_SEGMENT_EMPTY(R10118090h[0]) is not set, but CURR_HOST0_SEGMENT_EMPTY_MULTI(R10118090h[2]) is set to 1h because of the block size.
+[PARA] Firmware can use(R10118090h[2]) for read operation
+[PARA] CURR_HOST0_SEGMENT_EMPTY_MULTI
+[PARA] pausing detection. Figure 28-15 shows a transfer read operation.
+[FIG_CAPTION] Figure 28-15  Transfer Read Operation
+[FIGURE img/fig_p0477_200.png]
+[PARA] Note:andare not multiples of the block size.
+[PARA] HSn_SIZEHSn_SSC
+## PAGE 478
+[H2] 28.7STC Segment Counter Expected Value Detection and Interrupt
+[PARA] The STC provides an SSC counter match interrupt in firmware streaming mode. The firmware can set a counter expected value by programming the following registers:
+[BULLET] Host 0 Expected Segment 0 Sector Count(R10118300h) throughHost 0 Expected Segment
+[BULLET] 31 Sector Count(R1011833Eh)
+[BULLET] Flash Expected Segment 0 Sector Count(R10118380h) throughFlash Expected Segment
+[BULLET] 31 Sector Count(R101183BEh)
+[BULLET] Extend Expected Segment 0 Sector Count(R101183C0h)
+[PARA] The STC reports the status in the following registers:
+[BULLET] Host 0 SSC Comp Status 0(R101180A0h)
+[BULLET] Host 0 SSC Comp Status 1(R101180A2h)
+[BULLET] Flash SSC Comp Status 0(R101180A8h)
+[BULLET] Flash SSC Comp Status 1(R101180AAh)
+[BULLET] Extend SSC Comp Status 0(R101180ACh)
+[BULLET] Extend SSC Comp Status 1(R101180AEh)
+[PARA] Interrupts can be masked using the following registers:
+[BULLET] Host 0 SSC Comp Interrupt Mask 0(R101180B0h)
+[BULLET] Host 0 SSC Comp Interrupt Mask 1(R101180B2h)
+[BULLET] Flash SSC Comp Interrupt Mask 0(R101180B8h)
+[BULLET] Flash SSC Comp Interrupt Mask 1(R101180BAh)
+[BULLET] Extend SSC Comp Interrupt Mask 0(R101180BCh)
+[BULLET] Extend SSC Comp Interrupt Mask 1(R101180BEh)
+[PARA] The interrupt mode (edge or level) can be selected using(R10118000h[14]).
+[PARA] INT_MODE
+## PAGE 479
+[H2] 28.8MQ SRAM Configuration
+[PARA] Table 28-2 shows the configuration of the MQ SRAM contents.
+[TABLE_CAPTION] Table 28-2  MQ SRAM Configuration
+[TABLE]
+  | Queue # | Bit [15] | Bit [14] | Bit [13] | Bit [12:8] | Bit [7:0]
+  | 0 | Queue Progress |  | Direction | Segment Select | Block Count
+  | 1 | 00: Queue is idle or completed. 01: Queue has been approved by |  | 0: SSC is decremented | Specified segment is | SSC is adjusted by this value
+  | 2 | STC |  | 1: SSC is | updated. | 
+  | 3 | 10: Partial completion status of this |  | incremented |  | 
+  | 4 | queue has receipt. |  |  |  | 
+  | 5 | 11: Full completion status of this queue has receipt. |  |  |  | 
+  | 1023 |  |  |  |  | 
+## PAGE 480
+[H2] 28.9Error Recovery for the Streaming Controller
+[PARA] If an error is detected or the operation is canceled, the firmware must initialize the flow control logic and initialize the MQ control logic as described in this section.
+[PARA] Initialize the flow control logic.
+[PARA] The following sequence provides an example of how to program the flow control logic for ES3.
+[PARA] 1.Program(R10118002h[13:12]) to 3h to select the extend port.
+[PARA] STRM_PORT_SELECT
+[PARA] 2.Program(R10118002h[4:0]) to 3h to initialize segment 3.
+[PARA] INIT_SEGMENT_SELECT
+[PARA] 3.Program(R10118002h[15]) to 1h to apply the reset and execute the
+[PARA] EXEC_STRM_PORT_INIT
+[PARA] streaming port initialization.
+[PARA] 4.Program(R10118002h[15]) to 0h to clear the reset and return to
+[PARA] EXEC_STRM_PORT_INIT
+[PARA] normal operation.
+[PARA] Initialize the MQ control logic.
+[PARA] The following sequence provides an example of how to program the MQ control logic for ES.
+[PARA] 1.Program(R10118000h[3]) to 1h to apply the reset and initialize the extend
+[PARA] EXTEND_MQ_INIT
+[PARA] MQ re-order logic.
+[PARA] 2.Program(R10118000h[3]) to 0h to clear the reset and return to normal
+[PARA] EXTEND_MQ_INIT
+[PARA] operation.
+[PARA] Note:This operation clears *_MQ_RAM_SER_PTR, *_MQ_RAM_QUE_CNT, and
+[PARA] *_MQ_RAM_APP_PTR, which are inR101180C0hR101180D4h.
+[PARA] through
+## PAGE 481
+[H2] 28.10Reserved Tag Operation
+[PARA] The STC has a 1024 queue depth for streaming and MQ operation. The firmware can specify the reserved area/tag using the STC queue reserved register setting. The purpose of this mechanism is to manage the descriptor chain in the sequencer logic. The sequencer operation can be paused by the unit of the descriptor chain.
+[PARA] When the firmware programs the queue reserved register to 3h, queue #1021, queue#1022, and queue#1023 are treated together as a reserved area within the STC logic.
+[PARA] After the sequencer requests the approval of queue #1020, the STC masks the MQ_STRM_AVSC value to 0.
+[PARA] The sequencer can still continue to request approval of queue #1021, queue #1022, and queue #1023, which reaches to the descriptor chain boundary.
+[PARA] The tags can be reported as MQ.
+[FIG_CAPTION] Figure 28-16  Reserved Tag
+[FIGURE img/fig_p0481_280.png]
+## PAGE 482
+[H1] SEQUENCER
+[PARA] This chapter contains the following information:
+[BULLET] Overview
+[BULLET] Basic Concepts
+[BULLET] Sequencer Features
+[BULLET] Firmware Interface
+[BULLET] Sequencer Operation Flow
+## PAGE 483
+[H2] 29.1Overview
+[PARA] The sequencer serves as the primary firmware control interface to the ECU and NFID for Read, Write, Erase, and NAND setting operations. Figure 29-1 shows how the sequencer provides the firmware interface in sequencer mode operation. The sequencer triggers the logic in the Error Correction Unit (ECU), ECU Linked List Controller (ELC), and NAND Flash Interface Driver (NFID) to allow data to flow between the ECU and NFID during Read and Write operations.
+[FIG_CAPTION] Figure 29-1  Sequencer Block
+[FIGURE img/fig_p0483_193.png]
+[PARA] The sequencer for the 88SS1321 supports the following functionality:
+[BULLET] The following NAND command types:
+[BULLET] READ
+[BULLET] PROGRAM
+[BULLET] ERASE
+[BULLET] READ STATUS
+## PAGE 484
+[BULLET] COPY BACK READ/PROGRAM
+[BULLET] CHANGE READ COLUMN or CHANGE READ COLUMN ENHANCED or RANDOM DATA OUTPUT
+[BULLET] CHANGE WRITE COLUMN/RANDOM DATA INPUT(generic descriptor format only)
+[BULLET] CACHE READ or PROGRAM(generic descriptor format only)
+[BULLET] VENDOR SPECIFIC COMMAND(generic descriptor format only)
+[BULLET] Multi-LUN (multiple dies and LUNs share the same CE operation)
+[BULLET] Multi-plane operation
+[BULLET] Concurrent operation (any descriptor format and any command type can be mixed in one
+[BULLET] track)
+[BULLET] The following command descriptor formats:
+[BULLET] Regular
+[BULLET] Generic-Regular
+[BULLET] Generic-Flexible
+[BULLET] Fast serve descriptor
+[BULLET] Descriptor chain and CE chain
+[BULLET] Configurable track IDs (up to 2048 IDs) and track sizes (up to 1024 command descriptors per
+[BULLET] track)
+[BULLET] Flexible FIFO support from any externally connected memory
+[BULLET] Media queue and streaming support through communication with the streaming controller
+[BULLET] Hardware linked list support
+[BULLET] Multiple AU access for each command descriptor
+[BULLET] Dynamic AU format support per command descriptor
+[BULLET] LBA verification during Program operations
+[BULLET] Support for one or two LBA data in one AU. Each LBA can be 4 bytes or 8 bytes.
+[BULLET] Support for 4, 8, and 12 byte AUX data in one AU with bit masking
+[BULLET] RAID support per command descriptor
+[BULLET] NAND flash error masking per command descriptor
+[BULLET] NAND device busy time monitoring
+[BULLET] Buffer linked list jumping per command descriptor
+[BULLET] Target buffer segment selection per command descriptor
+[BULLET] Automatic power saving feature in clock signal
+[BULLET] Command enhancement with regular descriptor formats:
+[BULLET] CHANGE READ COLUMN/CHANGE READ COLUMN ENHANCED/RANDOM DATA OUTPUT
+[BULLET] One descriptor per plane
+[BULLET] Polling time control
+[BULLET] Physical channel remapping
+[BULLET] Error count logging
+[BULLET] Support for the following abort schemes:
