@@ -1,0 +1,290 @@
+## PAGE 180
+[H1] AXI WATCHDOG TIMER
+[PARA] This chapter contains the following sections:
+[BULLET] Overview
+[BULLET] Hanging Master Sequence
+[BULLET] Hanging Slave Sequence
+## PAGE 181
+[H2] 13.1Overview
+[PARA] The AXI Watchdog Timer (WDT) is located in after the matrix and before the SDP in order to monitor the AXI bus transaction. If any required AXI signal is missing when internal counter expires, a hanging condition exists, and the WDT performs one of the following actions:
+[PARA] 1.If the hanging condition is caused by the slave: The WDT intercepts the AXI bus and communicates with the AXI master to mimic the hanging or pending transactions, so no zombie transactions remain in the AXI matrix or the communicating master. The mimic transactions contain an error response to inform the master. WDT also sends out a maskable interrupt. 2.If the hanging condition is caused by the master WDT flags a maskable fatal interrupt. A fatal interrupt results from an issue that the WDT cannot fix. The WDT generates an interrupt at the same time, so the CPU can analyze the hanging condition and resolve the issue.
+## PAGE 182
+[H2] 13.2Hanging Master Sequence
+[PARA] 1.Unmask the WDT interrupts by setting WDT_INT_CON[23:16] to 0h 2.Write the desired (timeout cycle)/4 to the following fields:
+[BULLET] WDT0_TMO_CNT
+[BULLET] WDT1_TMO_CNT
+[BULLET] WDT2_TMO_CNT
+[BULLET] WDT3_TMO_CNT 3.Enable WDT by setting the following fields to 0h:
+[BULLET] WDT0_DIS
+[BULLET] WDT1_DIS
+[BULLET] WDT2_DIS
+[BULLET] WDT3_DIS 4.When an interrupt occurs, read WDT_INT_CON[7:0] to determine the source. 5.Restart system
+## PAGE 183
+[H2] 13.3Hanging Slave Sequence
+[PARA] 1.Unmask the WDT interrupts by setting WDT_INT_CON[23:16] to 0h 2.Write the desired (timeout cycle)/4 to the following fields:
+[BULLET] WDT0_TMO_CNT
+[BULLET] WDT1_TMO_CNT
+[BULLET] WDT2_TMO_CNT
+[BULLET] WDT3_TMO_CNT 3.Enable WDT by setting the following fields to 0h:
+[BULLET] WDT0_DIS
+[BULLET] WDT1_DIS
+[BULLET] WDT2_DIS
+[BULLET] WDT3_DIS 4.When an interrupt occurs, read WDT_INT_CON[7:0] to determine the source. 5.Read the following register to determine which transaction is timed-out for any currently outstanding transactions.
+[BULLET] WDT0 Interrupt Source
+[BULLET] WDT1 Interrupt Source
+[BULLET] WDT2 Interrupt Source
+[BULLET] WDT3 Interrupt Source 6.To see the responding transaction information, id and address, set the following fields:
+[BULLET] WDT0_INT_INFO_SEL
+[BULLET] WDT1_INT_INFO_SEL
+[BULLET] WDT2_INT_INFO_SEL
+[BULLET] WDT3_INT_INFO_SEL 7.To clean AXI Watchdog Timer internal logic for next timeout, write 1h to the following fields:
+[BULLET] WDT0_FW_INT_RST
+[BULLET] WDT1_FW_INT_RST
+[BULLET] WDT2_FW_INT_RST
+[BULLET] WDT3_FW_INT_RST 8.Reset the hanging slave.
+## PAGE 184
+[H1] BOOT ROM AND RESET VECTORS
+[PARA] This chapter describes the boot-up process and the functions supported by the CPU0, CPU1, and CPU2 Boot ROM. It contains the following sections:
+[BULLET] Boot Strap Configuration
+[BULLET] Boot Modes Configuration
+[BULLET] CPU0 Boot ROM Boot Flow Overview
+[BULLET] CPU1 and CPU2 Boot ROM Boot Flow Overview
+[BULLET] RSA Authentication (FIPS Mode)
+[BULLET] Header and Image Format for Download Modes
+[BULLET] External Serial Flash Download
+[BULLET] UART Download
+[BULLET] NVMe-over-PCIe Download or SATA Download
+[BULLET] UART Read/Write
+[BULLET] AON (Always-on) Support in ROM
+[BULLET] NAND Download
+[BULLET] Reboot to Safe Mode
+## PAGE 185
+[H2] 14.1Boot Strap Configuration
+[PARA] Table 14-1 describes the boot strap configuration for the 88SS1321. Whenis
+[PARA] PIN_V_RST_N
+[PARA] de-asserted, the test pins are latched and used as a boot strap. Afteris
+[PARA] PIN_V_RST_N
+[PARA] de-asserted, the test pins can be used for general purposes.
+## PAGE 186
+[TABLE_CAPTION] Table 14-1  Boot Strap Configuration
+[PARA] Boot Mode Value (15 | 14 | 13)
+[PARA] Testpin012356
+[PARA] Latched Input
+[PARA] (R1011510Ch)NVMe-over-PCIe
+[PARA] [bit]Samsung NANDDownloadSerial Flash
+[PARA] DownloadUART DownloadUART RWNAND Download
+[PARA] orDownload
+[PARA] SATA Download
+[PARA] [18]0h:Use Autoload from SPI flash
+[PARA] (PIN_GPIO_19)1h:No Autoload from SPI flash
+[PARA] [8]0h:Use Realterm protocol0h:Use Realterm protocol
+[PARA] 1h:xmodem1h:xmodem
+[PARA] [9]Oscillator Clock Frequency
+[PARA] 0h:25 MHz 1h:40 MHz
+[PARA] [10]0h:CERI-bit on or off after0h:LegacyNAND Interface
+[PARA] in toggle 2 modeSATA DL:Type:
+[PARA] 1h:Dual IO
+[PARA] 1h:Non-CER0h:Not set0h:Asynchronous
+[PARA] 1h:Set1h:Toggle 1
+[PARA] 2h:Toggle 2
+[PARA] [11](ROMBOOT)Clock Divisor3h:N/A
+[PARA] 0h:PCIe or UART0h:CPU_CLK/8
+[PARA] download1h:CPU_CLK/16 1h:NAND download
+[PARA] [12]0h:Bypass Boot ROM Checksum
+[PARA] 1h:Perform Boot ROM Self Checksum*
+[PARA] [13]Boot Mode Bit 0
+[PARA] [14]Boot Mode Bit 1
+[PARA] [15]Boot Mode Bit 2
+[PARA] [21]0h:Fail over to UART or NVMe-over-PCIe
+[PARA] PIN_SATA_PCI1h:Fail over to SATA E_N *The PIN_GPIO_12 option applies to the boot ROM image. This does not apply to downloaded images.
+## PAGE 187
+[H2] 14.2Boot Modes Configuration
+[PARA] Each of the three CPUs contain a separate boot ROM. At boot-up time, the CPU0 boot ROM enters one of the boot modes and CPU1, and CPU2 boot ROM enters IPC Command Waiting mode. The boot modes and their corresponding bootstrap settings are outlined in Table 14-2.
+[TABLE_CAPTION] Table 14-2  CPU0 Boot Options
+[TABLE]
+  | Boot Mode Description |  | GPIO Pins Used as Bootstrap GPIOPIN_LATCH_IN(R1011510Ch 15 | 14 | [15:0]) | 13 | 
+  | Samsung NAND Download |  | 0 | 0 |  | 0 | 
+  | UART Download. |  | 0 | 0 |  | 1 | 
+  | Download boot loader or program code from the UART interface |  |  |  |  |  | 
+  | into CPU0/CPU1/CPU2 ATCM, CDM, or SPM |  |  |  |  |  | 
+  | NVMe-over-PCIE and SATA Download |  | 0 | 1 |  | 0 | 
+  | Download boot loader or program code from the PCIE interface |  |  |  |  |  | 
+  | into CPU0/CPU1/CPU2 ATCM, CDM, or SPM |  |  |  |  |  | 
+  | UART Write/Read. |  | 0 | 1 |  | 1 | 
+  | A simple UART monitor code is executed within the boot ROM, |  |  |  |  |  | 
+  | allowing internal registers to be read or written through the |  |  |  |  |  | 
+  | external UART terminal. |  |  |  |  |  | 
+  | External Serial Flash Download. |  | 1 | 0 |  | 1 | 
+  | Download boot loader or program code from external serial flash |  |  |  |  |  | 
+  | into CPU0/CPU1/CPU2 ATCM, CDM, or SPM |  |  |  |  |  | 
+  | Boot from NAND. |  | 1 | 1 |  | 0 | 
+  | Download boot loader code from NAND interface. |  |  |  |  |  | 
+  | Note: PIN_GPIO_16 | The boot modes listed above apply only when the chip is in Normal mode ( |  |  |  |  | pin is
+  | set to 0 at all times.) |  |  |  |  |  | 
+## PAGE 188
+[H2] 14.3CPU0 Boot ROM Boot Flow Overview
+[PARA] The entry point of CPU0 executes common initialization sequences before branching into its individual boot mode. In each download, CPU0 supports downloading to the CPU0/CPU1/CPU2 ATCM, CDM, or SPM by decoding either the CPU selection field in the header or the AXI-mapped address. Download to DDR is not supported.
+[PARA] Common Initialization Steps
+[PARA] 1.Set up the stack pointer to the B0TCM space and vector table. 2.Set up the MPU region. 3.Verify the checksum on the CPU0 ROM to ensure ROM integrity. 4.Set up the CPU, AXI, and other clocks based on testPinLatched. 5.Determine if the system is in Secure or non-secure mode. If it is in Secure mode, run the self-check for FIPS mode.
+[PARA] All downloads are performed by the CPU0 ROM. During downloads, the CPU1, and CPU2 ROM code enters a wait loop, awaiting an IPC command from CPU0.
+[PARA] Figure 14-1 shows the detailed flow of the CPU0 boot ROM.
+## PAGE 189
+[FIG_CAPTION] Figure 14-1  CPU0 Boot ROM Flow
+[FIGURE img/fig_p0189_87.png]
+## PAGE 190
+[H2] 14.4CPU1 and CPU2 Boot ROM Boot Flow Overview
+[PARA] During boot up, the CPU1 and CPU2 ROM set the MPU region, then they verify their checksum to ensure ROM integrity when PIN_GPIO bit 12 is set to 1. If initialization finishes without error, the CPU1 and CPU2 ROM enter IPC mode. If initialization fails, the CPU1 and CPU2 ROM sets an error code to PIN_GPIO and stops further boot-up operations by entering an infinite loop.
+[PARA] In IPC mode, the CPU1 and CPU2 ROM waits for an IPC command from CPU0. When CPU0 writes toIPC FIFO Control(R14000000h), it alerts CPU1 that a command is waiting to be handled. CPU1 then reads back the command through IPC FIFO 1 and checks if the command is supported. If the command is supported, CPU1 performs the corresponding task. If the command is not supported, CPU1 continues looking for another command. To send a command to the CPU2, CPU0 writes command code to IPC FIFO 2 and writes to IPC FIFO 2 to alert the CPU2 that a command is set.
+## PAGE 191
+[PARA] Figure 14-2 shows the detailed flow of the CPU1 and CPU2 boot ROM.
+[FIG_CAPTION] Figure 14-2  CPU1 and CPU2 Boot ROM Flow
+[FIGURE img/fig_p0191_106.png]
+## PAGE 192
+[H2] 14.5RSA Authentication (FIPS Mode)
+[PARA] The Boot ROM provides root-of-trust based firmware authentication before transferring control to primary boot images. This is accomplished by individually enabling control through fuse bits. To enable FIPS mode, the following fuse bits need to be set for each boot mode, and the result is based on a 3 bit majority vote.
+[PARA] Note:In the fuse field definition, the first row is the, which covers 64 bits.
+[PARA] OTP_HARDWARE_CONTROL
+[PARA] 1.Set[63:61] FIPS_MODE_ENABLE
+[PARA] 2.Set[29:27] SOC_JTAG_ACCESS_DISABLE
+[PARA] 3.Set[60:58] PCIE_AUTH_DOWNLOAD_ENABLE
+[PARA] 4.Set[57:55] UART_AUTH_DOWNLOAD_ENABLE
+[PARA] 5.Set[54:52] SPI_AUTH_DOWNLOAD_ENABLE
+[PARA] 6.Set[51:49] SATA_AUTH_DOWNLOAD_ENABLE
+[PARA] 7.Set[48:46] NAND_AUTH_DOWNLOAD_ENABLE
+[PARA] Note:FIPS_MODE_EN and SOC_JTAG_ACCESS_DISABLE need to be set, then based on download mode, check the related authorize download enable bits.
+[PARA] The final factors of the digital signature verification is done by the BCM, so the following fuse bits need to be programmed in order to ensure the BCM functions properly:
+[PARA] 1.OTP_CODE_BINDING_DIGEST 2.OTP_AUTHENTICATED_TOKEN 3.OTP_CODE_BINDING_DIGEST_ECC 4.OTP_AUTHENTICATED_TOKEN_ECC
+[PARA] 14.5.1Signed Image Layout and Digital Signature Checksum Coverage
+[PARA] The signed image is structured as follows:
+[PARA] 1.32B boot header 2.Image payload 3.Digital signature structure
+[BULLET] Structure information
+[BULLET] Token
+[BULLET] Keys 4.Payload checksum
+[PARA] Note:Only the payload checksum is not covered by the digital signature.
+## PAGE 193
+[PARA] Figure 14-3 shows the image layout for security definition.
+[FIG_CAPTION] Figure 14-3  Boot ROM Image Layout
+[FIGURE img/fig_p0193_106.png]
+[PARA] The header checksum within the boot header (BHR) covers the whole boot header; while the payload checksum at the end covers from the beginning of the image payload to the end of the digital signature. The checksum can be 1 byte or 4 bytes, and the size is defined in the boot header.
+[PARA] As shown in Figure 14-3, the BHR structure covers from the beginning of the BHR header to the end of the keys.
+[PARA] Up to five image layouts can be concatenated to form a large file, and stored on flash for SPI download. However, the source address within the BHR header needs to be recalculated to satisfy the correct offset on the flash.
+[PARA] The signed image layout on the NAND is different from other boot modes. The BHR header for all images is stored on NAND page 0, and all image payloads, digital signature structures, and payload checksums are stored one-by-one on page 1. Checksum coverages illustrated in Figure 14-3 are the same for all boot modes. The digital signature only covers its own 32B BHR header, image payload, and TIM digital signature structure (until the end of keys).
+[PARA] If the BCM fails during digital signature verification for any means, the Boot ROM returns a RSA_VERIFY_FAILstatus, and does not boot the image.
+[PARA] The fields of the digital signature structure are laid out according to Table 14-3.
+[TABLE_CAPTION] Table 14-3  Digital Signature Structure
+[TABLE]
+  | Byte OffsetDescription 0h | ASCII characters = “DISG”
+  | 4h | Version = 1
+  | 6h | Structure Size in bytes = 216
+## PAGE 194
+[TABLE_CAPTION] Table 14-3  Digital Signature Structure(continued)
+[TABLE]
+  | Byte OffsetDescription 8h | Encryption ID PKCS PSS = 7h
+  | Ch | SHA256 Hash Algorithm ID = 20h
+  | 10h | Key Size in bits = 2048
+  | 14h | Token
+  | 18h | Public Expontent
+  | 118h | Public Modulus
+  | 218h | Signature
+## PAGE 195
+[H2] 14.6Header and Image Format for Download Modes
+[PARA] A 32-byte header is required for all download modes (External Serial Flash Download, UART Download and PCIe Download). The boot ROM code decodes the header information and downloads instructions and code into the CPU0/CPU1/CPU2 ATCM, CDM, or SPM, accordingly.
+[PARA] Downloading to DDR is not supported. In PCIe download mode (NVMe), downloading to SPM is not supported because SPM is used for PCIe data transfer.
+[PARA] Two kind of checksum format can be used to check integrity of image header and the downloaded image - Legacy 8 bit (1 byte) checksum and newer 32 bit (4 bytes) checksum. External serial flash download and UART download mode supports both formats. PCIe download mode supports 32 bit checksum format only. On external serial flash download or UART download mode, 32 bit checksum format is recommended for better checksum calculation performance.
+[PARA] If system is in secure mode, the boot ROM performs an RSA authentication after all the codes have been downloaded. RSA 2048 digital signature algorithm with SHA-256 is used. In Secure mode, the payload data includes a 2,048-bit public key modulus, a 2,048-bit public key exponent, a 2,048-bit binding signature, a 32-bit token, and a checksum.
+[PARA] Table 14-4 shows the header and image format required for the different download modes.
+[TABLE_CAPTION] Table 14-4  Header and Image Format
+[TABLE]
+  | Byte | Field | Description | 
+  | 0 | 5Ah | Identifier. | 
+  | 1 | CPU select | 0: 1:Download target is CPU1. 2:Download target is CPU2. | Download target is CPU0.
+  | 2 | Checksum Size | Indicates format of the checksum used for both header and downloaded code image data. 0 or 1: 8 bit (1 byte) checksum format is used 4: 32 bit (4 byte) checksum format is used | 
+  | 3 | Reserved | Reserved. | 
+  | 7:4 | Block Size | Source block size in bytes to be downloaded. Byte 4 is the LSB; byte 7 is the MSB (little endian format). | 
+  | 11:8 | Packet Size | The source block can be broken into smaller packets, each of which has checksum value at the end, either 1 byte or 4 bytes. The packet size number does not include the checksum data. Byte 8 is the LSB; byte 11 is the MSB. | 
+  | 15:12 | Source Address | The source address is the flash address of the source block. Byte 12 is the LSB; byte 15 is the MSB. The address should be within the flash address space. The whole block must fit in the flash space from this address. | 
+  | 19:16 | Destination Address | The destination address is the download destination address of the code. Byte 16 is the LSB; byte 19 is the MSB. The destination address can be a CPU0/CPU1/CPU2 ATCM, CDM, or an SPM address. | 
+## PAGE 196
+[TABLE_CAPTION] Table 14-4  Header and Image Format(continued)
+[TABLE]
+  | Byte | Field | Description | 
+  | 23:20 | Execution Address | After the block is downloaded and no error is detected, the ROM passes control to this address. Byte 20 is the LSB; byte 23 is the MSB. The execution address can be a CPU0/CPU1/CPU2 ATCM, CDM, or an SPM address. | 
+  | 27:24 | Reserved | Reserved. | 
+  | 31:28 | Header Checksum | Header checksum. If 8 bit checksum format is used, byte 31 contains checksum data and other bytes in this Dword are reserved. (These reserved bytes should be included in checksum calculation also.) If 32 bit checksum format is used, byte 28 contains LSB of the checksum data and byte 31 contains MSB of the checksum data. | 
+  | (CodeSize + | Code to be | The instruction or code image to be downloaded. This field should | 
+  | 31):32 | downloaded | be 4 byte aligned. | 
+  | (CodeSize +RSA authenticationThese fields are needed only in FIPS mode. |  |  | 
+  | 803:Code | fields | • | Public N key (256 bytes)
+  | Size+32) |  | • •Binding signature(256 bytes) •Token (4 bytes) | Public E key (256 bytes)
+  | Last Dword | checksum | Checksum of payload data. If 8 bit checksum format is used, the last byte contains checksum data and other bytes in this Dword are reserved. (These reserved bytes should be included in checksum calculation also.) If 32 bit checksum format is used, the last byte contains MSB of the checksum data. (little Endian format) | 
+## PAGE 197
+[H2] 14.7External Serial Flash Download
+[PARA] The 88SS1321 supports an external serial flash with an SPI bus interface.
+[TABLE](续)
+  | If bits 15:13 of |  | (R1011510Ch[15:0]) are set to 5h, the ROM downloads | 
+[PARA] GPIOPIN_LATCH_IN
+[PARA] instructions and data from an external serial flash. The SPI device clock is set based on
+[TABLE](续)
+  | PIN_GPIO_11 | of | (R1011510Ch[15:0]). Table 14-5 provides details of how | 
+[PARA] GPIOPIN_LATCH_IN
+[PARA] the SPI clock is generated from the CPU clock.
+[TABLE_CAPTION] Table 14-5  SPI Clock Settings
+[TABLE]
+  | PIN_GPIO_11SF_CLK 0h | CPU_CLK/4 |  | 
+  | 1h | CPU_CLK/8 |  | 
+  | SPI transfer mode is determined by bit 10 of GPIOPIN_LATCH_IN |  |  | (R1011510Ch[15:0]). If the
+  | value of PIN_GPIO_10 |  | is 0h, the download is performed by the legacy I/O mode. If the value of | 
+  | PIN_GPIO_10is 1h, the download is performed in dual I/O mode. |  |  | 
+  | After power-up, the ROM code enables the UART interface and sets the UART baud rate to |  |  | 
+  | 115,200 bps before downloading code from the external serial flash device. |  |  | 
+  | The ROM code first downloads the block header from flash address 0and takes the |  |  | 
+  | corresponding action based on the information provided in the header. For the header |  |  | 
+  | information, see section 14.6,Header and Image Format for Download Modes. |  |  | 
+  | Multiple blocks can be downloaded from the serial flash into the CPU0/CPU1/CPU2 ATCM, |  |  | 
+  | CDM, or SPM, and execution can start from either area, based on the header information. If |  |  | 
+  | the downloaded destination address is one of the ATCMs, the code size fits into the |  |  | 
+  | corresponding ATCM size. |  |  | 
+  | Downloading to DDR is not supported. |  |  | 
+  | If multiple blocks program a continuous download from the flash device with valid headers, |  |  | 
+  | the ROM code downloads all the blocks to the destination address specified in the header |  |  | 
+  | and then passes control to the execution address specified in the last header block. In |  |  | 
+  | multiple block downloads, each boot block header downloads first, followed by the |  |  | 
+  | corresponding block code. The checksum and RSA verifications are performed on each |  |  | 
+  | block if needed. |  |  | 
+  | When multiple blocks are downloaded and their target CPU includes CPU1 or CPU2, the |  |  | 
+  | CPU0 ROM sends a IPC command to those target CPUs. Each of these CPUs, upon |  |  | 
+  | receiving an IPC command, starts copying the image from the SPI device to its execution |  |  | 
+  | address and wait for another IPC command. The second IPC command lets the target CPU |  |  | 
+  | jump to the specified execution address. After execution of the CPU1, or CPU2 is done, |  |  | 
+  | CPU0 ROM itself passes control to the downloaded code for CPU0. |  |  | 
+## PAGE 198
+[PARA] Figure 14-4 shows the details of an external serial flash download process.
+[FIG_CAPTION] Figure 14-4  External Serial Flash Download Flow
+[FIGURE img/fig_p0198_106.png]
+## PAGE 199
+[H2] 14.8UART Download
+[PARA] The 88SS1321 enters UART Download mode when bits 15:13 ofGPIOPIN_LATCH_IN (R1011510Ch[15:0]) are set to 1h. If the UART port is not disabled, the ROM code downloads the user code into the CPU0/CPU1/CPU2 ATCM, CDM, or the SPM through the UART port and then passes control to the user code by jumping the program counter to the execution address specified in the file header. Otherwise, the ROM does not start any downloads. If the downloaded destination address is one of the ATCMs, the code size fits into the corresponding ATCM size. Downloading to DDR is not supported. If SPM memory is used for execution, then the image is processed to execute and downloaded to the beginning of SPM as indicated by the boot header (BHR).
+[PARA] The UART baud rate equals 115,200 bps. The other UART port settings are 8 data bits, no parity bit, and 1 stop bit (8N1).
+[PARA] There are two different download protocols in UART download mode: XMODEM and SSG.
+[PARA] The mode that is used depends on bit 8 of(R1011510Ch[15:0]) where, if
+[PARA] GPIOPIN_LATCH_IN
+[PARA] the bit is set to 0h, the protocol used for UART download is the SSG protocol, while a value of 1h means UART download uses the XMODEM protocol. The XMODEM protocol is described in section 14.8.1,UART XMODEM Protocol, and the SSG protocol is described in section 14.8.2,SSG UART Protocol.
+[PARA] 14.8.1UART XMODEM Protocol
+[PARA] Start the UART download by setting up a terminal program at the end of a serial cable that connects to the 88SS1321. The ROM code sends a NAK (15h) approximately every three seconds along the wire. Next, program the terminal program to send a file that contains a valid header and downloadable code or data.
+[PARA] Note:Send the file through XMODEM, not XMODEM 1K.
+[PARA] Table 14-6 shows the message codes and error codes used in a UART download.
+[TABLE_CAPTION] Table 14-6  UART Download Message and Error Codes
+[TABLE]
+  | Message or Error | Definition | Code
+  | SOH | Start of header | 1h
+  | EOT | End of transmission | 4h
+  | ACK | Positive acknowledge | 6h
+  | NAK | Negative acknowledge | 15h
+  | If the transfer in the terminal program starts within two seconds, the transfer moves a |  | 
+  | 128-byte packet over the wire, one byte at a time. If the next block does not arrive within three |  | 
+  | seconds, the CPU0 ROM code sends a NAK (15h) to prompt the terminal program to indicate |  | 
+  | a time-out error. If the first character received is a spew pattern (FFh) instead of SOH (1h), |  | 
+  | the ROM code continues to send NAK (15h) until SOH (1h) is received. The UART download |  | 
+  | process starts afterward. Four extra bytes are attached to each packet to identify the block |  | 
+  | number and to provide a checksum. |  | 
+  | Note:The UART may be disabled by the OTP if the 88SS1321 is in FIPS mode. |  | 

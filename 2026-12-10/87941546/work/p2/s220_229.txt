@@ -1,0 +1,131 @@
+## PAGE 220
+[H1] CODE/DATA MEMORY
+[PARA] This chapter contains the following sections:
+[BULLET] CDM Overview
+[BULLET] CDM Operations
+[BULLET] CDM SRAM ECC Protection
+[BULLET] CDM SRAM Power Management
+## PAGE 221
+[H2] 15.1CDM Overview
+[PARA] The Code/Data Memory (CDM) SRAM provides an ECC-protected, high-bandwidth (up to 4 GBps) memory for the following operations:
+[BULLET] NVMe module writes data into SRAM.
+[BULLET] FCT (ECU) read operations to NAND I/F (normal program data)
+[BULLET] FCT (RAID) read operations from SRAM
+[BULLET] FCT (RAID) write operations (XORed data) back to SRAM
+[BULLET] CPU read/write operations
+[BULLET] DMAC read/write operations
+[PARA] The 2880 KB CDM SRAM is mapped to three logical memory spaces:
+[BULLET] 1B800000h through 1BACFFFFh
+[BULLET] EB800000h through EBACFFFFh
+[BULLET] F3800000h through F3ACFFFFh
+[PARA] Each logical memory space is arranged as shown in Table 15-1.
+[TABLE_CAPTION] Table 15-1  CDM SRAM Overview
+[TABLE]
+  | Bank | Size | Offset | Intended Usage
+  | 0 | 1280 KB | 000000h through 13FFFFh | For low-latency CPU and firmware access
+  | 1 | 1152 KB | 140000h through 25FFFFh | For CPU and firmware data storage
+  | 2 | 448 KB | 260000 through 2CFFFFh | For other data storage
+  | The CDM SRAM banks are arranged as follows: Bank 0 has 10 SRAM rows. Each row has 128 KB (2x64Kbyte SRAM) Bank 1 has 9 SRAM rows. Each row has 128 KB (2x64Kbyte SRAM) Bank 2 has 4 SRAM rows. The first 3 rows are 128 KB (2x64Kbyte SRAM) each, and the 4th row is 64 KB (2x32Kbyte SRAM). |  |  | 
+## PAGE 222
+[H2] 15.2CDM Operations
+[PARA] CDM has five 64-bit AXI ports connected to CPU, FCT, NVMe, and DMAC through the main matrix. Each of the five AXI ports can access the full range of CDM SRAM memory space independently.
+[PARA] 64-bit AXI traffic is converted to a 256-bit data bus to the SRAM banks. 64-bit ECC protection is implemented separately for each SRAM bank. 8-bit parity code is generated for every 64 bits of data, so each SRAM bank has four ECC calculations for every 256 bits of data. ECC calculation logic provides 1-bit error correction and 2-bit error detection.
+[PARA] AXI port 1 and 5 are designated for CPU and DMAC and run at CPUAXI clock. AXI port 2, 3, and 4 run at SYSAXI for FCT and NVMe.
+[PARA] 256-bit SRAM interface runs at CDM clock.
+[PARA] ECC is enabled by default. When enabled, ECC is done without the need for software intervention.
+[PARA] The CDM SRAM is in shutdown mode by default.
+## PAGE 223
+[H2] 15.3CDM SRAM ECC Protection
+[PARA] The CDM SRAM ECC protection has the following aspects:
+[BULLET] ECC is enabled by default. The SRAM must be initialized by performing a 64-bit write
+[BULLET] operation. The following fields can be set to 1h to disable ECC for the corresponding memory bank.
+[BULLET] ECC_BYPASS_BANK2(R1011B000h[16])
+[BULLET] ECC_BYPASS_BANK1(R1011B000h[8])
+[BULLET] ECC_BYPASS_BANK0(R1011B000h[0])
+[BULLET] ECC encoding/decoding is done at 64-bit aligned data boundaries. A non-64 bit aligned data
+[BULLET] write triggers a Read-Modify-Write (RMW) operation for maintaining ECC integrity.
+[BULLET] ECC 1-bit errors are corrected on-the-fly. AXI transactions are completed as usual.
+[BULLET] ECC 2-bit errors incur AXI bus error status. For a read operation, read data is returned with
+[BULLET] bus error status. For a RMW operation, the data is not written to SRAM, and the AXI write response is returned with error status.
+[BULLET] Error reporting is disabled by default. 1-bit error reporting and 2-bit error reporting can be
+[BULLET] enabled separately. Once reporting is enabled, error information is pushed into the error FIFO when an error happens, and an error event is generated.
+[BULLET] All 3 SRAM partitions share one 4-level error FIFO.
+[BULLET] The 1-bit error reporting enable bits are as follows:
+[BULLET] INT_1B_ERR_EN_BANK2(R1011B000h[17])
+[BULLET] INT_1B_ERR_EN_BANK1(R1011B000h[9])
+[BULLET] INT_1B_ERR_EN_BANK0(R1011B000h[1])
+[BULLET] The 2-bit error reporting enable bits are as follows:
+[BULLET] INT_2B_ERR_EN_BANK2(R1011B000h[18])
+[BULLET] INT_2B_ERR_EN_BANK1(R1011B000h[10])
+[BULLET] INT_2B_ERR_EN_BANK0(R1011B000h[2])
+[BULLET] When(R1011B004h[0]) is cleared, an error event triggers an interrupt to CDM_INT_MASK
+[BULLET] CPU.(R1011B004h[8]) reports the interrupt status. CDM_ERR_INT_STS
+[BULLET] CDM_RAW_ERR_STS(R1011B004h[16]) reports raw interrupt status and cannot be masked
+[PARA] 15.3.1CDM Error FIFO
+[PARA] All three SRAM partitions share one 4-level error FIFO, using prioritized round-robin arbitration with priority first for bank 0, then bank 1, and then bank 2. When the error FIFO is full, incoming error information is discarded, an error FIFO miss bit is set. An error event is generated regardless of whether the error information is discarded. The error FIFO status fields are as follows:
+[BULLET] CDM_ERRFIFO_MISS_BANK2(R1011B004h[26])
+[BULLET] CDM_ERRFIFO_MISS_BANK1(R1011B004h[25])
+[BULLET] CDM_ERRFIFO_MISS_BANK0(R1011B004h[24])
+[BULLET] CDM_ERRFIFO_FULL_STS(R1011B06Ch[16])
+## PAGE 224
+[BULLET] CDM_ERRFIFO_EMPTY_STS(R1011B06Ch[8])
+[BULLET] CDM_ERRFIFO_COUNT(R1011B06Ch[2:0])
+[PARA] When the error FIFO is not empty, the FIFO content can be read from the following locations:
+[BULLET] Read address (32 bits) CDM_ECC_ERR_RD_ADDR(R1011B040h[31:0])
+[BULLET] Read data (256 bits) CDM_ECC_ERR_RD_DATA[255:224](R1011B060h[31:0]) through CDM_ECC_ERR_RD_DATA[31:0](R1011B044h[31:0])
+[BULLET] Read ECC parity (32 bits (8 bit x 256/64)
+[PARA] CDM_ECC_PAR_COL3(R1011B064h[31:24]) through(R1011B064h
+[PARA] CDM_ECC_PAR_COL0
+[PARA] [7:0])
+[BULLET] ECC error status (8 bits (2 bit x 256/64) CDM_ECC_ERR_STS_COL3_1B(R1011B068h[7]) throughCDM_ECC_ERR_STS_COL0_2B (R1011B068h[0])
+[BULLET] Bank ID (2 bits)The user can tell which bank generates the error by examining the read
+[BULLET] address. Each bank has a different address range.
+[PARA] The user can monitor(to know when error
+[PARA] CDM_ERRFIFO_PUSH_STSR1011B06Ch[24])
+[PARA] information is waiting to be pushed into the FIFO.
+[PARA] When the error FIFO is not empty, the user can write 0 and then write 1 toCDM_ERRFIFO_POP (R1011B018h[0]) to pop one FIFO data record out of the read-only register after it has been read and to make room for a new error message.
+[PARA] 15.3.2Error Injection
+[PARA] The CDM SRAM supports error injection for testing purposes. Errors can be injected to any of 64 data bits with 64-bit aligned addressing as follows:
+[PARA] 1.Program(R1011B008h[31:0]) to the address where errors are to be
+[PARA] CDM_ERR_INJECT_ADDR
+[PARA] injected.
+[PARA] 2.Program(R1011B00Ch[31:0]) and
+[PARA] CDM_ERR_INJECT_ERR_BITS_LOW
+[PARA] CDM_ERR_INJECT_ERR_BITS_HIGH(R1011B010h[31:0]).
+[PARA] 3.Set(R1011B000h[31]). ERR_INJECT_EN 4.Write 64-bit data (data_in[63:0]) to the address programmed inCDM_ERR_INJECT_ADDR (R1011B008h[31:0]).
+[BULLET] ECC is generated from data_in[63:0]
+[BULLET] 64-bit data written to SRAM is data_in ^ {err_inject_err_bits_high,
+[BULLET] err_inject_err_bits_low}
+## PAGE 225
+[H2] 15.4CDM SRAM Power Management
+[PARA] The CDM SRAM is shut down (SD = 1) by default.
+[PARA] Each row of SRAM shares one set of power controls for SD, SLP, and DSLP.
+[PARA] The registers for configuring CDM SRAM power management areCDM SRAM Power Control 0(R10112104h) throughCDM SRAM Power Control 5(R10112118h).
+[PARA] The CDM clock is enabled through(R10112090h[8]) and the source PLL and
+[PARA] CDM_CLK_EN
+[PARA] frequency are programmed through the following fields:
+[BULLET] CLK_CTRL_CDM_OSC(R1011209Ch[7])
+[BULLET] CDM_CLK_SEL(R1011209Ch[6:4])
+## PAGE 226
+[H1] SCRATCHPAD MEMORY
+[PARA] This chapter contains the following sections:
+[BULLET] Scratchpad Memory Overview
+[BULLET] Dynamic Power-Down
+## PAGE 227
+[H2] 16.1Scratchpad Memory Overview
+[PARA] The Scratchpad Memory (SPM) is a general-purpose internal SRAM. The SPM can be accessed by AXI masters in the main AXI bus, and consists of 128 KB of single-port SRAM.
+[PARA] Soft memory error protection is implemented by parity. SPM has 1-bit parity per byte. Each SPM word is 8 bytes, so there are 8 bits of parity. The parity checker can be disabled or enabled using the register bit. SPM runs at high speed with low access latency, in the same clock domain as the CPU.
+## PAGE 228
+[H2] 16.2Dynamic Power-Down
+[PARA] The SPM has a dynamic power-down mode to reduce SRAM power consumption by controlling the PDWN signal of the SRAM. When this mode is enabled (SPM_PD_EN), the internal counter (SPM_PD_TH) starts to count down to zero. Once zero is reached, power-down control logic goes to the power-down state and the SRAM is powered down. This is a full power-down and data is not retained.
+[PARA] To wake up the SRAM on SPM access, the power control logic follows the SRAM wake-up sequence as follows:
+[PARA] 1.PDWN = 0 2.Wait pd_exit_clk x 2 cycles 3.Perform two redundant reads 4.Normal access starts
+[PARA] The following registers control dynamic power-down mode:
+[BULLET] SPM_SRAM_PD_EN(R101150A4h [21]): Enable power-down mode
+[BULLET] SPM_SRAM_PD_TH(R101150A4h [11:0]): Idle cycle threshold (counter value) to enter
+[BULLET] power-down mode
+[BULLET] SPM_SRAM_PD_EXIT_CLK(R101150A4h [14:12]): Wait cycle to exit from power-down mode
+[BULLET] (x2 internally)
+[PARA] The power-down modes of SRAM for the lower address region (lower 64KB) and SRAM for the higher address region (higher 64KB) are controlled independently to maximize power reduction.
+## PAGE 229
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK

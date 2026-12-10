@@ -1,0 +1,277 @@
+## PAGE 200
+[PARA] Sequence to Transfer a Valid Packet
+[PARA] 1.Send the SOH (1) character to indicate the start of transfer. 2.Send the block number. 3.Send the inverse block number to verify the correct block number. 4.Start transferring the 128-byte packet. 5.Send the checksum to verify the packet.
+[PARA] If there is a block-number mismatch, checksum error, or SOH mismatch, the terminal program must retransmit the entire block. When the EOT (4h) character is received (indicating that all blocks were transferred error-free), the ROM code sends back the ACK (6h) character to indicate that the EOT was received. Because all transfers in XMODEM are rounded up to the nearest 128-byte packet, it is possible to receive as a final packet one character of the payload and 127 bytes of filler characters (1Ah = ^Z).
+[PARA] After all of the code has been downloaded successfully in non-secure mode, the ROM passes control to the downloaded code by jumping the program counter to the execution address specified in the header. Otherwise, the ROM performs RSA authentication over the downloaded code and image before jumping the program counter. For detailed information about RSA authentication, see section 14.5,RSA Authentication (FIPS Mode).
+## PAGE 201
+[PARA] Figure 14-5 shows the details of the UART XMODEM protocol sequence.
+[FIG_CAPTION] Figure 14-5  UART XMODEM Protocol Download Flow
+[FIGURE img/fig_p0201_106.png]
+## PAGE 202
+[PARA] 14.8.2SSG UART Protocol
+[PARA] The SSG Protocol supports two operations: Baud rate changing and image downloading. Baud rate changing is optional. However, if a Baud rate change operation is done, it must be done before image downloading operation. Note that the default baud rate is 115200.
+[PARA] Operations are done by issuing and receiving packetized commands sequences. Table 14-7 shows the 4-byte format for each packet.
+[TABLE_CAPTION] Table 14-7  Packet Format
+[TABLE]
+  | Byte Number Value |  | Definition | Comment
+  | 1 | 0xAD | Start Flag | This Value is fixed for all commands
+  | 2 | - | CMD type | Refer to following command sections
+  | 3 | - | Data | See section 14.8.2.1,Baud Rate Change Operation, and section 14.8.2.2,Image Downloading, for details
+  | 4 | 0xA1 | End Flag | This Value is fixed for all commands
+  | Table 14-8 shows the supported commands (CMD). |  |  | 
+[TABLE_CAPTION] Table 14-8  Supported Commands
+[TABLE]
+  | Packet | Host as Sender | Device as Sender | Comment
+  | Type |  |  | 
+  | 0xXX | Image Download Start CMD |  | This field is variable. See section 14.8.2.2,Image Downloading.
+  | 0x0D | Image Download End CMD |  | See section 14.8.2.2,Image Downloading.
+  | 0x72 |  | Image Download response | See section 14.8.2.2,Image Downloading.
+  | 0x80 | CMD reset | CMD reset response | Valid command that Boot ROM echoes but does nothing functionally.
+  | 0x53 | Baud rate change | Baud rate change response | See section 14.8.2.1,Baud Rate Change Operation.
+  | 0x67 | Baud rate change complete | Baud rate change complete response | See section 14.8.2.1,Baud Rate Change Operation.
+  | 0xFF 14.8.2.1Baud Rate Change Operation | Invalid Command | Invalid Command response | Boot ROM responds to any erroneous CMD with this response
+  | The baud rate change operation allows the user to change the baud rate from the default |  |  | 
+  | 115200 baud. This process is done in three steps. |  |  | 
+## PAGE 203
+[PARA] 1.Host issues a baud rate change command. Boot ROM replies with the same command. Table 14-9 shows a Baud rate change command example.
+[TABLE_CAPTION] Table 14-9  Baud Rate Change Command Example
+[TABLE]
+  | Byte | Value | Definition
+  | Number |  | 
+  | 1 | 0xAD | Start Flag
+  | 2 | 0x53 | Baud rate change
+  | 3 | Baud rate | 0x81: 57600 0x82: 115200 (default) 0x83: 230400 0x84: 460800
+  | 4 2.Speed change step. After receiving the command, Boot ROM changes the UART port speed | 0xA1 | End Flag
+  | to the speed indicated in step 1. During this time, the host must also change the utility to the |  | 
+  | corresponding speed. 3.Issue a baud rate change complete command. Boot ROM replies with the same |  | 
+  | command.Table 14-10 shows a Baud rate change complete command example. |  | 
+[TABLE_CAPTION] Table 14-10  Baud Rate Change Complete Command Example
+[TABLE]
+  | Byte | Value | Definition
+  | Number |  | 
+  | 1 | 0xAD | Start Flag
+  | 2 | 0x67 | Baud rate change complete
+  | 3 | Baud rate | 0x81: 57600 0x82: 115200 (default) 0x83: 230400 0x84: 460800
+  | 4 From this point, the Boot ROM operates at the newly selected baud rate. 14.8.2.2Image Downloading Images can be downloaded over UART using the SSG Protocol. The image must be a single file as described in section 14.6,Header and Image Format for Download Modes. Downloads begin by the Host issuing an Image Download Start command. Table 14-11 shows the Image Download Start Commands. | 0xA1 | End Flag
+[TABLE_CAPTION] Table 14-11  Image Download Start Commands
+[TABLE]
+  | Firmware Size | Start Flag | CMD Type | Data | End Flag
+  | 1024 KB | 0xAD | 0xF2 | ← CMD Type data equal or No data | 0xA1
+  | 1152 KB | 0xAD | 0xF3 | ← CMD Type data equal or No data | 0xA1
+  | 1280 KB | 0xAD | 0xF4 | ← CMD Type data equal or No data | 0xA1
+## PAGE 204
+[TABLE_CAPTION] Table 14-11  Image Download Start Commands(continued)
+[TABLE]
+  | Firmware Size | Start Flag | CMD Type | Data | End Flag
+  | 1408 KB | 0xAD | 0xF5 | ← CMD Type data equal or No data | 0xA1
+  | 1536 KB | 0xAD | 0xF6 | ← CMD Type data equal or No data | 0xA1
+  | 1664 KB | 0xAD | 0xF7 | ← CMD Type data equal or No data | 0xA1
+  | 1792 KB | 0xAD | 0xF8 | ← CMD Type data equal or No data | 0xA1
+  | 1920 KB | 0xAD | 0xF9 | ← CMD Type data equal or No data | 0xA1
+  | 2048 KB | 0xAD | 0xFA | ← CMD Type data equal or No data | 0xA1
+  | 2176 KB | 0xAD | 0xE1 | ← CMD Type data equal or No data | 0xA1
+  | 2304 KB | 0xAD | 0xE2 | ← CMD Type data equal or No data | 0xA1
+  | 2432 KB | 0xAD | 0xE3 | ← CMD Type data equal or No data | 0xA1
+  | 2560 KB | 0xAD | xE4 0 | ← CMD Type data equal or No data | 0xA1
+  | 2688 KB | 0xAD | xE5 0 | ← CMD Type data equal or No data | 0xA1
+  | 2816 KB | 0xAD | 0xE6 | ← CMD Type data equal or No data | 0xA1
+  | In this command, the CMD and Data fields indicate the maximum size of the image to be |  |  |  | 
+  | downloaded. The fields do not indicate the exact size of the file, but, instead, indicate a |  |  |  | 
+  | maximum size. For example, if the download file is 56 KB, then the 0xF2 CMD value should |  |  |  | 
+  | be used. If the download file is 1876 KB, then the 0xF9 CMD value should be used. |  |  |  | 
+  | Once the command is issued by the Host (Boot ROM does not respond to the start |  |  |  | 
+  | command), the Host can send the download file over UART interface. |  |  |  | 
+  | After the file download is complete, the Host must send a FW End command to allow the Boot |  |  |  | 
+  | ROM to verify the image. Table 14-12 shows the FW End command format. |  |  |  | 
+[TABLE_CAPTION] Table 14-12  FW End Command
+[TABLE]
+  | Start Flag | CMD Type | Data | End Flag
+  | 0xAD | 0x0D | 0x0D | 0xA1
+  | On a successful boot, the Boot ROM does not reply with any command and jumps to the |  |  | 
+  | downloaded image. |  |  | 
+  | On a failed boot, the Boot ROM either replies with an Invalid Command (0xFF) response or |  |  | 
+  | with FW download response (0x72) containing an error code in the data field. |  |  | 
+  | Table 14-12 shows the Invalid Command response. |  |  | 
+[TABLE_CAPTION] Table 14-13  Invalid Command Response
+[TABLE]
+  | Start Flag | CMD Type | Data | End Flag | Remarks
+  | 0xAD | 0xFF | 0x12 | 0xA1 | BHR checksum error
+  | 0xAD | 0xFF | 0x15 | 0xA1 | Invalid load location error
+## PAGE 205
+[PARA] Table 14-13 shows the FW Download response with error codes.
+[TABLE_CAPTION] Table 14-14  FW Download Response with Error Codes in Data Field
+[TABLE]
+  | Start Flag | CMD Type | Data | End Flag | Remarks
+  | 0xAD | 0x72 | 0x90 | 0xA1 | Invalid Digital Signature Version
+  | 0xAD | 0x72 | 0x11 | 0xA1 | Digital Signature Validation Failure
+## PAGE 206
+[H2] 14.9NVMe-over-PCIe Download or SATA Download
+[PARA] The 88SS1321 enters into NVMe-over-PCIe Download mode or SATA Download mode
+[TABLE](续)
+  | when bits 15:13 of |  |  | (R1011510Ch[15:0]) are set to 2h. In this mode, the | 
+[PARA] GPIOPIN_LATCH_IN
+[PARA] Boot ROM receives image data through the PCIe interface or SATA interface.
+[PARA] The download uses SATA or NVMe commands to download the image. If bit 21 (for PIN_SATA_PCIE_N) ofTestpin Latched Input(R1011510Ch) is 1, the SATA download mode is activated. If bit 21 ofTestpin Latched Input(R1011510Ch)is 0, the NVMe download mode is activated.
+[PARA] Both the SATA and NVMe modes use SPM area as internal DMA buffer for downloaded data transfer. Because of this, the SPM area cannot be used as the destination address of the downloaded image. ATCM of the CPU0, CPU1, and CPU2 (or CDM) can be used as the destination address of the downloaded image.
+[PARA] After the image has been downloaded successfully in non-secure mode, the boot ROM passes control to the downloaded code by jumping the program counter to the execution address specified in the header.
+[PARA] If the system is in Secure mode, the boot ROM performs RSA authentication over the downloaded image. RSA authentication must be passed before the boot ROM passes control to the downloaded code. For detailed information about RSA authentication, see section 14.5,RSA Authentication (FIPS Mode). For information about the download image format, see section 14.6,Header and Image Format for Download Modes.
+[PARA] 14.9.1SATA Download Mode
+[PARA] In SATA Download mode, the boot ROM processes the Download Microcode command opcode 92h to download and execute firmware as well as responding to identify device command (ECh) with a 512 byte payload. The transferred download image should contain a valid download image header. SeeHeader and Image Format for Download Modes. The boot ROM determines the target CPU, the destination address, and the execution address by reading this header information. If the header is valid, the code image is copied to the destination address. Figure 14-6 shows the SATA download mode flow.
+## PAGE 207
+[FIG_CAPTION] Figure 14-6  SATA Download Mode Flow
+[FIGURE img/fig_p0207_87.png]
+## PAGE 208
+[PARA] 14.9.2NVMe-over-PCIe Download Mode
+[PARA] In NVMe-over-PCIe Download mode, the boot ROM processes the administrative command opcode 10h (Firmware Activate) and opcode 11h (Firmware Image Download) to download and execute firmware images. Other NVMe commands are handled just for NVMe compatibility.
+[PARA] During NVMe-over-PCIe download mode, if a character is received over the UART port before an image is completely downloaded and committed, the Boot ROM goes into UART download mode automatically. The protocol that is used for this UART download mode
+[PARA] depends on bit 8 of(R1011510Ch[15:0]). See section 14.8,UART
+[PARA] GPIOPIN_LATCH_IN
+[PARA] Download.
+[PARA] The boot ROM works with a Memory Page size of 4 KB, and the segment size is also restricted to 4 KB.
+[PARA] In order to perform a firmware download, a single PRP entry with a maximum of 4 KB can be used for each firmware download command. To download larger images, the host tool issuing the command to the target must split the firmware image and send 4 KB at a time with multiple firmware download commands.
+[PARA] Each image download must be followed by the firmware activate command (10h). The boot ROM does not support interleaved download and activate commands. If the boot ROM finds a successful sequence of firmware download and activate commands for CPU0, the boot ROM is keyed to stop downloading images and transfer control to CPU0 image. Therefore, if the images is to be downloaded to cores 1 or 2, then they should precede the CPU0 images.
+[PARA] For example, to send images for CPU0 (6 KB), CPU1 (8 KB), and CPU2 (4 KB), firmware utilizes the following flow:
+[PARA] 1.Downloads CPU2 (4 KB). 2.Activates CPU2. 3.Downloads CPU1 (first 4 kB). 4.Downloads CPU1 (last 4 KB). 5.Activates CPU1. 6.Downloads CPU0 (first 4 KB). 7.Downloads CPU0 (last 4 KB). 8.Activates CPU0.
+[PARA] In NVMe-over-PCIe Download mode, the host can send the download image in parts. For
+[PARA] this, the host should set the number of Dwords (10) and Dword offset (11)
+[PARA] CDWCDW
+[PARA] parameters of the Firmware Image Download command. For example, if the host tries to send part of the download image from byte offset 10000h to 10FFFh, the host can send this
+[PARA] portion with parameter 3FFh for10 and 4000h for11 (The unit of these parameters
+[PARA] CDWCDW
+[PARA] is Dword and the10 parameter is a zero based value).
+[PARA] CDW
+[PARA] If the offset (11) the of Firmware Image Download (opcode 11h) command is 0, the
+[PARA] CDW
+[PARA] transferred part of download image should contain a valid download image header. See section 14.6,Header and Image Format for Download Modes. The boot ROM determines
+## PAGE 209
+[PARA] the target CPU, the destination address, and the execution address by reading this header information. If the header is valid, the code image part is copied to the destination address. And this destination address is used for following Firmware Image Download commands.
+[PARA] If the offset of the Firmware Image Download command is a non-zero value, the transferred part of the image is copied to the corresponding location according to the destination address in the image header. If no valid header has been received before, the received data is abandoned because no valid target CPU and destination address exist.
+[PARA] Table 14-15 shows the parameters of the NVMe Firmware Image Download Command.
+[TABLE_CAPTION] Table 14-15  Parameters of the NVMe Firmware Image Download Command
+[TABLE]
+  | Parameters | Value | Requirements
+  | NUMD (CDW10) | Non-zero Value | Number of Dwords to transfer for this portion of the download image
+  | OFST (CDW11 | 0h Non-zero Value | Dword offset from the start of the download image. Note:This portion should contain a valid image header. Dword offset from the start of the download image. Note:This should be part of the downloading image indicated by the preceding Firmware Image Download with offset 0
+  | After the whole image has been sent by one or more Firmware Image Download commands, |  | 
+  | the host can send a Firmware Activate (opcode 10h) command. When the Firmware Activate |  | 
+  | command is received, the boot ROM checks the validity of the received image downloaded |  | 
+  | in the destination address and jumps to the execution address according to the parameters. |  | 
+  | CDW10 of the Firmware Activate command contains two parameters, the Activate Action and |  | 
+  | the Firmware Slot. |  | 
+  | Table 14-16 shows the parameters of the NVMe Firmware Activate command. |  | 
+[TABLE_CAPTION] Table 14-16  Parameters of the NVMe Firmware Activate Command
+[TABLE]
+  | Parameters | Value | Action Taken
+  | Activate Action | 0h | Perform validation of current downloaded image of target
+  | (Bit 4:3 of CDW10) | 1h or 2h or 3h | CPU and destination address Perform validation of current downloaded image of target CPU and destination address. If validation passes, the image is executed
+  | Firmware Slot | 0h through 2h | The value indicated the target CPU ID to be validated and
+  | (Bit 2:0 of CDW10) |  | executed
+  | If the value of the Activate Action is 0h, only the validation of the downloaded image is |  | 
+  | performed. If the value of the Activate Action is 1h or 2h or 3h, the downloaded image is |  | 
+  | validated and then executed immediately. This is different from the action defined by NVMe |  | 
+  | standard. According to the NVMe standard, a reset action is needed to execute downloaded |  | 
+  | firmware. Instead, the boot ROM executes immediately. If validation for images of indicated |  | 
+  | CPU fails, no action is taken. |  | 
+## PAGE 210
+[PARA] If the target CPU ID executed by Firmware Activate is 1 or 2, and the executed firmware does not affect overall device status and CPU0 boot ROM context, further NVMe download related commands can be processed. But if the CPU0 is executed by Firmware Activate command, the boot ROM loses control, and no more NVMe commands can be processed by the boot ROM.
+[PARA] When any Firmware Activate command is given, the current target CPU selection and its destination address is cleared. This means that any following Firmware Image download command with a non-zero offset is ignored unless the current target CPU and its destination is set by the image header contained in a new Firmware Image Download command with offset 0.
+[PARA] If the boot ROM completes the requested action of the Firmware Activate command, the boot ROM posts a completion queue with command specific status values.
+[PARA] Table 14-17 shows the status values returned by the NVMe Firmware Activate command.
+[TABLE_CAPTION] Table 14-17  Status Values Returned by NVMe Firmware Activate Command
+[TABLE]
+  | Value | Action Taken
+  | 0h | Downloaded image is valid and executed.
+  | 6h | Invalid parameters.
+  | 7h | Invalid firmware image - validation failed and no action was taken.
+  | Note:The current Boot ROM supports 4k page size NVMe downloading. If the file size is larger than | 
+  | 4k, then the host needs to split the file into multiple 4k size files and send multiple download commands | 
+  | (11h). | 
+## PAGE 211
+[PARA] Figure 14-7 shows the details of the NVMe-over-PCIe download process.
+[FIG_CAPTION] Figure 14-7  NVMe-over-PCIe Download Flow
+[FIGURE img/fig_p0211_106.png]
+## PAGE 212
+[H2] 14.10UART Read/Write
+[PARA] The 88SS1321 enters UART Read/Write mode when bits 15:13 ofGPIOPIN_LATCH_IN (R1011510Ch[15:0])are set to 3h. In this mode, the ROM code allows an external user to access internal SoC registers or jump to an SoC internal CPU address through the UART interface.
+[PARA] The UART clock divisor is set to yield a 115,200 bps baud rate with 8 data bits, no parity, and 1 stop bit (8N1).
+[PARA] Table 14-18 shows the format of the UART Read/Write monitor commands.
+[TABLE_CAPTION] Table 14-18  UART Read/Write Monitor Commands
+[TABLE]
+  | Syntax | Input | Returned Output | Usage
+  | r zzzzzzzz | zzzzzzzz = 8-digit hexadecimal register address | yyyy = read value in 4 digits hex (16 bit) | Read internal registers in 16 bits.
+  | R zzzzzzzz | zzzzzzzz = 8-digit hexadecimal register address | yyyyyyyy = read value in 8 digits hex (32 bit) | Read internal registers in 32 bits.
+  | w zzzzzzzz yyyy | zzzzzzzz = 8-digit hexadecimal register address yyyy = 4-digit hexadecimal register data (16 bit) | None | Write internal registers in 16 bits.
+  | W zzzzzzzz | zzzzzzzz = 8-digit hexadecimal | None | Write internal registers in 32 bits.
+  | yyyyyyyy | register address yyyyyyyy = 8-digit hexadecimal register data (32 bit) |  | 
+  | j pppppppp | pppppppp = 8-digit hexadecimal code address | None | Jump to code at address pppppppp.
+## PAGE 213
+[PARA] Figure 14-8 shows the details of the UART read/write process.
+[FIG_CAPTION] Figure 14-8  UART Read/Write Flow
+[FIGURE img/fig_p0213_106.png]
+## PAGE 214
+[H2] 14.11AON (Always-on) Support in ROM
+[PARA] The ROM code supports the Always-on (AON) feature. To support the AON feature for CPU0, the boot ROM code performs the following actions:
+[PARA] 1.CheckWakeup Signature(R10113080h) to see if resuming from SATA DevSlp mode.
+[BULLET] IfWakeup Signature(R10113080h) is set to A0h, execution is transferred to address
+[BULLET] stored in(R10113000h[31:0]).
+[PARA] WSIGN
+[PARA] 2.Check the AON signature (ABh) on(R10113000h[31:0]) to determine the boot mode
+[PARA] WSIGN
+[PARA] (cold or warm). 3.If the value is neither signature (ABh) or 0h, jump to the CPU0 address specified in the register. 4.After MPU region setting, check if the value is signature value (ABh). 5.If value in the register is signature value, jump to the ATCM base (0h) of CPU0.
+[PARA] Figure 14-9 shows the sequence of AON support in the ROM.
+## PAGE 215
+[PARA] See section 35.9.3,DEVSLP Power-down Sequence, for the entry and exit sequence with DEVSLP.
+[FIG_CAPTION] Figure 14-9  AON Support Sequence in the ROM
+[FIGURE img/fig_p0215_118.png]
+[PARA] In a similar manner, the Boot ROM has AON support for CPU1 and CPU2. The difference is that, for CPU1 and CPU2, Boot ROM only checks an AON register one time:Storage 2 (General Purpose)(R1011308Ch) for CPU 1 andStorage 3 (General Purpose) (R10113090h) for CPU 2. In both cases, the AON register is checked for a non-zero value, and, if a non-zero value is found, execution jumps to the address stored in that register.
+## PAGE 216
+[H2] 14.12NAND Download
+[PARA] 88SS1321 enters NAND download mode when bits [15:13] ofGPIOPIN_LATCH_IN (R1011510Ch[15:0]) are set to 6h. In NAND download mode, it can download images for CPU0, CPU1 and CPU2, as well as EROM image for the BCM. Boot headers (BHR) for all images are stored in NAND page0, and all payloads are stored from page1/2/3.../n.
+[PARA] The Boot ROM implements a search algorithm for the BHR that provides the flexibility to load images from locations other than NAND block 0, channel 0. All supported channels are used for backup copies of the BHR. A BHR is located for each image of each core at 32 byte offsets in page 0 of each block and redundant copies are stored in all available channels. The payload images may be placed in block 0, however Boot ROM does not enforce this, so payload images may go in other blocks as pointed to by the BHR. Figure 14-10 shows a suggested layout.
+[FIG_CAPTION] Figure 14-10  BHR and Payload Layout Example
+[FIGURE img/fig_p0216_262.png]
+[PARA] The Boot ROM downloads headers and image payloads in pairs. During the process, if a header/payload loading fails, Boot ROM continues where it left off and attempts to use copies from the subsequent channel. It is recommended that the header/payload image that Boot ROM downloads correlates to a second-level boot loader that does not need frequent updates. Multi-channel copies along with the guarantee that block 0 is good out of NAND device initially, provides the redundancy required for safe operation throughout the life of the SOC.
+[PARA] Boot ROM configures the NAND ECU to use LDPC (A10) decoding. Table 14-19 shows the detailed configuration.
+[TABLE_CAPTION] Table 14-19  NAND ECU Detailed Configuration*
+[TABLE]
+  | Component | Value
+  | Host Sector size | 512
+  | Number of sectors per AU | 2
+  | HLBA size (after stripping) | 0
+  | Aux or Meta data size | 0
+## PAGE 217
+[TABLE_CAPTION] Table 14-19  NAND ECU Detailed Configuration*
+[TABLE]
+  | Component |  | Value |  |  |  | 
+  | AU-MCRC parity size |  | 4 Byte |  |  |  | 
+  | Number of codewords per AU |  | 4 |  |  |  | 
+  | *If this configuration is not followed when burning images to NAND block0, the NAND download fails. |  |  |  |  |  | 
+  | Boot ROM supports only SLC NAND cell type. Bits [11:10] of GPIOPIN_LATCH_IN |  |  |  |  |  | (R1011510Ch
+  | [15:0]) are used to setup the NAND as shown in Table 14-20. |  |  |  |  |  | 
+  | Table 14-20GPIOPIN_LATCH_IN(R1011510Ch[15:0]) NAND Configuration |  |  |  |  |  | 
+  | Function | Bits |  | 0h | 1h | 2h | 3h
+  | NAND Device Mode | 11:10 |  | Async | Toggle1 | Toggle2 | Reserved
+  | The BHR header used in the NAND download path differs from other download paths. This |  |  |  |  |  | 
+  | header always uses 4 bytes checksum, so the checksize byte (byte 2) is used to define the |  |  |  |  |  | 
+  | boot target bit map as follows: Bit[0]: CPU0 Bit[1]: CPU1 Bit[2]: CPU2 Bit[4]: EROM |  |  |  |  |  | 
+  | Note:If the destination address of the NAND downloading file is in the SPM, then it can only be set to |  |  |  |  |  | 
+  | R1B20E000h or above. |  |  |  |  |  | 
+## PAGE 218
+[PARA] Figure 14-11 shows the simple NAND download process.
+[FIG_CAPTION] Figure 14-11  NAND Download Process
+[FIGURE img/fig_p0218_106.png]
+## PAGE 219
+[H2] 14.13Reboot to Safe Mode
+[PARA] The Boot ROM code supports a method by which the firmware can force the reboot of the system (SOC) from the same or a different boot media than the media for which the bootstrap pins are configured. Forcing reboot to safe mode may be triggered by the firmware when something is wrong in the firmware's system data (a fatal condition to firmware). If the firmware is still active and is able to process commands from another interface, the host may also request safe mode. However the request must be authenticated by the firmware.
+[PARA] This reboot mechanism should ultimately be authorized by the firmware, and assumes that the firmware is covered by the original root of trust boot checking. The host should not be able to directly trigger safe mode but can only make a request to the firmware to trigger it.
+[PARA] When the firmware wants to trigger safe mode, it must go through the following sequence:
+[PARA] 1.Write toStorage 0 (General Purpose)(R10113084h) the following signature: 0xA0B0C0D0 2.Write toStorage 1 (General Purpose)(R10113088h) the boot media value to override after booting to safe mode. The following values are supported:
+[BULLET] 1h:UART download
+[BULLET] 2h:PCIe. (NVMe vs. SATA is determined by bit 21 ofTestpin Latched Input
+[BULLET] (R1011510Ch)), which latches the value of.
+[PARA] PIN_SATA_PCIE_N
+[PARA] 3.Firmware must then write to(R10115090h[31]) to force the Boot ROM to boot
+[PARA] WARM_RST_FW
+[PARA] again.
+[PARA] Upon restart, the Boot ROM performs normal boot sequence and continues to first check low-power mode resume sequences. Once in main c-code, the Boot ROM checksStorage 0 (General Purpose)(R10113084h) for the safe mode signature 0xA0B0C0D0. If it matches, Boot ROM overrides the value of boot straps with the value fromStorage 1 (General Purpose)(R10113088h) bits [2:0].
+[PARA] It is the responsibility of the firmware to clearStorage 0 (General Purpose)(R10113084h) to deactivate the safe mode.

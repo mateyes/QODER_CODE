@@ -1,0 +1,249 @@
+## PAGE 284
+[H1] INTER-PROCESSOR COMMUNICATION
+[PARA] The inter-processor communication (IPC) block provides support for improving communication among multiple CPUs.
+[PARA] The IPC block is a combination of registers and interrupt sources on the memory map. There are three kinds of registers:
+[BULLET] Descriptor registers for messages
+[BULLET] Control registers to configure associated descriptors
+[BULLET] Interrupt-related registers
+[PARA] Each descriptor can be used as a message itself or as a log for requests. Any change to a descriptor may trigger the associated interrupt, depending on the configuration for that descriptor.
+[PARA] Figure 21-1 shows an overview of the IPC block.
+[FIG_CAPTION] Figure 21-1  IPC Block Overview
+[FIGURE img/fig_p0284_325.png]
+## PAGE 285
+[PARA] Table 21-1 lists the IPC registers.
+[TABLE_CAPTION] Table 21-1  Interprocessor Communication Registers
+[TABLE]
+  | Descriptor 00 | Descriptor Registers | Descriptor 00 Control | Control Registers | CPU 0 Interrupt | CPU 0 | Interrupt-Related Registers CPU 1 Interrupt | CPU 1 | CPU 2 Interrupt | CPU 2
+  | (R10114100h) |  | (R10114080h) |  | Pending Clear (R10114000h) |  | Pending Clear (R10114004h) |  | Pending Clear (R10114008h) | 
+  | Descriptor 01 |  | Descriptor 01 Control |  | CPU 0 Interrupt |  | CPU 1 Interrupt |  | CPU 2 Interrupt | 
+  | (R10114104h) |  | (R10114084h) |  | Mask Clear (R10114020h) CPU 0 Interrupt Mask Set (R10114030h) |  | Mask Clear (R10114024h) CPU 1 Interrupt Mask Set (R10114034h) |  | Mask Clear (R10114028h) CPU 2 Interrupt Mask Set (R10114038h) | 
+  | Descriptor 31 |  | Descriptor 31 Control |  | CPU 0 Interrupt |  | CPU 1 Interrupt |  | CPU 2 Interrupt | 
+  | (R1011417Ch) |  | (R101140FCh) |  | Enable Clear (R10114040h) CPU 0 Interrupt Enable Set (R10114050h) |  | Enable Clear (R10114044h) CPU 1 Interrupt Enable Set (R10114054h) |  | Enable Clear (R10114048h) CPU 2 Interrupt Enable Set (R10114058h) | 
+## PAGE 286
+[H2] 21.1Descriptor Modes
+[PARA] The firmware can choose an operating mode for each associated descriptor. The selected mode determines the format of the associated descriptor.
+[PARA] The modes are as follows:
+[BULLET] Signal Mode
+[BULLET] Call-back Mode
+[PARA] 21.1.1Signal Mode
+[PARA] In Signal mode, the format foris {}.
+[PARA] DESC_nMESSAGE[31:0]
+[PARA] If any CPU enables an interrupt for, then when any CPU writes any value to the
+[PARA] DESC_n
+[PARA] DESC_n, the corresponding interrupt pending bit of the associated CPU is set.
+[PARA] Figure 21-2 and Figure 21-3 show examples of two ways to configure the IPC block in Signal mode.
+[FIG_CAPTION] Figure 21-2  Example of Pipes Among Three CPUs
+[FIGURE img/fig_p0286_313.png]
+## PAGE 287
+[FIG_CAPTION] Figure 21-3  Example of Shared Queues between Two CPUs
+[FIGURE img/fig_p0287_87.png]
+## PAGE 288
+[PARA] 21.1.2Call-back Mode
+[PARA] In Call-back mode, the format foris {}
+[PARA] DESC_nMESSAGE[31:2], CPU_ID[1:0]
+[PARA] In this mode,is the target CPU ID to receive interrupts whenis read.
+[PARA] CPU_IDDESC_n
+[PARA] If any CPU enables an interrupt for, then when any CPU writes any value to,
+[PARA] DESC_nDESC_n
+[PARA] the corresponding interrupt pending bit of the associated CPU is set.
+## PAGE 289
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK
+## PAGE 290
+[H1] INTER-PROCESSOR COMMUNICATION FIFO
+[PARA] This chapter contains the following sections:
+[BULLET] Overview
+[BULLET] Basic Operation
+## PAGE 291
+[H2] 22.1Overview
+[PARA] The IPC FIFO module allows for fast communication between processors. The processors communicate via an AXI to AHB bus matrix to six FIFOs. The processor writing the message is the producer, and the processor reading the message is the consumer. To support full duplex mode, two IPC FIFOs are used between two processors: one to transmit, and one to receive. To simultaneously support all three processors communicating with each other, three pairs of IPC FIFOs are required.
+[PARA] Figure 22-1 shows the IPC FIFO block overview.
+[FIG_CAPTION] Figure 22-1  IPC FIFO Block Overview
+[FIGURE img/fig_p0291_212.png]
+## PAGE 292
+[H2] 22.2Basic Operation
+[PARA] Basic operation consists of a processor writing a message to the IPC FIFO, and another processor reading the message. To write a message, the producer writes to Offset 60h. The consumer reads the message at Offset 80h.
+[PARA] Access to the IPC is via an AXI to AHB bus matrix.
+[PARA] Table 22-1 shows the bus matrix, which contains six distinct address spaces.
+[TABLE_CAPTION] Table 22-1  Processor Base Address Map
+[TABLE]
+  | Target | Address Space | Target
+  | CPU 0 | R14000000h | IPC FIFO 0 (non-Consumer Reg)
+  | CPU 1 | R14001000h | IPC FIFO 0 (Consumer Reg)
+  | CPU 0 | R14000000h | IPC FIFO 1 (Consumer Reg)
+  | CPU 1 | R14001000h | IPC FIFO 1 (non-Consumer Reg)
+  | CPU 0 | R14002000h | IPC FIFO 2 (non-Consumer Reg)
+  | CPU 2 | R14003000h | IPC FIFO 2 (Consumer Reg)
+  | CPU 0 | R14002000h | IPC FIFO 3 (Consumer Reg)
+  | CPU 2 | R14003000h | IPC FIFO 3 (non-Consumer Reg)
+  | CPU 1 | R14004000h | IPC FIFO 4 (non-Consumer Reg)
+  | CPU 2 | R14005000h | IPC FIFO 4 (Consumer Reg)
+  | CPU 1 | R14004000h | IPC FIFO 5 (Consumer Reg)
+  | CPU 2 | R14005000h | IPC FIFO 5 (non-Consumer Reg)
+  | To simplify the logic, the 6 IPC FIFOs have been pre-mapped to work between each CPU |  | 
+  | pair as follows: IPCF FIFO 0 and 1 are used between CPU0 and CPU1 IPCF FIFO 2 and 3 are used between CPU0 and CPU2 IPCF FIFO 4 and 5 are used between CPU1 and CPU2 |  | 
+  | The Table 22-1 shows the address mapping when a producer CPU is exchanging a message |  | 
+  | with a consumer CPU. For example, if CPU0 (Producer) wishes to write a message to CPU1 |  | 
+  | (Consumer) using FIFO 0; CPU0 uses base address 0x1400_0000 to access all the |  | 
+  | non-Consumer registers; and CPU1 reads from the base address 0x1400_1000, and its |  | 
+  | corresponding Consumer registers for the message data. If CPU1 (Producer) wants to return |  | 
+  | a message to CPU0 (Consumer) using FIFO 1; CPU1 writes to the base address |  | 
+  | 0x1400_1000 to access all non-Consumer registers. Then, CPU0 reads from base address |  | 
+  | 0x1400_0000 and its corresponding Consumer registers for the message data. 22.2.1Interrupts |  | 
+  | The interrupts are routed so each processor sees four interrupts from four IPCF FIFOs. For |  | 
+  | example: CPU0 can see interrupts from IPCF FIFO 0, 1, 2, and 3. |  | 
+## PAGE 293
+[BULLET] CPU1 can see interrupts from IPCF FIFO 0, 1, 4, and 5.
+[BULLET] CPU2 can see interrupts from IPCF FIFO 2, 3, 4 and 5.
+[PARA] Of the four interrupts seen from each FIFO, two are from the producer status, and two are from the consumer status.
+[PARA] 22.2.2Register Access
+[PARA] This section contains the following access information:
+[BULLET] Producer Processor
+[BULLET] Consumer Processor
+[PARA] 22.2.2.1Producer Processor
+[PARA] The producer processor has access to all registers that are not IPCF Consumer specific
+[PARA] registers.(R14000000h[0]) must be set before any memory access can occur.
+[PARA] IPCF_FIFO_EN
+[PARA] For the producer processor, the status of the FIFO can be found in theIPC FIFO Producer Status(R14000004h). If any of the bits in this register are active and unmasked, then an interrupt is driven to the interrupt controller. The producer status register is controlled by the following fields:
+[BULLET] IPCF_P_LO_WATERMARK(R1400000Ch[31:0])
+[BULLET] IPCF_P_HI_WATERMARK(R14000010h[31:0])
+[BULLET] IPCF_P_FULL_LEVEL(R14000014h[31:0])
+[PARA] Note:Each FIFO can be adjusted as necessary by the producer processor.
+[PARA] 22.2.2.2Consumer Processor
+[PARA] The consumer processor has access to the following registers:
+[BULLET] IPC FIFO Consumer Status(R14000030h)
+[BULLET] IPC FIFO Consumer Number FIFO Entries(R14000038h)
+[BULLET] IPC FIFO Consumer Status Mask(R1400003Ch)
+[BULLET] IPC FIFO Consumer Low Watermark(R14000040h)
+[BULLET] IPC FIFO Consumer High Watermark(R14000044h)
+[BULLET] IPC FIFO Consumer Full Level(R14000048h)
+[BULLET] IPC FIFO Consumer Read Data(R14000080h)
+[PARA] The consumer processor status can be found inIPC FIFO Consumer Status(R14000030h). The consumer processor status register is controlled by the following fields:
+[BULLET] IPCF_C_LO_WATERMARK(R14000040h[31:0])
+[BULLET] IPCF_C_HI_WATERMARK(R14000044h[31:0])
+[BULLET] IPCF_C_FULL_LEVEL(R14000048h[31:0])
+## PAGE 294
+[H1] VECTORED INTERRUPT CONTROLLER
+[PARA] This chapter contains the following sections
+[BULLET] Vectored Interrupt Controller Overview
+[BULLET] Vectored Interrupt Controller Description
+## PAGE 295
+[H2] 23.1Vectored Interrupt Controller Overview
+[PARA] This section describes the interrupts and exceptions for CPU0, CPU1, and CPU2. Although each CPU has a separate control agent, the operation is the same for each CPU.
+[PARA] Table 23-1 shows the interrupts for 88SS1321
+[TABLE_CAPTION] Table 23-1  88SS1321 Interrupts
+[TABLE]
+  | CPU0 | CPU1 | CPU2
+  | [0] FLASH_int | [0] FLASH_int | [0] FLASH_int
+  | [1] MC6_int | [1] MC6_int | [1] MC6_int
+  | [2] NVME_int | [2] NVME_int | [2] NVME_int
+  | [3] PCIe Core Int | [3] PCIe Core Int | [3] PCIe Core Int
+  | [4] PCIe PHY Int | [4] PCIe PHY Int | [4] PCIe PHY Int
+  | [5] I2C_int | [5] I2C_int | [5] I2C_int
+  | SMBUS_int | SMBUS_int | SMBUS_int
+  | [6] DMA_int | [6] DMA_int | [6] DMA_int
+  | DMA_CMD1_int | DMA_CMD1_int | DMA_CMD1_int
+  | [7] FIFO1_P_int | [7] FIFO0_P_int | [7] FIFO2_P_int
+  | IPC_PIPE0_int | IPC_PIPE0_int | IPC_PIPE0_int
+  | [8] FIFO1_C_int | [8] FIFO0_C_int | [8] FIFO2_C_int
+  | IPC_PIPE1_int | IPC_PIPE1_int | IPC_PIPE1_int
+  | [9] FIFO3_P_int | [9] FIFO5_P_int | [9] FIFO4_P_int
+  | IPC_PIPE2_int | IPC_PIPE2_int | IPC_PIPE2_int
+  | [10] FIFO3_C_int | [10] FIFO5_C_int | [10] FIFO4_C_int
+  | IPC_PIPE3_int | IPC_PIPE3_int | IPC_PIPE3_int
+  | [11] CPU0_COMRX_int | [11] CPU0_COMRX_int | [11] CPU0_COMRX_int
+  | CPU0_COMTX_int | CPU0_COMTX_int | CPU0_COMTX_int
+  | [12] CPU1_COMRX_int | [12] CPU1_COMRX_int | [12] CPU1_COMRX_int
+  | CPU1_COMTX_int | CPU1_COMTX_int | CPU1_COMTX_int
+  | [13] CPU2_COMRX_int | [13] CPU2_COMRX_int | [13] CPU2_COMRX_int
+  | CPU2_COMTX_int | CPU2_COMTX_int | CPU2_COMTX_int
+  | [14] Reserved | [14] Reserved | [14] Reserved
+  | [15] WDT_int | [15] WDT_int | [15] WDT_int
+  | AXI_WDT_int | AXI_WDT_int | AXI_WDT_int
+  | [16] FIFO4_C_int | [16] Reserved | [16] Reserved
+  | [17] FIFO5_C_int | [17] FIFO5_C_int | [17] FIFO5_C_int
+  | [18] BCM_int | [18] BCM_int | [18] BCM_int
+  | [19] ESATA_int | [19] ESATA_int | [19] ESATA_int
+  | [20] UART_RX_int | [20] UART_RX_int | [20] UART_RX_int
+## PAGE 296
+[TABLE_CAPTION] Table 23-1  88SS1321 Interrupts(continued)
+[TABLE]
+  | CPU0 | CPU1 | CPU2
+  | [21] UART_TX_int | [21] UART_TX_int | [21] UART_TX_int
+  | [22] CDM_int | [22] CDM_int | [22] CDM_int
+  | [23] SDP0_int | [23] SDP0_int | [23] SDP0_int
+  | SDP2_int | SDP2_int | SDP2_int
+  | SDP3_int | SDP3_int | SDP3_int
+  | [24] TIMER0_int | [24] TIMER0_int | [24] TIMER0_int
+  | [25] PCIE_V_RST_N_X4_int | [25] PCIE_V_RST_N_X4_int | [25] PCIE_V_RST_N_X4_int
+  | [26] Reserved | [26] Reserved | [26] Reserved
+  | [27] ALL_TESTPIN_int | [27] ALL_TESTPIN_int | [27] ALL_TESTPIN_int
+  | [28] TSEN_int | [28] TSEN_int | [28] TSEN_int
+  | [29] SSDC_int | [29] SSDC_int | [29] SSDC_int
+  | STC_N_int | STC_N_int | STC_N_int
+  | PCIE_V_RST_N_int | PCIE_V_RST_N_int | PCIE_V_RST_N_int
+  | [30] PLN_int | [30] PLN_int | [30] PLN_int
+  | [31] AON_int | [31] AON_int | [31] AON_int
+  | (Esata_Aon_int) | (Esata_Aon_int) | (Esata_Aon_int)
+[PARA] Table 23-2 describes the interrupt sources for 88SS1321.
+[TABLE_CAPTION] Table 23-2  88SS1321 Interrupt Source Description
+[TABLE]
+  | Interrupt | Description
+  | [0] FLASH_int | Flash Interrupt
+  | MC6_int | DDR4 Interrupt
+  | [2] NVME_int | NVMe Interrupt
+## PAGE 297
+[TABLE_CAPTION] Table 23-2  88SS1321 Interrupt Source Description(continued)
+[TABLE]
+  | Interrupt | Description |  |  |  | 
+  | [3] PCIe Core Int CFG_VPD_INT CFG_VPD_INT_MASK DPA_SUBSTATE_UPDATE DPA_SUBSTATE_UPDATE_MASK CFG_LINK_EQ_REQ_INT CFG_LINK_EQ_REQ_INT_MASK | Merged Interrupt from PCIe Core Interrupt status and mask fields: •PCIe Core Error Status 0(R100800D4h) •PCIe Core Error Enable(R100800D8h) • • • • • • | (R100800A8h[30]) | (R100800ACh[30]) | (R100800A8h[16]) (R100800A8h[13]) | (R100800ACh[16]) (R100800ACh[29])
+  | [4] PCIe PHY Int | Interrupt from PCIe PHY |  |  |  | 
+  | [5] I2C_int | I2C Interrupt |  |  |  | 
+  | SMBUS_int | SMBUS Interrupt |  |  |  | 
+  | [6] DMA_int | DMAC Interrupt |  |  |  | 
+  | DMA_CMD1_int | DMAC Command Queue Interrupt |  |  |  | 
+  | [7] FIFO0_P_int | IPC FIFO Interrupt |  |  |  | 
+  | IPC_PIPE0_int | IPC Interrupt |  |  |  | 
+  | [8] FIFO1_C_int | IPC FIFO Interrupt |  |  |  | 
+  | IPC_PIPE1_int | IPC Interrupt |  |  |  | 
+  | [9] FIFO2_P_int | IPC FIFO Interrupt |  |  |  | 
+  | IPC_PIPE2_int | IPC Interrupt |  |  |  | 
+  | [10] FIFO3_C_int | IPC FIFO Interrupt |  |  |  | 
+  | IPC_PIPE3_int | IPC Interrupt |  |  |  | 
+  | [11] CPU0_COMRX_int | CPU0 Interrupt |  |  |  | 
+  | CPU0_COMTX_int |  |  |  |  | 
+  | [12] CPU1_COMRX_int | CPU1 Interrupt |  |  |  | 
+  | CPU1_COMTX_int |  |  |  |  | 
+  | [13] CPU2_COMRX_int | CPU2 Interrupt |  |  |  | 
+  | CPU2_COMTX_int |  |  |  |  | 
+  | [14] Reserved | Reserved |  |  |  | 
+  | [15] WDT_int | Watchdog Timer Interrupt |  |  |  | 
+  | AXI_WDT_int | AXI Watchdog Timer Interrupt |  |  |  | 
+  | [16] FIFO4_C_int | IPC FIFO Interrupt |  |  |  | 
+  | [17] FIFO5_P_int | IPC FIFO Interrupt |  |  |  | 
+  | [18] BCM_int | BCM Interrupt |  |  |  | 
+  | [19] ESATA_int | ESATA Interrupt |  |  |  | 
+  | [20] UART_RX_int | UART Rx Interrupt |  |  |  | 
+  | [21] UART_TX_int | UART Tx Interrupt |  |  |  | 
+  | [22] CDM_int | CDM Interrupt |  |  |  | 
+## PAGE 298
+[TABLE_CAPTION] Table 23-2  88SS1321 Interrupt Source Description(continued)
+[TABLE]
+  | Interrupt | Description |  |  |  |  | 
+  | [23] SDP0_int | SDP Interrupt |  |  |  |  | 
+  | SDP2_int |  |  |  |  |  | 
+  | SDP3_int |  |  |  |  |  | 
+  | [24] TIMER0_int | Timer Interrupt |  |  |  |  | 
+  | [25] PCIE_V_RST_N_X4_inPCIe Port 0 (x4) PERST# Falling Edge Detection Interrupt |  |  |  |  |  | 
+  | t PERST_0_N_FDET PERST_0_N_FDET_EN | This interrupt status bit is mask bit is |  | (R10113074h[16]). | (R10113078h[16]), and the |  | 
+  | [26] Reserved | Reserved. |  |  |  |  | 
+  | [27] ALL_TESTPIN_int | All Test Pins Interrupt |  |  |  |  | 
+  | [28] TSEN_int | Temperature Sensor Interrupt |  |  |  |  | 
+  | [29] SSDC_int | SSDC Interrupt |  |  |  |  | 
+  | STC_N_int | STC Interrupt |  |  |  |  | 
+  | PCIE_V_RST_N_int PERST_0_N_L_EN PERST_0_N_H_EN | Merged interrupt for PERST# • • •PERST#0 Rising Edge Detection Interrupt: Status bit isPERST_0_N_RDET | PERST#0 Level Low Interrupt: Status bit is [10]), and the mask bit is PERST#0 Level High Interrupt: Status bit is [10]), and the mask bit is (R10113078h[11]), and the mask bit isPERST_0_N_RDET_EN (R10113074h[11]) |  | PERST_0_N (R10113074h[20]) PERST_0_N (R10113074h[10]) | (R10113078h (R10113078h | 
+  | [30] PLN_int | Power Loss Notification (PLN) interrupt when PLN input. |  |  | PIN_GPIO_AON_2 |  | is used as a
+  | [31] AON_int | ESATA AON Interrupt |  |  |  |  | 
+  | (ESATA_AON_int) |  |  |  |  |  | 
+## PAGE 299
+[H2] 23.2Vectored Interrupt Controller Description
+[PARA] For a description of the VIC, see theARM PrimeCell™ Vectored interrupt Controller (PL192) Technical Reference Manual.

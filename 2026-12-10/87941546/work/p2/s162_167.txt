@@ -1,0 +1,41 @@
+## PAGE 162
+[H1] CPU OVERVIEW
+[PARA] The ARMCortex-R5CPUmacrocell provides a complete high-performance processor subsystem, tightly coupled SRAM for instructions and data, a write buffer, and a high-speed Advanced Microprocessor Bus Architecture (AMBA®3) Advanced Extensible Interface (AXI) for level 2 (L2) master and slaves.
+[PARA] The ARM Cortex-R5 processor implements the ARMv7-R architecture.
+[PARA] For detailed information about the features and architecture of the ARM Cortex-R5 CPU, see theARM Cortex-R5 and Cortex-R5F Technical Reference Manual (ARM DDI 0363B)and the ARM Architecture Reference Manual, ARMv7-A and ARMv7-R edition (ARM DDI 0406B), respectively, available atwww.arm.com.
+[PARA] Figure 9-1 illustrates the chip-level CPU blocks.
+[FIG_CAPTION] Figure 9-1  CPU Blocks
+[FIGURE img/fig_p0162_300.png]
+## PAGE 163
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK
+## PAGE 164
+[H1] ROM ECC
+[PARA] This chapter consists of the following sections:
+[BULLET] Overview
+[BULLET] Error Reporting During Data Read and Instruction Prefetch
+## PAGE 165
+[H2] 10.1Overview
+[PARA] Error detection and correction features are implemented for ROM0, ROM1, and ROM 2. Based on the nature of the error in the memory, choose a proper mux width so the read back data cannot have more than one error bit. The 88SS1321 provides complete 1-bit error detection and correction for ROMs.
+[PARA] Choose the user bit length of each ECC scheme to fit the natural content of the ROMs. A bit length of 32 bits supports 32-bit boot code access.
+[PARA] Table 10-1 shows the configuration of register bits for ROM ECC.
+[TABLE_CAPTION] Table 10-1  ECC Configuration Bit for CPU Memory
+[TABLE]
+  | ECC | Settings | Registers | Default | After Boot-Up | Note
+  | ROMs [15]) | Decoder | CPU0_ROM_ECC_EN (R10115010h CPU1_ROM_ECC_EN (R10115020h[15]) CPU2_ROM_ECC_EN (R10115030h[15]) | On | On | If enabled, any 1-bit error can be detected, corrected, and returned.
+## PAGE 166
+[H2] 10.2Error Reporting During Data Read and Instruction Prefetch
+[PARA] This section describes how errors are reported by the hardware during data read and instruction prefetch from ROMs. Figure 10-1 illustrates the error reporting scheme.
+[FIG_CAPTION] Figure 10-1  Error Reporting Scheme During Instruction Prefetch
+[FIGURE img/fig_p0166_143.png]
+[PARA] The ROM ECC corrects the 1-bit errors. Table 10-2 shows how the hardware reports errors through registers.
+[TABLE_CAPTION] Table 10-2  ROM Error Reporting Scheme for Data Read and Instruction Prefetch
+[TABLE]
+  | Decoder | Value | Error | Correct- | Error | Abort | Result
+  | Enable? |  | Detected? | able? | Reported? | Enable? | 
+  | CPU0_ROM | 0 | N/A | N/A | No | N/A | Continue
+  | _ECC_EN | 1 | No | N/A | No | N/A | Continue
+  | (R10115010 |  |  |  |  |  | 
+  | h |  | Yes | Yes | Yes | N/A | Return corrected data and
+  | [15]) |  |  |  |  |  | continue CPU0_ROM_ECC_ERR (R10115010h[9]) and CPU0_ROM_ECC_CORR (R10115010h[8]) show the error status.
+## PAGE 167
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK

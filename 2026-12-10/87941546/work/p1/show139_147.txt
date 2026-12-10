@@ -1,0 +1,200 @@
+## PAGE 139
+[TABLE_CAPTION] Table 7-13  Input Slew Rate and Derating Factors*(continued)
+[TABLE]
+  | Input Slew Rate (V/ns) | 0.6 0.5 |  | Derating Value (ps) DQ 134 - | DQS 67 -
+  | *Derating factor is required when DQ slew rate is less than 1V/ns. |  |  |  | 
+  | 7.4.3 |  | NAND Sample Timing Budget |  | 
+[TABLE_CAPTION] Table 7-14  Write DQ, DQS Timing Budget*
+[TABLE]
+  | Parameter | 400 Mbps SetupHoldSetupHoldSetupHoldSetupHoldSetupHold TimeTimeTimeTimeTimeTimeTimeTimeTimeTime |  | 533 Mbps |  | 667 Mbps |  | 800 Mbps |  | 1200 Mbps |  | Units | Notes
+  | (1) Ideal Setup/Hold time | 1250 | 1250 | 937.5 | 937.5 | 750 | 750 | 625 | 625 | 416.5 | 416.5 | ps | Ideal quarter cycle
+  | (2) NAND PHY DQ/DQS Output85858585858585858585psMarvell Specification |  |  |  |  |  |  |  |  |  |  |  | 
+  | Skew |  |  |  |  |  |  |  |  |  |  |  | 
+  | (I/O and Package) |  |  |  |  |  |  |  |  |  |  |  | 
+  | (3) PI budget | 50 | 50 | 50 | 50 | 50 | 50 | 50 | 50 | 50 | 50 | ps | Refer to Marvell PCB Guidelines
+  | (4) Device Specification for Setup400400350350310310270270180180psRefer to ONFI/Toggle |  |  |  |  |  |  |  |  |  |  |  | 
+  | and Hold including Derating |  |  |  |  |  |  |  |  |  |  |  | Specifications
+  | Requirement |  |  |  |  |  |  |  |  |  |  |  | 
+  | Margins for SI = 1 - (2 + 3 + 4) |  |  |  |  |  |  |  |  |  |  | ps | 
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-15  Read DQ, DQS Timing Budget*
+[TABLE]
+  | Parameter 400 Mbps533 Mbps667 Mbps800 Mbps1200 Mbps |  | Setup Time + Hold Time |  |  |  | Units | Notes
+  | (1) Ideal Setup/Hold time | 2500 | 1875 | 1500 | 1250 | 833 | ps | Ideal half cycle
+  | (2) Device Output Loss |  |  |  | 625 | 423 | ps | Refer to ONFI/Toggle Specifications. Timing lost inside the device.
+  | (3) Setup + Hold Requirement of | 150 | 150 | 150 | 150 | 150 | ps | Marvell spec for setup + hold requirement
+  | NAND PHY |  |  |  |  |  |  | at input pins of NAND Controller/PHY
+  | (4) PI Requirement | 50 | 50 | 50 | 50 | 50 | ps | For non-ideal supply to pin of asic
+  | (5) Duty Cycle + Jitter | 50 | 50 | 50 | 50 | 50 | ps | Tjit (per)
+  | Requirement |  |  |  |  |  |  | 
+  | Margins for SI = 1 - (2 + 3 + 4 + 5) |  |  |  |  |  | ps | 
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  | 
+## PAGE 140
+[H2] 7.5DDR Interface Electrical Characteristics
+[PARA] This section contains the following subsections:
+[BULLET] 0.6V, 1.1V, and 1.2V, Operating Points
+[BULLET] AC Timing Parameters
+[PARA] Note:The values provided in this section are for reference only. Actual values will be confirmed and provided after matrix parts characterizations.
+[PARA] 7.5.10.6V, 1.1V, and 1.2V, Operating Points
+[TABLE_CAPTION] Table 7-16  LPDDR4X Input, Output, and I/O Pins DC/AC Operating Conditions*
+[TABLE]
+  | Parameter | Symbol |  | Condition |  |  | Min |  | Typ |  | Max | Unit
+  | DDR I/O Supply 1 | VDD_DRV |  |  |  |  | 0.57 |  | 0.6 |  | 0.65 | V
+  | DDR I/O Supply 2 | VDDQMIO |  |  |  |  | 1.06 |  | 1.1 |  | 1.17 | V
+  | Single Ended Input Low | V IL(DC) | † |  |  |  | -0.3 |  |  | VREF - 0.75 |  | V
+  | Level |  |  |  |  |  |  |  |  |  |  | 
+  | Single Ended Input High | V IH(DC) | * |  |  | VREF + 0.75 |  |  |  | VDDQMIO |  | V
+  | Level |  |  |  |  |  |  |  |  |  |  | 
+  | Differential Input Low Level | V DIL(AC) | * |  |  |  |  |  |  |  | -0.150 | V
+  | Differential Input High Level | V DIH(AC) | * |  |  |  | 0.150 |  |  |  | ‡ | V
+  | Reference voltage for DQ, | V ref |  |  |  |  |  | VREF VDAC Tuning |  |  |  | V
+  | DM input |  |  |  |  |  |  |  |  |  |  | 
+  | Output Low Level | V OL |  | I OL | = 0.1 mA |  |  |  |  | VDDQMIO | 0.1 × | V
+  | Output High Level | V OH |  | I OH | = -0.1 mA | VDDQMIO | 0.9 × |  |  |  |  | V
+  | Pin Capacitance | Cpin |  |  |  |  |  |  |  |  | 3.5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  |  |  | 
+  | †Specified at max drive strength. |  |  |  |  |  |  |  |  |  |  | 
+  | ‡If max and min requirements of single ended signals spec are within limits (VIL, VIH), then these are N/A. |  |  |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-17  DDR4 Input, Output, and I/O Pins DC/AC Operating Conditions*
+[TABLE]
+  | Parameter | Symbol |  | Condition |  | Min | Typ |  | Max | Unit
+  | DDR supply | VDDQMIO |  |  |  | 1.14 | 1.2 |  | 1.26 | V
+  | Single Ended Input Low | V IL(DC) | † |  |  | -0.3 |  | VREF - 0.100 |  | V
+  | Level |  |  |  |  |  |  |  |  | 
+  | Single Ended Input High | V IH(DC) | * |  | VREF + 0.100 |  |  | VDDQMIO |  | V
+  | Level |  |  |  |  |  |  |  |  | 
+  | Differential Input Low Level | V DIL(AC) | * |  |  |  |  |  | -0.2 | V
+  | Differential Input High Level | V DIH(AC) | * |  |  | 0.2 |  |  | ‡ | V
+## PAGE 141
+[TABLE_CAPTION] Table 7-17  DDR4 Input, Output, and I/O Pins DC/AC Operating Conditions*(continued)
+[TABLE]
+  | Parameter |  | Symbol | Condition |  | Min |  | Typ | Max | Unit
+  | Reference voltage for DQ, |  | V ref |  |  |  | VREF VDAC Tuning |  |  | V
+  | DM input |  |  |  |  |  |  |  |  | 
+  | Output Low Level VDDQMIO |  | V OL | I OL | = 0.1 mA |  |  |  | 0.1 × | V
+  | Output High Level VDDQMIO |  | V OH | I OH | = -0.1 mA | 0.9 × |  |  |  | V
+  | Pin Capacitance |  | Cpin |  |  |  |  |  | 3.5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  | 
+  | †Specified at max drive strength. |  |  |  |  |  |  |  |  | 
+  | ‡If max and min requirements of single ended signals spec are within limits (VIL, VIH), then these are N/A. |  |  |  |  |  |  |  |  | 
+  | 7.5.2 | AC Timing Parameters |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-18  Standard Input, Output, and I/O-Pin AC Operating Conditions*
+[TABLE]
+  | Parameter | Symbol |  | Min | Typ | Max | Unit
+  | IO Capacitance, all standard I/O pins |  | C IO |  |  | 3.5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  | 
+  | Figure 7-3 shows the differential clock. |  |  |  |  |  | 
+[FIG_CAPTION] Figure 7-3  Differential Clock
+[FIGURE img/fig_p0141_402.png]
+[TABLE_CAPTION] Table 7-19  Clock Parameters*
+[TABLE]
+  | Parameter | Symbol |  |  | Min | Typ |  | Max | Unit
+  | Differential Clock Crossover Point Relative to Ground |  | V X | 0.45 × VDDQ |  |  | 0.55 × VDDQ |  | V
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  | 
+## PAGE 142
+[PARA] Figure 7-4 shows the SDRAM DQ to DQS write skew.
+[FIG_CAPTION] Figure 7-4  SDRAM DQ to DQS Write Skew
+[FIGURE img/fig_p0142_106.png]
+[PARA] Figure 7-5 shows the CLK to address command write skew.
+[FIG_CAPTION] Figure 7-5  SDRAM CLK to Address Command Write Skew
+[FIGURE img/fig_p0142_233.png]
+[PARA] Figure 7-6 shows the DQS to CLK write skew.
+[FIG_CAPTION] Figure 7-6  SDRAM DQS to CLK Write Skew
+[FIGURE img/fig_p0142_343.png]
+[PARA] Figure 7-7 shows the SDRAM DQ to DQS read skew.
+[FIG_CAPTION] Figure 7-7  SDRAM DQ to DQS Read Skew
+[FIGURE img/fig_p0142_454.png]
+[PARA] Table 7-20 shows the DDR4 timing specifications for 1200 MHz clock at 2400 Mbps (VDDQ = 1.2V).
+[TABLE_CAPTION] Table 7-20  DDR4 Timing Specifications for 1200 MHz Clock at 2400 Mbps (VDDQ = 1.2V)*
+[TABLE]
+  | Parameter | Symbol | Min | Typ | Max | Unit
+  | Clock Cycle Time (average) | t CK |  | 0.833 |  | ns
+  | CLK Jitter at output pin (1 per Jitter) | t CKJit(per) | -50 |  | 50 | ps
+  | Clock Width Low Level | t CL | 0.48 |  | 0.52 | tCK
+  | Clock Width High Level | t CH | 0.48 |  | 0.52 | tCK
+## PAGE 143
+[TABLE_CAPTION] Table 7-20  DDR4 Timing Specifications for 1200 MHz Clock at 2400 Mbps (VDDQ = 1.2V)*
+[TABLE]
+  | Parameter | Symbol |  |  |  | Min | Typ |  | Max | Unit
+  | Duty Cycle at output pin | t CK_DC |  |  |  | 48 |  |  | 52 | %
+  | DQ Write Valid Window Timing Window (t(avg/2)) CK | tdiVWmc†† |  |  |  | TBD |  |  |  | UI =
+  | DQ Write Valid Window Voltage Swing | VdiVWmc*† |  |  |  | 0.5 |  |  |  | mV
+  | CA Write Valid Window Timing Window (t(avg/2)) CK | tclVWmc*† |  |  |  | TBD |  |  |  | UI =
+  | CA Write Valid Window Voltage Swing | VclVW*† |  |  |  | 0.5 |  |  |  | 
+  | Skew between Differential Clock and DQS | t DQSSmc |  | * |  | -0.1 |  |  | 0.1 | t CK
+  | Read Setup Requirement | t SUmc | ‡** |  |  |  |  | tDQSDLL - 0.2 | UI | ns
+  | Read Hold Requirement | t HDmc | † |  | tDQSDLL + 0.2 | UI |  |  |  | ns
+  | Read Rx Mask Voltage Swing | VdiVWmc†† |  |  |  | 136 |  |  |  | mV
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  | 
+  | †Timing specified to reference load (as per JEDEC DDR4 load of Rtt = 50Ω to VTT=VDDQ). |  |  |  |  |  |  |  |  | 
+  | ‡The setup and hold timing is for reference slew rate of 1 V/ns for DQ and 2 V/ns for DQS (diff). |  |  |  |  |  |  |  |  | 
+  | **tDQSDLL is the optimal setting for DQS delay obtained by DLL training. |  |  |  |  |  |  |  |  | 
+  | ††Input read timing referenced to Rx Mask for DQ and crossing point for differential DQSp/n |  |  |  |  |  |  |  |  | 
+  | Notes: |  |  |  |  |  |  |  |  | 
+[BULLET] Drive strength reference setting for timing for calibrated setting for PAD IO driver and drive
+[BULLET] strength of 40.
+[PARA] Ω
+[BULLET] Write and Read timings assume training has been done in firmware.
+## PAGE 144
+[H2] 7.6Low-voltage Detector Electrical Specifications
+[PARA] Table 7-21 describes the LVD module electrical specifications.
+[TABLE_CAPTION] Table 7-21  LVD Module Electrical Specifications
+[TABLE]
+  | Parameter | Symbol | Minimum Typical |  | Maximum | Units
+  | Analog ground range | AVSS |  |  | 1 | mV
+  | Analog supply range | AVDD | 1.16 | 1.8 | 1.98 | V
+  | Digital supply range | DVDD | 0.55 | 0.8 | 0.88 | V
+  | Temperature range | Temp | -40 | 55 | 125 | °C
+  | 2.5V detecting channel input | VDD25_ISET | 0 | 2.5 | 2.75 | V
+  | 1.8V detecting channel input | VDD18_ISET | 0 | 1.8 | 1.98 | V
+  | 1.2V detecting channel input | VDD12_ISET | 0 | 1.2 | 1.32 | V
+  | 0.8V detecting channel input | VDD08_ISET | 0 | 0.8 | 0.88 | V
+## PAGE 145
+[H2] 7.7PCIe Interface Electrical Characteristics
+[PARA] This section details the PCIe REFCLK differential parameters.
+[TABLE_CAPTION] Table 7-22  PCIe REFCLK DC Specifications and AC Timing Requirements
+[TABLE]
+  | Parameter |  |  |  | Symbol | 100 MHz Input Min | Max | Unit | Notes
+  | Rising Edge Rate |  |  |  | Rising Edge Rate | 0.6 | 4.0 | V/ns | 2, 3
+  | Falling edge Rate |  |  |  | Falling edge Rate | 0.6 | 4.0 | V/ns | 2, 3
+  | Differential Input High Voltage |  |  |  | V IH | +150 |  | mV | 2
+  | Differential Input Low Voltage |  |  |  | V IL |  | -150 | mV | 2
+  | Absolute Crossing Point Voltage |  |  |  | V CROSS | +250 | +550 | mV | 1, 4, 5
+  | Variation of V | CROSS |  | over All Rising Clock Edges | V CROSS DELTA |  | +140 | mV | 1, 4, 9
+  | Ring-back Voltage Margin |  |  |  | V RB | -100 | +100 | mV | 2, 12
+  | Time before V | RB | Is Allowed |  | T STABLE | 500 |  | ps | 2, 12
+  | Average Clock Period Accuracy |  |  |  | T PERIOD AVG | -300 | +2800 | ppm | 2, 10, 13
+  | Absolute Period (including Jitter and Spread |  |  |  | T PERIODABS | 9.847 | 10.203 | ns | 2, 6
+  | Spectrum modulation) |  |  |  |  |  |  |  | 
+  | Cycle to Cycle Jitter |  |  |  | T CCJITTER |  | 150 | ps | 2
+  | Absolute Max Input Voltage |  |  |  | V MAX |  | +1.15 | V | 1, 7
+  | Absolute Min Input Voltage |  |  |  | V MIN |  | -0.3 | V | 1, 8
+  | Duty Cycle |  |  |  | Duty Cycle | 40 | 60 | % | 2
+  | Rising Edge Rate (REFCLK+) to Falling Edge |  |  |  | Rise-Fall |  | 20 | % | 1, 14
+  | Rate (REFCLK-) Matching |  |  |  | Matching |  |  |  | 
+  | Clock Source DC Impedance |  |  |  | Z C-DC | 40 | 60 | Ω | 1, 11
+  | Notes:1.Measurement taken from single ended waveform. |  |  |  |  |  |  |  | 
+[PARA] 2.Measurement taken from differential waveform. 3.Measured from -150 mV to +150 mV on the differential waveform 9derived from REFCLK+ minus REFCLK-). The signal must be monotonic through the measurement region for rise and fall time. The 300 mV measurement window is centered on the differential zero crossing. 4.Measured at crossing point where the instantaneous voltage value of the rising edge of REFCLK+ equals the falling edge of REFCLK-. 5.Refers to the total variation from the lowest crossing point to the highest regardless of which edge is crossing. 6.Defines the absolute minimum or maximum instantaneous period. This includes cycle to cycle jitter, relative PPM tolerance, and spread spectrum modulation. 7.Defined as the maximum instantaneous voltage included overshoot. 8.Defined as the minimum instantaneous voltage included undershoot. 9.Defined as the total variation of all crossing voltages of Rising REFCLK+ and Falling REFCLK-. This is the maximum allowed variance in VCROSS for any particular system. 10. Refer to the PCI Express Base Specification, for information regarding PPM considerations. (Continued)
+## PAGE 146
+[PARA] 11. System board compliance measurements must use the test load card. REFCLK+ and REFCLK- are to be measured at the load capacitors CL. Single ended probes must be used for measurements requiring single ended measurements. Either single ended probes with math or differential probe can be used for differential measurements. Test load CL = 2 pF. 12. TSTABLE is the time the differential clock must maintain a minimum ±150 mV differential voltage after rising/falling edges before it is allowed to droop back into the VRB ±100 mV differential range. 13. PPM refers to parts per million and is a DC absolute period accuracy specification. 1 PPM is 1/1,000,000th of 100.000000 MHz exactly or 100 Hz. For 300 PPM, then we have an error budget of 100 Hz/PPM * 300 PPM = 30 kHz. The period is to be measured with a frequency counter with measurement window set to 100 ms or greater. The ±300 PPM applies to systems that do not employ Spread Spectrum Clocking, or that use common clock source. For systems employing Spread Spectrum Clocking, there is an additional 2,500 PPM nominal shift in maximum period resulting from the 0.5% down spread resulting in a maximum average period specification of +2,800 PPM. 14. Matching applies to rising edge rate for REFCLK+ and falling edge rate for REFCLK-. It is measured using a ±75 mV window centered on the median cross point where REFCLK+ rising meets REFCLK- falling. The median cross point is used to calculate the voltage thresholds the oscilloscope is to use for the edge rate calculations. The Rise Edge Rate of REFCLK+ should be compared to the Fall Edge Rate of REFCLK-; the maximum allowed difference should not exceed 20% of the slowest edge rate.
+## PAGE 147
+[H2] 7.8Thermal Data
+[PARA] It is recommended to read the noteAN-63 Thermal Management for Selected Marvell Products(Document Number MV-S300281-00) and theThetaJC, ThetaJA, and Temperature Calculations White Paper, available from Marvell, before designing a system. These documents describe the basic understanding of thermal management of integrated circuits (ICs) and provide guidelines to ensure operating conditions for Marvell products.
+[PARA] Table 7-23 provides the thermal data for the 88SS1321. The simulation was performed on parts mounted on a JEDEC four-layer PCB.
+[TABLE_CAPTION] Table 7-23  Package Thermal Data*
+[TABLE]
+  | Parameter | Definition | Value
+  | θ | Thermal Resistance: Junction-to-ambient | 23.20
+  | JA | θ= (Tj – Ta)/P JA | 
+  | θ | Thermal Resistance: Junction-to-case | 3.80
+  | JC | θ= (Tj – Tc)/P JC | 
+  | θ | Thermal Resistance: Junction-to-board | 10.50
+  | JB | θ= (Tj – Tb)/P JB | 
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  | 
+  | Note:Tj = Maximum junction temperature; Ta = Ambient or environment temperature; P = Total input |  | 
+  | power. |  | 
+  | Note:Regardless of any specified maximum frequencies in this document, the junction temperature |  | 
+  | () of the device must not exceed the specified maximum limit. Users are responsible for the |  | 
+  | Tj |  | 
+  | requirements of their particular application. The parameter is affected by various VDD rails, clock |  | 
+  | frequencies, workload, and thermal characteristics of the design. |  | 

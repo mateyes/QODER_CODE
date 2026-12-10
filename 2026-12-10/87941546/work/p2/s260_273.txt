@@ -1,0 +1,309 @@
+## PAGE 260
+[H2] 18.5Interrupt Logic
+[PARA] The DMAC contains four types of interrupt logics. There are 13 total interrupt sources represented byInterrupt Control(R1410A0ACh) bits [12:0], which can be cleared by writing the respective field to 1h. These fields are masked and ORed to generate the DMAC interrupt outputs described in Table 18-2.
+[TABLE_CAPTION] Table 18-2  DMAC Interrupt Outputs
+[TABLE]
+  | Interrupt OutputRelated Fields int_done |  | DMA_DONE_INT | (R1410A0ACh[0]) |  |  |  | 
+  | int_cmd1 |  | DMA_DONE_ERR_INT1 DMAC_CMDQ_DONE_INT1(R1410A0ACh[2]), DMAC_CMDQ_STOP_PTR_INT1(R1410A0ACh[3]) |  | (R1410A0ACh[1]), |  |  | 
+  | int_cmd2 |  | DMA_DONE_ERR_INT2 DMAC_CMDQ_DONE_INT2(R1410A0ACh[5]), DMAC_CMDQ_STOP_PTR_INT2(R1410A0ACh[6]) |  | (R1410A0ACh[4]), |  |  | 
+  | int_cmd3 |  | DMA_DONE_ERR_INT3 DMAC_CMDQ_DONE_INT3(R1410A0ACh[8]), DMAC_CMDQ_STOP_PTR_INT3(R1410A0ACh[9]) |  | (R1410A0ACh[7]), |  |  | 
+  | int_cmd4 |  | DMA_DONE_ERR_INT4 DMAC_CMDQ_DONE_INT4(R1410A0ACh[11]), DMAC_CMDQ_STOP_PTR_INT4(R1410A0ACh[12]) |  | (R1410A0ACh[10]), |  |  | 
+  | The four types of interrupts are as follows: DMA_DONE_INT DMAC_CMDQ_DONE_INT DMAC_CMDQ_STOP_PTR_INT AXI_INT_MSK | DMA Done ( If asserted, then the non-command queue mode DMA transfer finished with or without masked errors. DMA Done with Error in Command Queue Mode ( If asserted, then the command queue mode DMA transfer finished with error (the error bit of register XORStatus). Command Queue Done ( If asserted, then the command queue is empty. Command queue stop pointer reached ( If asserted, then the command queue is paused because read pointer reaches programmed stop pointer in the command queue stop pointer mode. AXI_INT_ST(R1410A120h[7:0]) These include AXI response errors for DMA (read and write slave error and decode error) and DMA read and write FIFO parity error. By default, this interrupt is masked. The mask register is | (R1410A124h[7:0]). | ) |  | DMA_DONE_ERR_INT ) | ) | )
+## PAGE 261
+[H2] 18.6Compare Operation Example
+[PARA] This section provides a general procedure for performing a block-oriented compare operation, where:
+[BULLET] Buffer Block Format = Data + HLBA + MPECC.
+[BULLET] Host Data Format = Logical Block only.
+[BULLET] Compare buffer 1 is circular and defined by static addresses (starting, reload, and limit).
+[BULLET] Compare buffer 2 is circular and defined by linked lists in controller memory. Buffer 3 is not used during Compare operations.
+[BULLET] The data area of one buffer block (buffer 1) is compared to the data of many buffer blocks
+[BULLET] (buffer 2). The MPECC for each block is checked, but the HLBA field is ignored since they are known to be different.
+[PARA] 18.6.1Compare Operation Procedure
+[PARA] A compare operation goes through the following sequence:
+[PARA] 1.Initialize the DMAC transfer parameter registers, as follows: a.InCommand 0(R1410A008h)
+[BULLET] Clear(R1410A008h[13]). SDRAM_TST_LBA_INC_DIS
+[BULLET] Clear(R1410A008h[6]). NOT_IGNR_MISCMP
+[BULLET] Program(R1410A008h[4:2]) to 3h to enable the compare function.
+[PARA] FUNC_SEL
+[BULLET] Set(R1410A008h[1])to 1h. DMAC_SDRAM_TST_DMA_EN
+[BULLET] Clear(R1410A008h[22]). IGNR_CRC_ERR
+[BULLET] Clear(R1410A008h[23]). IGNR_MPCC_ERR
+[BULLET] Set(R1410A008h[24]) to 1h. IGNR_LBA_ERR b.InCommand 1(R1410A00Ch)
+[BULLET] Clear(R1410A00Ch[0]). REF_TAG_CHK
+[BULLET] Clear(R1410A00Ch[1]). APP_TAG_CHK
+[BULLET] Clear(R1410A00Ch[2]). GRD_CHK c.InConfiguration 0(R1410A014h)
+[BULLET] SetR1410A014h[0]) to 1h to use fixed addresses. RD_CH_1_FXD_ADDR_MD
+[BULLET] Clear(R1410A014h[1]) to use linked list. RD_CH_2_FXD_ADDR_MD
+[BULLET] Clear(R1410A014h[3]). SSD_ADDR_INDXNG_MD
+[BULLET] Set(R1410A014h[5]) to 1h LNKD_LIST_2_LBA_SRCH_EN
+[BULLET] Set(R1410A014h[7]). LNKD_LIST_PAR_DIS
+[BULLET] Program(R1410A014h[15:12]) to 1h.
+[PARA] SBSGMNT_DSCRPTR_SIZE
+[BULLET] Set(R1410A014h[16]). to 1h. RD_CH_1_AND_2_MPCC_EN
+[BULLET] Set(R1410A014h[17]) to 1h. RD_CH_1_AND_2_LBA_EN
+[BULLET] If the number of bytes per buffer block, including BCRC, is not mod-8, set
+[BULLET] RD_CH_1_AND_2_DATA_PDDNG_EN(R1410A014h[18]) to 1h.
+## PAGE 262
+[BULLET] Clear(R1410A014h[19]). RD_CH_DMMY_HLBA_EN
+[BULLET] Program(R1410A014h[31:30]) to 0h for data only with no embedded
+[PARA] DATA_FMT
+[BULLET] CRC. d.ProgramBlock Count(R1410A028h[15:0]) to the number of buffer blocks to XOR.
+[PARA] e.Program(R1410A02Ch[29:0]) to the number of bytes per buffer block,
+[PARA] BLK_SIZE
+[PARA] including BCRC, if used. f.ProgramLinked List 1 SSD Table Base Address(R1410A058h)to the address in the controller memory of the first buffer block read by Read Channel 1, which is the starting address for this example. g.ProgramLinked List 1 SSD Table Start Index(R1410A05Ch)to the address in the controller memory of the first buffer block read by Read Channel 1. The reload address is the same as the starting address for this example). h.ProgramLinked List 1 SSD Table Start LBA(R1410A060h)to the address in the controller memory of the last 32-bit word of the last buffer block read by Read Channel 1. Because this example uses a single block circular buffer, the limit address is the same as the buffer block size, including PAD bytes, HLBA, and MPECC - 4. i.ProgramLinked List 2 SSD Table Base Address(R1410A064h) to the base address of the SSD table in the controller memory used for Read Channel 2. j.ProgramLinked List 2 SSD Table Start Index(R1410A068h)to the offset within the SSD table where the linked list used for Read Channel 2 begins. k.ProgramLinked List 2 SSD Table Start LBA(R1410A06Ch) to the LBA of the first buffer block of the start SSD of the linked list used for Read Channel 2.
+[PARA] 2.Start the DMAC operation by setting(R1410A008h[0]) to 1h.
+[PARA] DMAC_SDRAM_TST_STRT_CMD
+[PARA] 3.Wait for completion by one of the following methods:
+[BULLET] Poll(R1410A024h[0]) until the bit is set. DMAC_SDRAM_TST_CMPLT
+[BULLET] Respond to the DMAC Operation Complete Interrupt.
+[PARA] 4.InMasked DMAC Status(R1410A024h), check(R1410A024h[1]) to
+[PARA] DMAC_CMP_FAIL_MSTAT
+[PARA] determine whether the data area of any block in buffer 2 was different from the data area of
+[PARA] the reference block in buffer 1. Also, checkto determine whether an
+[PARA] ANY_MSKD_ERR_OCCRD
+[PARA] error was detected during the XOR operation. Ifis set, check the
+[PARA] ANY_MSKD_ERR_OCCRD
+[PARA] error status bits inMasked DMAC Status(R1410A024h) andAdditional Configuration and Aux Operation Status(R1410A01Ch) to determine which specific errors were detected.
+## PAGE 263
+[H2] 18.7Copy Operation Example
+[PARA] This section provides a general procedure for performing a block-oriented copy operation, where:
+[BULLET] Buffer Block Format = Data + HLBA + MPECC
+[BULLET] Host Data Format = Logical Block only
+[BULLET] Copy buffers 1 and 3 are circular, and defined by linked lists in controller memory. Buffer 2 is
+[BULLET] not used during copy operations.
+[PARA] Note:The source (buffer 1) and destination (buffer 3) formats can be different.
+[PARA] 18.7.1Copy Operation Procedure
+[PARA] A copy operation goes through the following sequence:
+[PARA] 1.Initialize DMAC transfer parameter registers, as follows: a.ProgramCommand 0(R1410A008h) as follows:
+[BULLET] Clear(R1410A008h[13]). SDRAM_TST_LBA_INC_DIS
+[BULLET] Program(R1410A008h[4:2]) to 4h to enable the copy function.
+[PARA] FUNC_SEL
+[BULLET] Set(R1410A008h[1]) to 1h. DMAC_SDRAM_TST_DMA_EN
+[BULLET] Clear(R1410A008h[22]). IGNR_CRC_ERR
+[BULLET] Clear(R1410A008h[23]). IGNR_MPCC_ERR
+[BULLET] Clear(R1410A008h[24]). IGNR_LBA_ERR b.ProgramCommand 1(R1410A00Ch) as follows:
+[BULLET] Clear(R1410A00Ch[0]). REF_TAG_CHK
+[BULLET] Clear(R1410A00Ch[1]). APP_TAG_CHK
+[BULLET] Clear(R1410A00Ch[2]). GRD_CHK c.ProgramConfiguration 0(R1410A014h) as follows:
+[BULLET] Clear(R1410A014h[0]). RD_CH_1_FXD_ADDR_MD
+[BULLET] Clear(R1410A014h[2]). WR_CH_FXD_ADDR_MD
+[BULLET] Clear(R1410A014h[3]). SSD_ADDR_INDXNG_MD
+[BULLET] Set(R1410A014h[4]). LNKD_LIST_1_LBA_SRCH_EN
+[BULLET] Set(R1410A014h[6]). LNKD_LIST_3_LBA_SRCH_EN
+[BULLET] Set(R1410A014h[7]). LNKD_LIST_PAR_DIS
+[BULLET] Program(R1410A014h[15:12]) to 1h.
+[PARA] SBSGMNT_DSCRPTR_SIZE
+[BULLET] Set. RD_CH_1_AND_2_MPCC_EN
+[BULLET] Set. RD_CH_1_AND_2_LBA_EN
+[BULLET] If the number of bytes per buffer block, including BCRC, is not mod-8, set
+[BULLET] RD_CH_1_AND_2_DATA_PDDNG_EN(R1410A014h[18]).
+[BULLET] Clear(R1410A014h[19]). RD_CH_DMMY_HLBA_EN
+[BULLET] Set(R1410A014h[20]). WR_CH_MPCC_EN
+## PAGE 264
+[BULLET] Set(R1410A014h[21]). WR_CH_LBA_EN
+[BULLET] If the number of bytes per buffer block, including BCRC, is not mod-8, set
+[BULLET] WR_CH_DATA_PDDNG_EN(.
+[PARA] R1410A014h[22])
+[BULLET] Clear(. WR_CH_DMMY_HLBA_ENR1410A014h[23])
+[BULLET] Clear(R1410A014h[24]). WR_CH_HOST_GRD_EN
+[BULLET] Clear(R1410A014h[25]). WR_CH_HOST_APP_TAG_EN
+[BULLET] Program(R1410A014h[27:26]) to 0h.
+[PARA] WR_CH_HOST_RFRNC_TAG_EN_MD
+[BULLET] Program(R1410A014h[31:30]) to 0h for data only with no embedded
+[PARA] DATA_FMT
+[BULLET] CRC. d.ProgramBlock Count(R1410A028h)to the number of buffer blocks to copy. e.ProgramBlock Size(R1410A02Ch)to the number of bytes per buffer block, including BCRC, if used. f.ProgramRead Buffer Logical Block Address 0(R1410A038h) to HLBA[31:0]. g.ProgramWrite Buffer Logical Block Address 0(R1410A040h) to HLBA[47:32] h.ProgramWrite Buffer Logical Block Address 0(R1410A040h) to HLBA[31:0]. i.ProgramWrite Buffer Logical Block Address 1(R1410A044h) to HLBA[47:32]. j.ProgramLinked List 1 SSD Table Base Address(R1410A058h)to the base address of the SSD table in the controller memory used for Read Channel 1. k.ProgramLinked List 1 SSD Table Start Index(R1410A05Ch) to the offset within the SSD table where the linked list used for Read Channel 1 begins. l.ProgramLinked List 1 SSD Table Start LBA(R1410A060h)to the LBA of the first buffer block of the start SSD of the linked list used for Read Channel 1. m.ProgramLinked List 3 SSD Table Base Address(R1410A070h) to the base address of the SSD table in the controller memory used for the Write Channel. n.ProgramLinked List 3 SSD Table Start Index(R1410A074h) to the offset within the SSD table where the linked list used for Write Channel begins. o.ProgramLinked List 3 SSD Table Start LBA(R1410A078h) to the LBA of the first buffer block of the start SSD of the linked list used for Write Channel.
+[PARA] 2.Start the DMAC operation by setting(R1410A008h[0]) to 1h.
+[PARA] DMAC_SDRAM_TST_STRT_CMD
+[PARA] 3.Wait for completion by one of the following methods:
+[BULLET] Poll(R1410A024h[0]) until the bit is set. DMAC_SDRAM_TST_CMPLT
+[BULLET] Respond to the DMAC Complete Interrupt. 4.PollMasked DMAC Status(R1410A024h) as follows:
+[BULLET] Check(to determine whether the compare DMAC_CMP_FAIL_MSTATR1410A024h[1])
+[BULLET] operation was successful; and,
+[BULLET] Check(R1410A024h[3]) to determine whether an error was ANY_MSKD_ERR_OCCRD
+[BULLET] detected during the copy operation. Ifis set, check the error
+[PARA] ANY_MSKD_ERR_OCCRD
+[PARA] status bits inMasked DMAC Status(R1410A024h) andAdditional Configuration and Aux
+[PARA] Operation Status(to determine which specific errors were detected.
+[PARA] R1410A01Ch)
+## PAGE 265
+[H2] 18.8Controller Memory Test
+[PARA] The DMAC engine can perform the following memory test operations:
+[BULLET] Write n-blocks of a selected data pattern per block to controller memory
+[BULLET] Read n-blocks from controller memory and compare to an expected data pattern
+[PARA] The data patterns supported are as follows:
+[BULLET] Data (sequential or fixed value).
+[BULLET] Inverted Data (sequential or fixed value).
+[BULLET] CRC (pseudo-random data).
+[BULLET] Inverted CRC (Inverted pseudo-random data).
+[PARA] The data pattern is supplied from an XOR CRC accumulator. The XOR CRC accumulator is seeded at the start of each test read or write operation, and at each block boundary thereafter. The CRC seed options include the following:
+[BULLET] LBA [31:0].
+[BULLET] Inverted LBA [31:0].
+[BULLET] FFFFFFFFh.
+[BULLET] 00000000h.
+[PARA] A complete test is performed in two steps. First, a data pattern is written to a selected area of controller memory. Then, the selected area of controller memory is read back and compared to an expected data pattern.
+[PARA] 18.8.1Writing a Test Pattern to Controller Memory
+[PARA] This section provides a general procedure for writing a test pattern to controller memory, where:
+[BULLET] Data Pattern = Pseudo-random with no HLBA or MPECC appended.
+[BULLET] CRC Seeding = LBA.
+[BULLET] Number of Blocks = 1.
+[BULLET] Block Size = 256 KB (the same as AXI memory buffer size for this example).
+[BULLET] Buffer 3 is linear and defined by static addresses (starting, reload, and limit). Buffer 1 and
+[BULLET] buffer 2 are not used while writing a test pattern.
+[BULLET] AES = Disabled.
+[PARA] 18.8.1.1Example Procedure
+[PARA] The procedure to write a test pattern to controller memory goes through the following sequence:
+[PARA] 1.Initialize DMAC transfer parameter registers, as follows: a.ProgramCommand 0(R1410A008h) as follows:
+[BULLET] Set(R1410A008h[14]). SDRAM_TST_WR_EN
+[BULLET] Program(R1410A008h[12:11]) to 2h for random data.
+[PARA] SDRAM_TST_PTRN
+## PAGE 266
+[BULLET] Program(R1410A008h[10:9]) to 0h for LBA seed.
+[PARA] SDRAM_TST_LBA_CRC_FMT
+[BULLET] Set(R1410A008h[8]). SDRAM_TST_EN
+[BULLET] Clear(R1410A008h[13]). SDRAM_TST_LBA_INC_DIS
+[BULLET] Program(R1410A008h[4:2]) to 0h for XOR.
+[PARA] FUNC_SEL
+[BULLET] Set(R1410A008h[1]). DMAC_SDRAM_TST_DMA_EN b.ProgramCommand 1(R1410A00Ch) as follows:
+[BULLET] Clear(R1410A008h[22]). IGNR_CRC_ERR
+[BULLET] Clear(R1410A008h[23]). IGNR_MPCC_ERR
+[BULLET] Clear(R1410A008h[24]). IGNR_LBA_ERR
+[BULLET] Clear(R1410A00Ch[0]). REF_TAG_CHK
+[BULLET] Clear(R1410A00Ch[1]). APP_TAG_CHK
+[BULLET] Clear(R1410A00Ch[2]). GRD_CHK c.ProgramConfiguration 0(R1410A014h) as follows:
+[BULLET] Set(R1410A014h[2]). WR_CH_FXD_ADDR_MD
+[BULLET] Clear(R1410A014h[20]). WR_CH_MPCC_EN
+[BULLET] Clear(R1410A014h[21]). WR_CH_LBA_EN
+[BULLET] If the number of bytes per buffer block, including BCRC, is not mod-8, set
+[BULLET] WR_CH_DATA_PDDNG_EN(R1410A014h[22]).
+[BULLET] Clear(R1410A014h[23]). WR_CH_DMMY_HLBA_EN
+[BULLET] Clear(R1410A014h[24]). WR_CH_HOST_GRD_EN
+[BULLET] Clear(R1410A014h[25]). WR_CH_HOST_APP_TAG_EN
+[BULLET] Program(R1410A014h[27:26]) to 0h.
+[PARA] WR_CH_HOST_RFRNC_TAG_EN_MD
+[BULLET] Program(to 0h for data only with no embedded CRC.
+[PARA] DATA_FMTR1410A014h[31:30])
+[PARA] d.ProgramBlock Count(R1410A028h) to the number of buffer blocks to generate a test pattern. Set to 1h for this example). e.ProgramBlock Size(R1410A02Ch) to the number of bytes per buffer block, including BCRC, if used. In this example, the block size is 256 KB. f.ProgramWrite Buffer Logical Block Address 0(R1410A040h)to HLBA[31:0]. g.ProgramWrite Buffer Logical Block Address 1(R1410A044h) to HLBA[47:32]. h.ProgramLinked List 3 SSD Table Base Address(R1410A070h) to the address[33:2] in controller memory of the first buffer block written by Write Channel, which is the starting address in this example. i.ProgramLinked List 3 SSD Table Start Index(R1410A074h) to the address[33:2] in controller memory of the first buffer block written by Write Channel. In this example, the reload address is the same as the starting address. j.ProgramLinked List 3 SSD Table Start LBA(R1410A078h) to the address[33:2] in controller memory of the last 32-bit word of the last buffer block written by Write Channel. In this example, the address is the limit address.
+[PARA] 2.Start the DMAC operation by setting(R1410A008h[0]) to 1h.
+[PARA] DMAC_SDRAM_TST_STRT_CMD
+[PARA] 3.Wait for completion by one of the following methods:
+## PAGE 267
+[BULLET] Poll(R1410A024h[0]) until the bit is set. DMAC_SDRAM_TST_CMPLT
+[BULLET] Respond to the DMAC Operation Complete Interrupt. 4.PollMasked DMAC Status(R1410A024h) as follows:
+[BULLET] Check(R1410A024h[2]) to determine whether the memory test SDRAM_TST_FAIL_MSTAT
+[BULLET] was successful; and
+[BULLET] Check(R1410A024h[3]) to determine whether an error was ANY_MSKD_ERR_OCCRD
+[BULLET] detected during the XOR operation. Ifis set, check the error
+[PARA] ANY_MSKD_ERR_OCCRD
+[PARA] status bits inMasked DMAC Status(R1410A024h) andAdditional Configuration and Aux Operation Status(R1410A01Ch) to determine which specific errors were detected.
+[PARA] 18.8.2Comparing Controller Memory to an Expected Pattern
+[PARA] This section provides a general procedure for reading back and comparing a test pattern from controller memory, where:
+[BULLET] Data Pattern = Pseudo-random with no HLBA or MPECC appended.
+[BULLET] CRC Seeding = Test LBA.
+[BULLET] Number of Blocks = 1.
+[BULLET] Block Size = 256 KB (== AXI memory buffer size for this example).
+[BULLET] Buffer 1 is linear and defined by static addresses (starting, reload and limit). Buffer 2 and
+[BULLET] buffer 3 are not used while reading and verifying a test pattern.
+[PARA] 18.8.3Example Procedure
+[PARA] The procedure to read back and compare a test pattern from controller memory goes through the following sequence:
+[PARA] 1.Initialize DMAC transfer parameter registers, as follows: a.ProgramCommand 0(R1410A008h) as follows:
+[BULLET] Clear(R1410A008h[14]). SDRAM_TST_WR_EN
+[BULLET] Program(R1410A008h[12:11]) to 2h for random data.
+[PARA] SDRAM_TST_PTRN
+[BULLET] Program(R1410A008h[10:9]) to 0h for LBA seed.
+[PARA] SDRAM_TST_LBA_CRC_FMT
+[BULLET] Set(R1410A008h[8]) to 1h. SDRAM_TST_EN
+[BULLET] Clear(R1410A008h[13]). SDRAM_TST_LBA_INC_DIS
+[BULLET] Set(R1410A008h[1]). DMAC_SDRAM_TST_DMA_EN b.ProgramCommand 1(R1410A00Ch) as follows:
+[BULLET] Clear(R1410A008h[22]). IGNR_CRC_ERR
+[BULLET] Clear(R1410A008h[23]). IGNR_MPCC_ERR
+[BULLET] Clear(R1410A008h[24]). IGNR_LBA_ERR
+[BULLET] Clear(R1410A00Ch[0]). REF_TAG_CHK
+[BULLET] Clear(R1410A00Ch[1]). APP_TAG_CHK
+[BULLET] Clear(R1410A00Ch[2]). GRD_CHK c.ProgramConfiguration 0(R1410A014h) as follows:
+## PAGE 268
+[BULLET] Set(R1410A014h[0]) to 1h. RD_CH_1_FXD_ADDR_MD
+[BULLET] Clear(R1410A014h[16]), RD_CH_1_AND_2_MPCC_EN
+[BULLET] Clear(R1410A014h[17]). RD_CH_1_AND_2_LBA_EN
+[BULLET] Clear(R1410A014h[19]). RD_CH_DMMY_HLBA_EN
+[BULLET] Program(R1410A014h[31:30]) to 0h for data only with no embedded
+[PARA] DATA_FMT
+[BULLET] CRC). d.ProgramBlock Count(R1410A028h) to the number of buffer blocks to verify the test pattern. Set to 1h for this example. e.ProgramBlock Size(R1410A02Ch) to the number of bytes per buffer block, including BCRC, if used. In this example, the block size is 256 KB. f.ProgramRead Buffer Logical Block Address 0(R1410A038h) to HLBA[31:0]. g.ProgramRead Buffer Logical Block Address 1(R1410A03Ch)to HLBA[47:32]. h.ProgramLinked List 1 SSD Table Base Address(R1410A058h) to the address in controller memory of the first buffer block read by Read Channel 1, which is the starting address in this example. i.ProgramLinked List 1 SSD Table Start Index(R1410A05Ch)to the address in controller memory of the first buffer block read by Read Channel 1. In this example, the reload address is the same as the starting address. j.ProgramLinked List 1 SSD Table Start LBA(R1410A060h)to the address in controller memory of the last 32-bit word of the last buffer block read by Read Channel 1. In this example, the address is the limit address.
+[PARA] 2.Start the DMAC Test operation by setting(R1410A008h[0]) to
+[PARA] DMAC_SDRAM_TST_STRT_CMD
+[PARA] 1h. 3.Wait for completion by one of the following methods:
+[BULLET] Poll(R1410A024h[0]) until the bit is set. DMAC_SDRAM_TST_CMPLT
+[BULLET] Respond to the DMAC Operation Complete Interrupt. 4.PollMasked DMAC Status(R1410A024h) as follows:
+[PARA] a.Check(to determine whether the memory test was
+[PARA] SDRAM_TST_FAILR1410A020h[2]) successful.
+[PARA] b.Check(R1410A024h[3]) to determine whether an error was
+[PARA] ANY_MSKD_ERR_OCCRD
+[PARA] detected during the DMAC operation. Ifis set, check the error
+[PARA] ANY_MSKD_ERR_OCCRD
+[PARA] status bits inMasked DMAC Status(R1410A024h) andAdditional Configuration and Aux Operation Status(R1410A01Ch)to determine which specific errors were detected.
+## PAGE 269
+[H2] 18.932-bit Pattern Search
+[PARA] The DMAC provides a 32-bit pattern search mode in addition to the copy function. In this mode, read channel 1 is used as the source and write channel is used as the destination. The user can define a 32-bit pattern and a 32-bit pattern mask. When the corresponding bit in the pattern mask is 1h, this bit is not compared with the 32-bit pattern. Up to sixteen 32-bit wide matching system addresses are stored in bits [15:0] ofPATTERN_MATCH_COUNT (R1410A0D4h[31:0]). If the matching count is greater than 16, only the first 16 addresses
+[PARA] are stored. The total matching count is stored in(R1410A0D4h
+[PARA] PATTERN_MATCH_COUNT
+[PARA] [31:0]). The write channel can be enabled or disabled using registers.
+[PARA] The following sequence shows the steps for programming a 32-bit pattern search:
+[PARA] 1.Follow the copy mode setting in section 18.7.1,Copy Operation Procedureto set the source and destination channels. 2.Configure the Pattern Search mode.
+[PARA] a.Set(R1410A0C0h[0]) = 1. PATTERN_SEARCH_EN
+[PARA] b.Set(R1410A0C0h[1]) = 1. PATTERN_SEARCH_WIDTH
+[PARA] c.Set(R1410A0C0h[5]) to enable or disable write operations for the SEARCH_WR_EN pattern search. 3.Set the search pattern.
+[PARA] a.Program(R1410A0C8h[31:0]) to set the 32-bit search pattern.
+[PARA] SEARCH_PATTERN
+[PARA] b.Program(set the 32-bit search pattern
+[PARA] SEARCH_PATTERN_MASKR1410A0CCh[31:0]) to
+[PARA] mask.
+[PARA] 4.Start the DMAC operation by setting(R1410A008h[0]) to 1h.
+[PARA] DMAC_SDRAM_TST_STRT_CMD
+[PARA] Note:When filling data from the DMAC after searching, disablePATTERN_SEARCH_EN
+[PARA] (R1410A0C0h[0]) becauseR1410A0C0h[0]) occupies the mode and
+[PARA] PATTERN_SEARCH_EN(
+[PARA] prevents other operations.
+[PARA] Note:Pattern search does not support MPECC and HLBA.
+[PARA] 18.9.1Pattern Search Decrement Mode (High to Low Address)
+[PARA] (SSDD-11613) In some applications, the pattern to be found is located nearer the last written addresses than earlier written addresses. In this case,PATTERN_SEARCH_DECR_EN (R1410A0C0h[13]) can be set in order to more efficiently search for the pattern from the last
+[PARA] written address to earliest written address.(R1410A0C0h[22:16])
+[PARA] FIRST_AXI_BRST_VLD_RNG
+[PARA] can be programmed to allow the search engine to ignore the range larger than the valid size.
+[PARA] When the decrement address pattern search mode is used, all other configurations are also applied to this reversed search, including configurations for search limit, search width, search mode (inverted), and ping-pong FIFO mode.
+[PARA] This search mode only works during Memory Test Enable mode, which is used to read a pattern from memory only and perform a memory self-test check that can be disabled by
+[PARA] programming(R1410A008h[4:2]) = 7h.
+[PARA] FUNC_SEL
+[PARA] Linked List 1 SSD Table Base Address(R1410A058h) should be programmed with the inversion of the 32-bit high search address (word address).
+## PAGE 270
+[PARA] Linked List 1 SSD Table Start LBA(R1410A060h) should be programmed with the inversion of the 32-bit low search address (word address).
+[PARA] Due to the nature of AXI incremental addresses, for a read burst size of 16 beats, the high word address bits [4:0] should be 11111b, and the block size should be modular with the AXI read burst size so that block size = (# beats/burst8b/beatsn), where # is the
+[PARA] ××
+[PARA] programmable AXI burst length programmed inAXI_RD_BRST_LEN_FOR_DMAC_RD_REQ_CH (R1410A018h[7:4]) and n is the memory range.
+[PARA] 18.9.2Extended Command Queue FIFO Pattern Search List
+[PARA] (SSDD-11430) In command queue FIFO mode, the firmware can set up a sequence of search commands in the local CPU or DDR memory. The command queue status results are stored in the memory at the end of each command. Pattern search can be performed using linked list, circular buffer, or direct memory access.
+[PARA] When(R1410A12Ch[21]) is 1h, an extended list of registers, including CMD_FIFO_MODE_EXT the pattern search control registers, are part of the command queue FIFO list. The firmware can set a sequence to search in the command FIFO queue, and the search results are written to selected memory locations.
+[PARA] Figure 18-6 shows the extended command queue pattern search list. The extended list registers are accessible by the CPU in normal non-command FIFO operation. In command FIFO operation, all registers in the command queue list are not accessible by the CPU. They are only accessible through command FIFO queue commands.
+[FIG_CAPTION] Figure 18-6  Extended Command Queue Pattern Search List
+[FIGURE img/fig_p0270_391.png]
+## PAGE 271
+[PARA] 18.9.3Pattern Search Match Limit
+[PARA] (SSDD-11389) To reduce search time,(R1410A0C0h[12:8]) can be
+[PARA] SEARCH_MAX_LIMIT
+[PARA] programmed so that when the maximum number of matched addresses is reached, the
+[PARA] search engine stops (if(R1410A00Ch[28]) is also enabled).
+[PARA] ERR_STOP_IMMDT
+[PARA] In this way, when the firmware needs to find a sequence of matched patterns, after each sequence of patterns is detected, a new search command can to be executed. The sequence of patterns can be programmed using Command FIFO Queue mode.
+[PARA] SEARCH_MAX_LIMIT_DIS(R1410A0C0h[7]) can be set to disable the limit.
+## PAGE 272
+[H2] 18.10Zero/One Count
+[PARA] When the zero count function is enabled, the number of 0 bits or 1 bits in the source data is
+[PARA] counted. Whether to count zeroes or ones is specified using(R1410A0C0h
+[PARA] ZERO_COUNT_SEL
+[PARA] [4]). When the DMAC operation is completed, users can read the result inZero Count (R1410A118h).
+[PARA] The following sequence shows the steps for setting up a zero or one count:
+[PARA] 1.Follow the copy mode setting in section 18.7.1,Copy Operation Procedureto set the source and destination channels. 2.Configure the zero count mode.
+[PARA] a.Set(R1410A0C0h[3]) = 1. ZERO_COUNT_EN
+[PARA] b.Set(to select either zero or one count. ZERO_COUNT_SELR1410A0C0h[4])
+[PARA] 3.Start the DMAC operation by setting(R1410A008h[0]) to 1h.
+[PARA] DMAC_SDRAM_TST_STRT_CMD
+## PAGE 273
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK

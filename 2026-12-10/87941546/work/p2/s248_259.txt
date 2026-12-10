@@ -1,0 +1,227 @@
+## PAGE 248
+[H1] DMA CONTROLLER (DMAC) ENGINE
+[PARA] This chapter contains the following sections:
+[BULLET] DMAC Overview
+[BULLET] Block-Oriented DMAC
+[BULLET] Command Queue
+[BULLET] Error Handling
+[BULLET] Interrupt Logic
+[BULLET] Compare Operation Example
+[BULLET] Copy Operation Example
+[BULLET] Controller Memory Test
+[BULLET] 32-bit Pattern Search
+[BULLET] Zero/One Count
+## PAGE 249
+[H2] 18.1DMAC Overview
+[PARA] The DMAC engine is directly connected to the system AXI as a master. It performs the following functions:
+[BULLET] Block-oriented logical XOR, AND, and OR compare and copy operations between different
+[BULLET] memory areas separately identified within controller memory accessible through the AXI matrix.
+[BULLET] Diagnostic memory tests of controller memory accessible through the AXI matrix.
+[BULLET] 32-bit pattern search
+[BULLET] Zero or one count
+[BULLET] Command queue
+## PAGE 250
+[H2] 18.2Block-Oriented DMAC
+[PARA] The DMAC engine can perform the following block-oriented operations on controller memory blocks:
+[BULLET] XOR, OR, or AND n-blocks at one AXI controller memory address (buffer 1) with n-blocks at
+[BULLET] the same or different AXI controller memory address (buffer 2), and optionally write the XOR product of each pair of blocks back to a third AXI controller memory address (buffer 3).
+[BULLET] Compare n-blocks at one AXI controller memory address (buffer 1) with n-blocks at a different
+[BULLET] AXl controller memory address (buffer 2).
+[BULLET] Copy n-blocks from one AXI controller memory address (buffer 1) to a different controller
+[BULLET] memory address (buffer 3).
+[PARA] Figure 18-1 shows the simplified DMAC engine blocks.
+[FIG_CAPTION] Figure 18-1  Simplified DMAC Engine Blocks
+[FIGURE img/fig_p0250_260.png]
+[PARA] Both linear and circular buffer structures are supported. Each DMAC buffer (buffer 1, buffer 2, or buffer 3) is defined by a corresponding logical address pointer set:
+[BULLET] Buffer n Address
+[BULLET] Buffer n Reload Address
+[BULLET] Buffer n Limit Address
+## PAGE 251
+[PARA] When a circular buffer is used, the logical reload and limit addresses define the circular buffer extents, where the logical reload address defines the circular buffer base address within AXI controller memory, and the logical limit address defines the circular buffer ceiling address within AXI controller memory.
+[PARA] Each logical address pointer set can be defined statically or determined dynamically using a linked list. If the logical address pointer set is determined dynamically, the DMAC logic follows each channel linked list respectively to find the controller memory addresses corresponding to the next XOR, OR, compare, or copy operation.
+[PARA] If the logical address pointer set is defined statically (that is, not as a linked list), the linked list related registers are repurposed as follows:
+[BULLET] Buffer n Address = Linked List n SSD Table Base Address value
+[BULLET] Buffer n Reload Address = Linked List n SSD Table Start Index value
+[BULLET] Buffer n Limit Address = Linked List n SSD Table Start LBA value
+[PARA] Buffer block formats supported include:
+[BULLET] Data only
+[BULLET] Data + BCRC
+[BULLET] Data + BCRC + HLBA + MPECC
+[BULLET] Data + HLBA + MPECC
+[PARA] Set the size of HLBA by programming(R1410A098h[23]) to the
+[PARA] HLBA_4_8_BYTE_SEL
+[PARA] following:
+[BULLET] 0h = 8 bytes
+[BULLET] 1h = 4 bytes
+[PARA] 4 byte padding is added to MPECC when(R1410A098h[22]) for write
+[PARA] WR_MPECC_PAD_EN
+[PARA] channel or(R1410A098h[21]) for read channel are set to 1h.
+[PARA] RD_MPECC_PAD_EN
+[PARA] Host data formats supported are as follows:
+[BULLET] Logical block only
+[BULLET] Logical block + DIF (that is, Application Tag, Logical Block Guard, and Logical Reference
+[BULLET] Tag)
+[PARA] In addition, the DMAC engine can perform block-oriented XOR, OR, compare, and copy operations where the host logical block size is n-times the physical memory block size (that is, when the host-to-buffer block size ratio is greater than 1:1; for example, when the host uses a logical block size of 2048-bytes but the memory block size in the AXI buffer memory is 512 bytes).
+[PARA] If an error is detected during an DMAC operation, the DMAC engine stops after the block(s) containing the error are encountered (that is, at a block boundary) unless specifically disabled. Likewise, if an error is detected during a compare operation, the DMAC engine stops after the block(s) containing the error are encountered (at a block boundary) unless specifically disabled.
+## PAGE 252
+[H2] 18.3Command Queue
+[PARA] The firmware can support five threads using a different command queue for each thread. This allows each CPU to command its own queue. The following attributes are unique to each command queue:
+[BULLET] Address range in AXI mapped memory (DRAM, CDM, TCM, or SPM)
+[BULLET] Separate queue depth
+[BULLET] Command count
+[BULLET] Read pointer
+[BULLET] Write pointer
+[BULLET] Stop mode control
+[BULLET] Queue pause control
+[PARA] There is no enable bit for the queues. The queues are started by increasing the firmware write pointer.
+[PARA] Note:Re-distribution of the commands from a single queue across all five queues does not improve performance because queue access to the controller AXI memory and register updates are exclusive and in a round-robin arbitration.
+[PARA] 18.3.1Command Queue Memory Structure
+[PARA] Every command includes 18 words for 18 DMAC registers. Each time a command finishes, the DMAC reads the 18 words corresponding to the next command from the memory and updates the registers to configure the next DMA transfer.
+## PAGE 253
+[PARA] This command queue's depth (16- 1), namely
+[PARA] DMAC_CMDQ_DEPTH) can be configured up to (2
+[PARA] size of (216- 1) × 72B, when the command write pointer (DMAC_CMDQ_WP) and command
+[PARA] read pointer () reach- 1, they then begin to wrap around.
+[PARA] DMAC_CMDQ_RPDMAC_CMDQ_DEPTH
+[PARA] Command count () is calculated separately, which has a range from 0 to
+[PARA] DMAC_CMDQ_CNT
+[PARA] DMAC_CMDQ_DEPTH.
+[FIG_CAPTION] Figure 18-2  Command Queue in DDR Memory
+[FIGURE img/fig_p0253_156.png]
+[PARA] 18.3.2Command Set Registers
+[PARA] The following 18 DMAC command registers total to 72 bytes in each command, as follows (The listed order is the storage order):
+[BULLET] Configuration 0(R1410A014h)
+[BULLET] Configuration 1(R1410A098h)
+[BULLET] Linked List 1 SSD Table Base Address(R1410A058h)
+## PAGE 254
+[BULLET] Linked List 2 SSD Table Base Address(R1410A064h)
+[BULLET] Linked List 3 SSD Table Base Address(R1410A070h)
+[BULLET] Linked List 1 SSD Table Start Index(R1410A05Ch)
+[BULLET] Linked List 2 SSD Table Start Index(R1410A068h)
+[BULLET] Linked List 3 SSD Table Start Index(R1410A074h)
+[BULLET] Block Count(R1410A028h)
+[BULLET] Block Size(R1410A02Ch)
+[BULLET] Command 1(R1410A00Ch)
+[BULLET] Command 0(R1410A008h)
+[BULLET] Read Buffer Logical Block Address 0(R1410A038h)
+[BULLET] Read Buffer Logical Block Address 1(R1410A03Ch)
+[BULLET] Write Buffer Logical Block Address 0(R1410A040h)
+[BULLET] Write Buffer Logical Block Address 1(R1410A044h)
+[BULLET] Read Buffer Channel 2 Logical Block Address 0(R1410A09Ch)
+[BULLET] Read Buffer Channel 2 Logical Block Address 1(R1410A0A0h)
+[PARA] 18.3.3Command Queue Operation
+[PARA] The firmware can queue commands in an allocated memory location without having to wait for each DMA transfer to complete. Each command includes 18 words for 18 DMAC registers. When a command finishes, the DMAC reads the 18 words corresponding to the next command from the memory and updates the registers to configure the next DMAC transfer.
+[PARA] The following steps describe how to start the command queue:
+[PARA] 1.Write command queue base address to.
+[PARA] DMAC_CMDQ_BASE
+[PARA] 2.Write command queue depth to.
+[PARA] DMAC_CMDQ_DEPTH
+[PARA] Note:must be set before writing to; otherwise, it will
+[PARA] DMAC_CMDQ_DEPTHDMAC_CMDQ_WP_INC
+[PARA] always read full, andcannot be incremented.
+[PARA] DMAC_CMDQ_WP
+[PARA] 3.Write 1h toto enable FSM and block normal start.
+[PARA] DMAC_CMDQ_MODE
+[PARA] 4.Read.
+[PARA] DMAC_CMDQ_CNT
+[PARA] Note:If less than, readand calculate write address.
+[PARA] DMAC_CMDQ_DEPTHDMAC_CMDQ_WP
+[PARA] 5.Write the command set value to the memory.
+[PARA] 6.Write 1h to theto tell theto increment, then start the
+[PARA] DMAC_CMDQ_WP_INCDMAC_CMDQ_WP
+[PARA] command queue mode.
+[PARA] Note:Before issuing, firmware can enable stop pointer mode. In stop pointer
+[PARA] DMAC_CMDQ_WP_INC
+[PARA] mode, the command queue will pause whenreaches+ 1.
+[PARA] DMAC_CMDQ_RPDMAC_CMDQ_SP
+[PARA] 7.Setto 1h, and write the desired value to.
+[PARA] DMAC_CMDQ_SP_ENDMAC_CMDQ_SP
+[PARA] 8.Setto letincrement.
+[PARA] DMAC_CMDQ_WP_INCDMAC_CMDQ_WP
+## PAGE 255
+[PARA] After the command queue starts, the following steps may be performed to pause and resume the command queue:
+[PARA] 1.Wait forinterrupt or pollto equal
+[PARA] DMAC_CMDQ_STOP_PTR_INTDMAC_CMDQ_RP DMAC_CMDQ_SP.
+[PARA] Note:This causes the read pointer to equal the stop pointer, which pauses the command queue.
+[PARA] 2.Write 0 toto resume the command queue.
+[PARA] DMAC_CMDQ_PAUSE
+[PARA] Figure 18-3 shows the command queue setup workflow.
+[FIG_CAPTION] Figure 18-3  Command Queue Setup Workflow
+[FIGURE img/fig_p0255_203.png]
+[PARA] To remove command queues, perform the following steps:
+[PARA] 1.Write 1h toto pause command queue FSM to IDLE.
+[PARA] DMAC_CMDQ_PAUSE
+[PARA] 2.Pollto be 00000001h. DMAC_STATUS 3.The following operations remove the commands:
+[PARA] a.Read.
+[PARA] DMAC_CMDQ_CNT
+[PARA] Ifis 2h, there are two commands are pending, and the first one is DMAC_CMDQ_CNT waiting for processing. Therefore only these two commands can be safely skipped. write 1h to command[wp-(cmd_cnt-1)].Cfg1[30] in memory to skip the most senior queued command
+[PARA] b.Read out,andand update them to
+[PARA] DMAC_CMDQ_WPDMAC_CMDQ_RPDMAC_CMDQ_CNT
+[PARA] the desired value. Firmware can remove #(cmd_cnt) commands range fromto-1.
+[PARA] RPWP
+[PARA] 4.Write 0h to DMAC_CMDQ_PAUSE to continue the command queue.
+## PAGE 256
+[PARA] Figure 18-4 shows the command remove flow.
+[FIG_CAPTION] Figure 18-4  Command Remove Flow
+[FIGURE img/fig_p0256_106.png]
+[PARA] Figure 18-5 shows how the firmware removes commands from the command queue.
+[FIG_CAPTION] Figure 18-5  Firmware Command Removal
+[FIGURE img/fig_p0256_474.png]
+[PARA] 18.3.4Command Queue FIFO Status Logging
+[PARA] (SSDD-10354) The 88SS1321 DMAC has five command FIFO queues. Any CPU can use any one of the command queue FIFOs and log status at different memory locations selected by the firmware. Separate status logging for each queue enables the firmware to identify passing or failing commands and to respond appropriately.
+## PAGE 257
+[PARA] Some DMAC operations, such as compare, that only perform status or data checking are not required to stop when reporting status such as pass, fail or mis-compare. Commands queued behind these can begin to execute once the previous command has completed.
+[PARA] The command queue status logging feature adds the following components:
+[BULLET] CMD_FIFO_WR_LOG_EN_1(R1410A12Ch[20]) enables command queue status logging.
+[BULLET] CMD_FIFO_WB_ADDR_1(R1410A17Ch[31:0]) combines with a 16-bit offset address field
+[BULLET] supplied in item #8 of the queued command {16 bit address offset, Block Count[15:0]} to provide the 32-word address of the memory location.
+[BULLET] To ensure that all status has been written into the DRAM, the following write response status
+[BULLET] bits are provided for each of the write channels:
+[BULLET] CMD_RSP_PENDING_1(R1410A12Ch[19])
+[BULLET] CMD_RSP_PENDING_2(R1410A13Ch[19])
+[BULLET] CMD_RSP_PENDING_3(R1410A14Ch[19])
+[BULLET] CMD_RSP_PENDING_4(R1410A15Ch[19])
+[BULLET] CMD_RSP_PENDING_5(R1410A16Ch[19])
+[PARA] Table 18-1 shows the format of the status log saved to the selected memory location:
+[TABLE_CAPTION] Table 18-1  DMAC Command Queue Status Log Format
+[TABLE]
+  | Word | Contents | Description |  | 
+  | 0h | DMAC Status [31:0] | See bit descriptions inMasked DMAC Status (R1410A024h). |  | 
+  | 1h | DB_ENG_CS[31:0] | DMAC Engine Internal Status |  | 
+  | 2h | DB_ENG_BLK_CNTR[31:0] | DMAC Engine Block Counter |  | 
+  | 3h | DB_RC1_CS[31:0] | Read Channel 1 Internal Status |  | 
+  | 4h | DB_RC1_LBA_CNTR[31:0] | Read Channel 1 LBA Counter |  | 
+  | 5h | DB_RC2_CS[31:0] | Read Channel 2 Internal Status |  | 
+  | 6h | DB_RC2_LBA_CNTR[31:0] | Read Channel 2 LBA Counter |  | 
+  | 7h | DB_WC_CS[31:0] | Write Channel Internal Status |  | 
+  | 8h | DB_WC_LBA_CNTR[31:0] | Write Channel LBA Counter |  | 
+  | 9h | DB_RDCTL1_STATE[31:0] | Read Channel 1 Controller State |  | 
+  | Ah | DB_RDCTL2_STATE[31:0] | Read Channel 2 Controller State |  | 
+  | Bh | DB_WRCTL_STATE[31:0] | Write Channel Controller State 1 |  | 
+  | Ch | DB_WRCTL_STATE2[31:0] | Write Channel Controller State 2 |  | 
+  | Dh | DabProb_RD_DEBUG[31:0] | Read Channel Debug Status |  | 
+  | Eh | DabProb_WR_DEBUG[31:0] | Write Channel Debug Status |  | 
+  | Fh 18.3.4.1Usage Example | DabProb_RD_DEBUG2[31:0] | Read Channel Debug Status 2 |  | 
+  | The firmware programs the base address in CMD_FIFO_WB_ADDR_1R1410A17Ch[31:0]) |  |  | ( | and
+  | programs the 16-bit offset word address in the queue list, like in this example: |  |  |  | 
+## PAGE 258
+[PARA] 1.(R1410A17Ch[31:0]) = C000 0000h (pointed to 3 0000 0000h CMD_FIFO_WB_ADDR_1 controller memory location) 2.Command #1 offset address = 0h 3.Command #2 offset address = 10h 4.Command #3 offset address = 20h
+## PAGE 259
+[H2] 18.4Error Handling
+[PARA] Error handling occurs in both non-command queue and command queue operations.
+[PARA] 18.4.1Non-command Queue
+[PARA] In non-command queue operations,(R1410A00Ch[28]) stops operations
+[PARA] ERR_STOP_IMMDT
+[PARA] either immediately or at the end of a data block when an error is encountered. The effective errors reported by this field include:
+[BULLET] END_TO_END_FAIL(R1410A020h[15])
+[BULLET] RD_CH_2_LBA_ERR(R1410A020h[14])
+[BULLET] RD_CH_2_MPCC_ERR(R1410A020h[13])
+[BULLET] RD_CH_1_LBA_ERR(R1410A020h[12])
+[BULLET] RD_CH_1_MPCC_ERR(R1410A020h[11])
+[BULLET] CRC_ERR(R1410A020h[5:4])
+[BULLET] SDRAM_TST_FAIL(R1410A020h[2])
+[BULLET] DMAC_CMP_FAIL(R1410A020h[1])
+[PARA] 18.4.2Command Queue
+[PARA] In command queue mode, when(R1410A12Ch[29]) is 1h, the
+[PARA] DMAC_CMDQ_ERR_CONTINUE
+[PARA] command queue continues when an error occurs. IfDMAC_CMDQ_ERR_CONTINUE (R1410A12Ch[29]) is 0h, then error reporting occurs in the same manner as a non-command queue.

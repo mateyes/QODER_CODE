@@ -1,0 +1,139 @@
+## PAGE 148
+[H1] Part 2:CPU System
+## PAGE 149
+[FIGURE img/fig_p0149_full.png]
+## PAGE 150
+[H1] MEMORY MAP
+[PARA] This chapter contains the following information:
+[BULLET] CPU Core Memory Map
+[BULLET] Internal Memory Organization
+[BULLET] SDRAM Memory Map
+[BULLET] Extended SDRAM Mapping
+## PAGE 151
+[H2] 8.1CPU Core Memory Map
+[PARA] Figure 8-1 and Figure 8-2 illustrate the CPU core memory map. The 88SS1321 supports 4KB of data cache and instruction cache.
+[FIG_CAPTION] Figure 8-1  CPU Core Memory Map, Upper
+[FIGURE img/fig_p0151_143.png]
+## PAGE 152
+[FIG_CAPTION] Figure 8-2  CPU Core Memory Map, Lower
+[FIGURE img/fig_p0152_87.png]
+[PARA] Table 8-1 shows the detail of the Device Access block from Figure 8-1.
+[TABLE_CAPTION] Table 8-1  Device Access Map
+[TABLE]
+  | Address | Description
+  | 1000_0000h | PCI Express 0
+  | 1008_0000h | PCI Express Core 0
+  | 100C_0000h | PCI Express PHY
+  | 1010_0000h | Reserved
+  | 1010_1000h | Reserved
+## PAGE 153
+[TABLE_CAPTION] Table 8-1  Device Access Map(continued)
+[TABLE]
+  | Address | Description
+  | 1010_2000h | Reserved
+  | 1010_8000h | I2C Interface 0
+  | 1010_9000h | I2C Interface 1
+  | 1010_A000h | Reserved
+  | 1010_B000h | SDRAM Data Protection 0
+  | 1010_C000h | SDRAM Data Protection 2
+  | 1010_D000h | SDRAM Data Protection 3
+  | 1010_E000h | Reserved
+  | 1010_F000h | ID EFUSE
+  | 1011_1000h | Reserved
+  | 1011_2000h | Clock and PLL
+  | 1011_3000h | Always ON
+  | 1011_4000h | Inter-Processor Communication
+  | 1011_4400h | Adaptive Voltage Scaling
+  | 1011_5000h | APB Register
+  | 1011_6000h | Watchdog Timer
+  | 1011_8000h | Streaming Controller
+  | 1011_9000h | Hardware Linked List
+  | 1011_A000h | CPU2TAP (MBIST)
+  | 1012_0000h | Reserved
+  | 1012_8000h | DDRPHY
+  | 1100_0000h | DDR Memory Controller
+  | 1101_0000h | UART
+  | 1102_0000h | Timer
+  | 1103_0000h | Reserved
+  | 1200_0000h | Reserved
+  | 1208_0000h | Reserved
+  | 1300_0000h | Reserved
+  | 1400_0000h | Inter-Processor Communication FIFO 0
+  | 1400_1000h | Inter-Processor Communication FIFO 1
+  | 1400_2000h | Inter-Processor Communication FIFO 2
+  | 1400_3000h | Inter-Processor Communication FIFO 3
+  | 1400_4000h | Inter-Processor Communication FIFO 4
+  | 1400_5000h | Inter-Processor Communication FIFO 5
+  | 1400_6000h | Reserved
+  | 1400_7000h | Reserved
+## PAGE 154
+[TABLE_CAPTION] Table 8-1  Device Access Map(continued)
+[TABLE]
+  | Address | Description
+  | 1400_8000h | Reserved
+  | 1400_9000h | Reserved
+  | 1400_A000h | Reserved
+  | 1400_B000h | Reserved
+  | 1400_C000h | Reserved
+  | 1410_A000h | DMA Controller
+  | 1410_B000h | Reserved
+  | 1410_C000h | ALU
+  | 1410_D000h | Reserved
+  | 1410_E000h | Global Monitor
+  | 1410_F000h | Reserved
+  | 1411_0000h | Reserved
+  | 1411_8000h | Reserved
+  | 1412_0000h | Vectored Interrupt Controller 0
+  | 1412_2000h | Vectored Interrupt Controller 1
+  | 1412_4000h | Vectored Interrupt Controller 2
+  | 1412_6000h | Reserved
+  | 1412_8000h | Reserved
+  | 1500_0000h | NVMe
+  | 1540_0000h | NVMe SRAM
+  | 1580_0000h | NVMe Control
+  | 1600_0000h | NVMe Management
+  | 1602_0000h | Reserved
+  | 1610_0000h | ESATA
+  | 1620_0000h | Reserved
+  | 1700_0000h | Flash Controller
+  | 1800_0000h | Hardware Linked List SRAM
+  | 1810_0000h | CoreSight
+  | 1811_B000h | Reserved
+  | 1812_0000h | Reserved
+  | 1820_0000h | Reserved
+  | 1820_1000h | Reserved
+  | 1820_2000h | Reserved
+  | 1840_0000h | NVMe FIFO
+  | 1880_0000h | Reserved
+  | 1900_0000h | BCM
+## PAGE 155
+[H2] 8.2Internal Memory Organization
+[PARA] The CPU system features the following:
+[BULLET] ThreeCortex-R5CPUs: CPU 0, CPU 1, and CPU2
+[BULLET] 96 KB (CPU0), 96 KB (CPU1), and 96 KB (CPU2) dedicated ATCM for each CPU
+[BULLET] 64 KB (CPU0), 64 KB (CPU1), and 64 KB (CPU2) dedicated B0TCM for each CPU
+[PARA] Each CPU has a dedicated ATCM and B0TCM, which provide enough space for zero-wait program and data-memory access. ATCM and B0TCM also have slave access through each CPU, meaning that an external master, such as DMA, can access the TCM directly from the AXI address map. This accelerates the CPU processing on system data and puts it in the TCM with fast processing. The DMA can move to other locations such as SRAM or SPM for further data flow.
+[PARA] All TCMs support ECC for data protection. ATCM supports 64-bit ECC; B0TCM supports 32-bit ECC.
+[PARA] The 64-KB B1TCM is a single-port SRAM that can be shared among the three CPUs. If ECC is enabled from B1TCM, then B1TCM can only support 32-bits of Read/Write access.
+[PARA] 8.2.1Address Map
+[PARA] Table 8-2 and Table 8-3 list the internal memory blocks and addresses for programming and data storage for each CPU.
+[TABLE_CAPTION] Table 8-2  CPU 0 Internal Memory Blocks
+[TABLE]
+  | Name | Size | Memory Usage | Address Map
+  | ATCM | 96 KB | CPU Program, 0 wait state, tightly coupled | 00000000h
+  | B0TCM | 64 KB | CPU Data, 0 wait state, tightly coupled | 00800000h
+  | BROM | 96 KB | CPU Boot Program, AHB speed | FFFE0000
+[TABLE_CAPTION] Table 8-3  CPU 1 Internal Memory Blocks
+[TABLE]
+  | Name | Size | Memory Usage | Address Map
+  | ATCM | 96 KB | CPU Program, 0 wait state, tightly coupled | 00000000h
+  | B0TCM | 64 KB | CPU Data, 0 wait state, tightly coupled | 00800000h
+  | BROM | 8 KB | CPU boot program, AHB speed | FFFF0000
+[TABLE_CAPTION] Table 8-4  CPU 2 Internal Memory Blocks
+[TABLE]
+  | Name | Size | Memory Usage | Address Map
+  | ATCM | 96 KB | CPU Program, 0 wait state, tightly coupled | 00000000h
+  | B0TCM | 64 KB | CPU Data, 0 wait state, tightly coupled | 00800000h
+  | BROM | 4 KB | CPU boot program, AHB speed | FFFF0000
+  | For each CPU, the instruction and data address spaces are located at the bottom of the |  |  | 
+  | memory map. |  |  | 

@@ -1,0 +1,200 @@
+## PAGE 130
+[H1] ELECTRICAL SPECIFICATIONS
+[PARA] This chapter contains the following sections:
+[BULLET] Absolute Maximum Ratings
+[BULLET] Recommended Operating Conditions
+[BULLET] DC Electrical Characteristics
+[BULLET] NAND Flash Interface Electrical Characteristics
+[BULLET] DDR Interface Electrical Characteristics
+[BULLET] Low-voltage Detector Electrical Specifications
+[BULLET] PCIe Interface Electrical Characteristics
+[BULLET] Thermal Data
+[PARA] Note:The values in this chapter are preliminary. Final values will be provided after device characterization is complete.
+## PAGE 131
+[H2] 7.1Absolute Maximum Ratings
+[TABLE_CAPTION] Table 7-1  Absolute Maximum Ratings*
+[TABLE]
+  | Parameter | Symbols |  | Condition | Min | Max | Unit
+  | Absolute Digital Power Supply Abs | VDD |  | 0.8 (Core) | -0.4 | 0.88 | V
+  | Absolute Digital I/O Power Supply (DDR)† Abs | VDDQMIO |  | 1.2 (DDR4) 1.1 (LPDDR4x) | -0.4 -0.4 | 1.26 1.17 | V V
+  | Absolute Digital I/O Power Supply (NAND) Abs | VDDOFIO |  | 1.2 1.8 | -0.4 -0.4 | 1.3 1.95 | V V
+  | Absolute Digital I/O Power Supply | VDDO_MISC | Abs | 1.8 | -0.4 | 1.98 | V
+  | Absolute Digital I/O Always-on (AON) | VDDPIO_AON | Abs | 1.8 | -0.4 | 1.98 | V
+  | Power Supply |  |  | 3.3 | -0.4 | 3.63 | V
+  | Absolute Analog Power for Analog Power | AVDD18_ANA | Abs | 1.8 | -0.4 | 1.98 | V
+  | Supply | AVDD18_PLL AVDD18_PLLAAbs AVDD18_PCIE AVDD18_EFUSEAbs | Abs |  |  |  | 
+  | Storage Temperature Abs | TStor |  |  | -45 | 85 | °C
+  | Junction Temperature Abs | TJunc |  |  |  | 125 | °C
+  | Test Baking Temperature Abs | TBake |  |  |  | 125 | °C
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  | 
+  | †For power-on-reset (POR), the DDR PHY is defaulted to the SDRAM setting with the highest I/O voltage. Once configured by the CPU for a particular DDR type, the maximum voltage becomes dependent on the SDRAM I/O voltage. |  |  |  |  |  | 
+## PAGE 132
+[H2] 7.2Recommended Operating Conditions
+[TABLE_CAPTION] Table 7-2  Recommended Typical Operating Conditions*
+[TABLE]
+  | Parameter | Symbols |  | Condition | Min | Max | Unit
+  | Ambient Operating Temperature OP | TA |  |  | 0 | 70 | °C
+  | Operating Digital Power Supply Op | VDD |  |  | 0.76 | 0.84 | 
+  | Operating Digital I/O Power Supply Op | VDDQMIO |  | 1.2 (DDR4) | 1.14 | 1.26 | V
+  | (DDR) |  |  | 1.1V (LPDDR4X) | 1.05 | 1.15 | V
+  | Operating Digital I/O Power Supply Op | VDDOFIO |  | 1.2 | 1.14 | 1.26 | V
+  | (NAND) |  |  | 1.8 | 1.71 | 1.89 | V
+  | Operating Digital I/O Power Supply | VDDO_MISC | Op | Connected to 1.8V supply | 1.71 | 1.89 | V
+  | Operating Digital I/O Always-on (AON) | VDDPIO_AON | Op | 1.8 | 1.71 | 1.89 | V
+  | Power Supply |  |  | 3.3 | 3.13 | 3.46 | V
+  | Operating Analog Power for Analog | AVDD18_ANA | Op | 1.8 | 1.71 | 1.89 | V
+  | Power Supply | AVDD18_PLL AVDD18_PLLAOp AVDD18_PCIE AVDD18_EFUSEOp | Op |  |  |  | 
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. The voltage values are applied at the pins of the 88SS1321 device. |  |  |  |  |  | 
+## PAGE 133
+[H2] 7.3DC Electrical Characteristics
+[TABLE_CAPTION] Table 7-3  General DC Electrical Characteristics (VDDIO = 3.3V)*
+[TABLE]
+  | Parameter | Symbols | Condition |  |  | Min | Typ |  | Max | Unit
+  | Input Low Level Voltage | V IL |  |  |  | -0.4 |  | VDDIO | 0.3 × | V
+  | Input High Level Voltage | V IH |  |  |  | 0.7 × VDDIO |  | VDDIO + | 0.4 | V
+  | Output Low Level Current | I OL | V PAD | = 0.4V |  | 2.4 |  |  |  | mA
+  | Output High Level Current | I OH | V PAD 0.4V | = VDDIO - |  | 2.4 |  |  |  | mA
+  | Input Leakage Current | I LK | 0 < V VDDIO | PAD | < |  |  |  | 10 | µA
+  | Input Capacitance | C IN | 0 < V VDDIO | PAD | < |  |  |  | 5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-4  General DC Electrical Characteristics (VDDIO = 1.8V)*
+[TABLE]
+  | Parameter | Symbols | Condition |  |  |  | Min | Typ |  | Max | Unit
+  | Input Low Level Voltage | V IL |  |  |  |  | -0.4 |  | VDDIO | 0.3 × | V
+  | Input High Level Voltage | V IH |  |  |  |  | 0.7 × VDDIO |  | VDDIO + | 0.4 | V
+  | Output Low Level Current | I OL | V PAD | = 0.4V |  |  | 4 |  |  |  | mA
+  | Output High Level Current | I OH | V PAD 0.4V | = VDDIO - |  |  | 4 |  |  |  | mA
+  | Pull-up Current | I PU | V PAD VDDIO | = | 0.5 × |  | 6 |  |  | 30 | µA
+  | Pull-down Current | I PD | V PAD VDDIO | = | 0.5 × |  | 6 |  |  | 30 | µA
+  | Input Leakage Current | I LK | 0 < V VDDIO | PAD |  | < |  |  |  | 10 | µA
+  | Input Capacitance | C IN | 0 < V VDDIO | PAD |  | < |  |  |  | 5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  |  | 
+## PAGE 134
+[TABLE_CAPTION] Table 7-5  SDA0, SCL0 Electrical Characteristics (VDDPIO_AON = 3.3V or 1.8V) *
+[TABLE]
+  | Parameter | Symbols | Condition |  |  | Min | Typ |  | Max | Unit
+  | Input Low Level Voltage | V IL |  |  |  | -0.4 |  | VDDIO | 0.3 × | V
+  | Input High Level Voltage | V IH |  |  |  | 0.7 × VDDIO |  | VDDIO + | 0.4 | V
+  | Input Hysteresis | V HYS |  |  |  | 150 |  |  |  | mV
+  | Output Low Level Current | I OL | VDDPIO_AON = 3.3V V= 0.4V PAD SR = 11 VDDPIO_AON = 1.8V V= 0.4V PAD SR = 11 |  |  | 9.7 4.7 |  |  |  | mA mA
+  | Output High Level Current | I OH | VDDPIO_AON = 3.3V V= VDDIO - 0.4V PAD VDDPIO_AON = 1.8V V= VDDIO - 0.4V PAD |  |  | 9.7 4.7 |  |  |  | mA mA
+  | Input Frequency |  |  |  |  |  |  |  | 5 | MHz
+  | Trise/fall (Fast I2C Mode) |  | I2C_SEL = 01 10 pF < Cload < 100 pF I2C_SEL = 01 Cload = 400 pF |  |  | 20 60 |  |  | 250 260 | ns
+  | Trise/fall (High-Speed I2C Mode) |  | I2C_SEL = 10 10 pF < Cload < 100 pF I2C_SEL = 10 Cload = 400 pF |  |  | 10 20 |  |  | 80 160 | ns ns
+  | Input Leakage Current | I LK | 0 < V VDDIO = 0 | PAD | < VDDIO |  |  |  | 10 10 | µA µA
+  | Input Capacitance | C IN | 0 < V | PAD | < VDDIO |  |  |  | 5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. This is an open-drain type pad that cannot actively drive high. |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-6  SDA1, SCL1 Electrical Characteristics (VDDO_MISC = 1.8V) *
+[TABLE]
+  | Parameter | Symbols | Condition | Min | Typ | Max | Unit
+  | Input Low Level Voltage | V IL |  | -0.4 |  | 0.6 | V
+  | Input High Level Voltage | V IH |  | 1.35 |  | 3.63 | V
+  | Input Hysteresis | V HYS |  | 150 |  |  | mV
+## PAGE 135
+[TABLE_CAPTION] Table 7-6  SDA1, SCL1 Electrical Characteristics (VDDO_MISC = 1.8V) *(continued)
+[TABLE]
+  | Parameter | Symbols | Condition |  |  | Min | Typ | Max | Unit
+  | Output Low Level Current | I OL | V PAD LEDB = 0 V PAD LEDB = 1 | = 0.4V = 0.4V |  | 16 8 |  |  | mA mA
+  | Input Frequency |  |  |  |  |  |  | 5 | MHz
+  | Input Leakage Current | I LK | VDDO is on 0 < V< 3.6V VDDO is off 0 < V< 3.6V | PAD PAD |  |  |  | 20 15 | µA µA
+  | Input Capacitance | C IN | 0 < V | PAD | < VDDIO |  |  | 5 | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. This is an open-drain type pad that cannot actively drive high. |  |  |  |  |  |  |  | 
+## PAGE 136
+[H2] 7.4NAND Flash Interface Electrical Characteristics
+[PARA] This section contains the following subsections:
+[BULLET] 1.8V and 1.2V Operating Points
+[BULLET] 1.8V and 1.2V AC Timing Parameters
+[BULLET] NAND Sample Timing Budget
+[PARA] Note:The values provided in this section are for reference only. Actual values will be confirmed and provided after matrix parts characterizations.
+[PARA] 7.4.11.8V and 1.2V Operating Points
+[TABLE_CAPTION] Table 7-7  NAND Interface Input, Output, and I/O Pins DC/AC Operating Conditions at 1.8V*
+[TABLE]
+  | Parameter | Symbol | Condition |  |  | Min | Typ |  | Max | Unit
+  | DDR Supply | VDDQ |  |  |  | 1.7 | 1.8 |  | 1.95 | V
+  | Input Low Level (DC) | V IL(DC) |  |  |  | 0 |  | VREF - 0.125 |  | V
+  | Input High Level (DC) | V IH(DC) |  |  | VREF + 0.125 |  |  |  |  | V
+  | Input Low Level (AC) | V IL(AC) |  |  |  |  |  | VREF - 0.250 |  | V
+  | Input High Level (AC) | V IH(AC) |  |  | VREF + 0.250 |  |  |  |  | V
+  | Reference Voltage for DQ | V ref |  |  | 0.49 × VDDQ |  |  | 0.51 × VDDQ |  | V
+  | and DM Input |  |  |  |  |  |  |  |  | 
+  | Output Low Level | V OL | I OL | = 0.1 mA |  |  |  | 0.1 × VDDIO |  | V
+  | Output High Level | V OH | I OH | = -0.1 mA | 0.9 × VDDIO |  |  |  |  | V
+  | Pin capacitance | Cpin |  |  |  |  | 5 |  |  | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-8  NAND Interface Input, Output, and I/O Pins DC/AC Operating Conditions at 1.2V*
+[TABLE]
+  | Parameter | Symbol | Condition |  |  | Min | Typ |  | Max | Unit
+  | DDR Supply | VDDQ |  |  |  | 1.14 | 1.2 |  | 1.26 | V
+  | Input Low Level (DC) | V IL(DC) |  |  |  | 0 |  | VREF - 0.100 |  | V
+  | Input High Level (DC) | V IH(DC) |  |  | VREF + 0.100 |  |  |  |  | V
+  | Input Low Level (AC) | V IL(AC) |  |  |  |  |  | VREF - 0.150 |  | V
+  | Input High Level (AC) | V IH(AC) |  |  | VREF + 0.150 |  |  |  |  | V
+  | Reference Voltage for DQ | V ref |  |  | 0.49 × VDDQ |  |  | 0.51 × VDDQ |  | V
+  | and DM Input |  |  |  |  |  |  |  |  | 
+  | Output Low Level | V OL | I OL | = 0.1 mA |  |  |  | 0.1 × VDDIO |  | V
+  | Output High Level | V OH | I OH | = -0.1 mA | 0.9 × VDDIO |  |  |  |  | V
+  | Pin capacitance | Cpin |  |  |  |  | 5 |  |  | pF
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  |  | 
+## PAGE 137
+[PARA] 7.4.21.8V and 1.2V AC Timing Parameters
+[PARA] Table 7-10 and Table 7-9 contain the A/C overshoot and undershoot requirements for 1.2V and 1.8V.
+[TABLE_CAPTION] Table 7-9  A/C Overshoot and Undershoot Requirements 1.8V*
+[TABLE]
+  | Parameter | 100 | 166 | Maximum Value 200 | 266 | 333 | 400 | Units MHz
+  | Maximum peak Overshoot amplitude above VDDQ | 1 | 1 | 1 | 1 | 1 | 1 | V
+  | Maximum peak Undershoot amplitude below VSSQ | 1 | 1 | 1 | 1 | 1 | 1 | V
+  | Maximum Overshoot area above VDDQ | 1.5 | 0.9 | 0.75 | 0.56 | 0.45 | 0.38 | V × ns
+  | Maximum Undershoot area below VSSQ | 1.5 | 0.9 | 0.75 | 0.56 | 0.45 | 0.38 | V × ns
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-10  A/C Overshoot and Undershoot Requirements 1.2V*
+[TABLE]
+  | Parameter | 200 | 266 | Maximum Value | 333 | 400 | 600 | Units MHz
+  | Maximum peak Overshoot amplitude above VDDQ | 0.35 | 0.35 |  | 0.35 | 0.35 | 0.35 | V
+  | Maximum peak Undershoot amplitude below VSSQ | 0.35 | 0.35 |  | 0.35 | 0.35 | 0.35 | V
+  | Maximum Overshoot area above VDDQ | 0.4 | 0.3 |  | 0.24 | 0.2 | 0.13 | V × ns
+  | Maximum Undershoot area below VSSQ | 0.4 | 0.3 |  | 0.24 | 0.2 | 0.13 | V × ns
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  | 
+  | Notes: |  |  |  |  |  |  | 
+  | •The board needs to follow the Marvell NAND PCB design guide to meet maximum trace length, spacing, and other constraints. |  |  |  |  |  |  | 
+  | •Signal Integrity Simulation must be run for the NAND interface to verify if the board topology and loading meets AC specifications. |  |  |  |  |  |  | 
+  | •Optimal drive strength must be carefully chosen through simulation and measured when termination is not used. |  |  |  |  |  |  | 
+[PARA] Figure 7-1 and Figure 7-2 show the NAND DQ to DQS write and read skew.
+[FIG_CAPTION] Figure 7-1  NAND DQ to DQS Write Skew
+[FIGURE img/fig_p0137_481.png]
+[FIG_CAPTION] Figure 7-2  NAND DQ to DQS Read Skew
+[FIGURE img/fig_p0137_569.png]
+## PAGE 138
+[PARA] Table 7-11 and Table 7-12 show the timing specifications for when VDDQ is 1.2V or 1.8V.
+[TABLE_CAPTION] Table 7-11  Timing Specifications for VDDQ is 1.2V or 1.8V (200 MHz, 266 MHz, 333 MHz)*
+[TABLE]
+  | Parameter | Symbol | 333 Mhz (667 Mbps) Min | Typ | Max | 266 Mhz (533 Mbps) Min | Typ | Max |  | 200 Mhz (400 Mbps) Min | Typ |  | Max | Units
+  | Average Clock Period | t CK(avg) |  | 3 |  |  | 3.75 |  |  |  | 5 |  |  | nS
+  | CLK Jitter at output pin (tjit) | t CK(Jitter) | -50 |  | 50 | -100 |  | 100 |  | -100 |  |  | 100 | ps
+  | Duty Cycle at output pin | t CK_DC | 0.47 |  | 0.53 | 0.47 |  | 0.53 |  | 0.47 |  |  | 0.53 | tCK
+  | DQ Valid Time before DQS† | t DQTVB | 0.3 |  |  | 0.65 |  |  |  | 0.85 |  |  |  | ns
+  | DQ Valid Time after DQS† | t DQTVA | 0.3 |  |  | 0.7 |  |  |  | 0.9 |  |  |  | ns
+  | Setup Requirement‡** | T SUmc(1.2V) T SUmc(1.8V) |  |  | tDQSDLL - 0.125 tDQSDLL - 0.125 |  |  | tDQSDLL - 0.45 tDQSDLL - 0.25 |  |  |  | tDQSDLLns tDQSDLLns | - 0.5 - 0.3 | 
+  | Hold Requirement‡** | t HDmc(1.2V) t HDmc(1.8V) | tDQSDLL + 0.125 tDQSDLL + 0.125 |  |  | tDQSDLL + 0.45 tDQSDLL + 0.25 |  |  | tDQSDLL tDQSDLL | + 0.5 + 0.3 |  |  |  | ns ns
+  | DQS Output High Pulse Width | tDQSHmc | 0.45 |  |  | 0.45 |  |  |  | 0.45 |  |  |  | tCK
+  | DQS Output Low Pulse Width | tDQSLmc | 0.45 |  |  | 0.45 |  |  |  | 0.45 |  |  |  | tCK
+[TABLE_CAPTION] Table 7-12  Timing Specifications for VDDQ is 1.2V (400 MHz, 600 MHz)*
+[TABLE]
+  | Parameter | Symbol | 600 Mhz (1200 Mbps) Min | Typ | Max | 400 Mhz (800 Mbps) Min | Typ | Max | Units
+  | Average Clock Period | t CK(avg) |  | 1.67 |  |  | 2.5 |  | nS
+  | CLK Jitter at output pin (tjit) | t CK(Jitter) | -50 |  | 50 | -50 |  | 50 | ps
+  | Duty Cycle at output pin | t CK_DC | 0.47 |  | 0.53 | 0.47 |  | 0.53 | tCK
+  | DQ Valid Time before DQS† | t DQTVB | 0.3 |  |  | 0.3 |  |  | ns
+  | DQ Valid Time after DQS† | t DQTVA | 0.3 |  |  | 0.3 |  |  | ns
+  | Setup Requirement‡** | T SUmc(1.2V) |  |  | tDQSDLL - 0.125 |  |  | tDQSDLLns - 0.125 | 
+  | Hold Requirement‡** | t HDmc(1.2V) | tDQSDLL + 0.125 |  |  | tDQSDLL + 0.125 |  |  | ns
+  | DQS Output High Pulse Width | tDQSHmc | 0.45 |  |  | 0.45 |  |  | tCK
+  | DQS Output Low Pulse Width | tDQSLmc | 0.45 |  |  | 0.45 |  |  | tCK
+  | *The values in this table are preliminary. Final values will be provided after device characterization is complete. |  |  |  |  |  |  |  | 
+  | †Timing specified to reference load of 10 pF and measured from VREF of DQ to crossing point of DQS/DQS#. |  |  |  |  |  |  |  | 
+  | ‡The setup/hold timing is reference slew rate of 1 V/ns for DQ and 2 V/ns for differential DQSP/N. Refer to Table 7-13. |  |  |  |  |  |  |  | 
+  | **tDQSDLL is the sampling point of read DQS after DLL is trained for optimal setup/hold margins. |  |  |  |  |  |  |  | 
+[TABLE_CAPTION] Table 7-13  Input Slew Rate and Derating Factors*
+[TABLE]
+  | Input Slew Rate (V/ns) 1.0 | Derating Value (ps) DQ 0 | DQS 0
+  | 0.9 | 22 | 11
+  | 0.8 | 50 | 25

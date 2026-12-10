@@ -1,0 +1,31 @@
+## PAGE 156
+[PARA] This space is for tightly coupled SRAM blocks that can be accessed in a single CPU cycle.
+[PARA] The internal ATCM is located at 00000000h.
+[PARA] The internal B0TCM occupies the bottom of the data SRAM space starting at 00800000h.
+[PARA] Each CPU has its own Boot ROM (BROM) to hold its own boot program and is also is located in the AXI space along with other internal registers and external memory. The BROM for CPU0 is located at FFFE0000h, and BROM for the other CPUs is located at FFFF0000h. The
+[PARA] BROM address space is used during boot execution by the.
+[PARA] Cortex-R5
+## PAGE 157
+[H2] 8.3SDRAM Memory Map
+[PARA] SDRAM can be used to store CPU program code and data. The CPU can execute out of SDRAM using a memory map instead of ATCM.
+[PARA] The 88SS1321 has a separate 4 KB of ICache and a separate 4 KB of DCache for CPU0, CPU1, and CPU2.
+[PARA] Based on its memory map, the whole 3 GB address space can be cacheable or non-cacheable. By programming the Memory Protection Unit (MPU), the user can define the cacheable and non-cacheable area with lower resolutions, such as 256 KB or 128 KB.
+## PAGE 158
+[H2] 8.4Extended SDRAM Mapping
+[PARA] 88SS1321 uses PAE to map 32-bit addresses from the CPU to 34b-it system addresses. PAE performs on-the-fly page-based mapping. For more information for PAE, refer to chapter 20,Physical Address Extension.
+[PARA] Note:All the other masters other than CPU support native 34bit addressing with 4B aligned.
+[PARA] 8.4.1System Address Mapping
+[PARA] To minimize firmware changes, the 88SS1321 limits the maximum address width to 34 bits. At the same time, the control registers and SSD table in each IP are 4-byte aligned. By changing registers and SSD table to 4-byte aligned, 16 GB space can be accessed through 32-bit registers and SSD table.
+[PARA] To make all the registers and SSD table 4-byte aligned, the firmware needs to perform 2-bit right shift, and the hardware performs a 2-bit left shift when it generates system address to make a 34-bit address.
+## PAGE 159
+[PARA] Because the CPU uses PAE, the CPU does not have a 4-byte aligned limitation. Figure 8-3 shows the system address mapping.
+[FIG_CAPTION] Figure 8-3  System Address Mapping
+[FIGURE img/fig_p0159_118.png]
+[PARA] In the native 4 GB space, 3 GB are assigned to the PAE mapping space (20000000h to DFFFFFFFh). The CPU can utilize this space to map a 32-bit CPU address to a 34-bit system address.
+[PARA] In the 16 GB system address map, the upper 8 GB is assigned to DRAM. Before attempting to access this upper 8 GB DRAM space, the CPU needs to set the PAE. This upper 8 GB space - 200000000h to 3FFFFFFFFh - is mapped to the physical 8 GB DRAM range.
+[PARA] The 4 GB space from 100000000h to 1FFFFFFFFh is Reserved.
+## PAGE 160
+[PARA] In the 16 GB system address map, 3 GB space from 20000000h to DFFFFFFFh (PAE mapping area in CPU map) is assigned to DRAM again. 20000000h is mapped to the starting address of DRAM (000000000h), so the lower 3 GB of DRAM is aliased to two different addresses - 20000000h and 200000000h. This aliasing is for a system with smaller DRAM.
+[PARA] If the system requires DRAM smaller than 3 GB, traditional 4 GB addressing can be used without PAE. This DRAM address aliasing is same for all the other masters, but, even for this lower 3 GB space, all the registers and SSD table storing addresses still need to be 4byte aligned.
+## PAGE 161
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK

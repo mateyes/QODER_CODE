@@ -1,0 +1,130 @@
+## PAGE 274
+[H1] ARITHMETIC LOGIC UNIT
+[PARA] This chapter contains the following sections:
+[BULLET] Overview of the Arithmetic Logic Unit
+[BULLET] Firmware Operation Flow
+[BULLET] Usage Example
+## PAGE 275
+[H2] 19.1Overview of the Arithmetic Logic Unit
+[PARA] The Arithmetic Logic Unit (ALU) in the flash controller is a hardware acceleration engine to help the firmware calculate the physical AU address (PAA). Figure 19-1 shows the ALU command format.
+[FIG_CAPTION] Figure 19-1  ALU Command Format
+[FIGURE img/fig_p0275_156.png]
+[PARA] The ALU performs a series of modulus operations on the ALU_CMD_PARAM values. In the first operation, the dividend is the PAA.
+[PARA] Starting with Parameter 0, the ALU performs the following calculations:
+[BULLET] dividend % PARAM_x = RESULT_x
+[BULLET] floor (previous dividendPARAM_x) = dividend for next modulus operation
+[PARA] ÷
+[PARA] The ALU repeats these calculations for each parameter until it reaches a parameter with a value of zero. If PARAM_x = 0, the ALU stops calculation and the command is done.
+## PAGE 276
+[H2] 19.2Firmware Operation Flow
+[PARA] The firmware operation flow occurs as follows:
+[PARA] 1.Program the user-defined parameter values inALU Command Parameter 0_1 (R1410C908h) throughALU Command Parameter 6_7(R1410C914h). The firmware does not need to program all eight parameters. The ALU stops at the first zero ALU command parameter. For example, if the firmware will perform the modulus operation for five iterations, the firmware can program parameters 0–4 to the appropriate non-zero
+[PARA] values, and then program(R1410C910h[31:16]) to 0.
+[PARA] ALU_CMD_PARAM5
+[PARA] 2.Set the(R1410C918h[31:0]) to trigger ALU operations.
+[PARA] ALU_CMD_PAA
+[PARA] 3.Check(R1410C944h[3:0]). A value of 1h in this field indicates that all the ALU
+[PARA] ALU_CMD_EC CMD parameters are 0.
+[PARA] 4.If= 0, check for results as follows: ALU_CMD_EC
+[PARA] a.R1410C940h[11:8]). If this field contains a non-zero
+[PARA] Check( ALU_CMD_DONE_NUM value, then there are results from the ALU operations. After the ALU finishes one parameter operation, it increments the value in ALU_CMD_DONE_NUM(R1410C940h[11:8]).
+[PARA] b.Wait for(to be asserted to indicate that all parameters
+[PARA] ALU_CMD_DONER1410C940h[0]) have been processed.
+[PARA] c.Read thevalues (ALU Command Result 0_1(R1410C930h) through
+[PARA] ALU_CMD_RESULT
+[PARA] ALU Command Result 6_7(R1410C93Ch)).
+## PAGE 277
+[H2] 19.3Usage Example
+[PARA] This section provides an example of a usage case for a PAA that is defined as follows:
+[PARA] PAA = {Block, Page, LUN, CE, Plane, MultiPage, Channel, AU Offset within Page}
+[PARA] Thefirmware can use the ALU to calculate all the physical NAND address information from the PAA. Table 19-1 lists examples of ALU command parameters and Table 19-2 lists examples of the calculation results using these parameters.
+[TABLE_CAPTION] Table 19-1  ALU Commands in Example
+[TABLE]
+  | Command Parameters | Description
+  | ALU_CMD_PARAM0(R1410C908h[15:0]) | Number of AUs per page (AU offset within page)
+  | ALU_CMD_PARAM1(R1410C908h[31:16])Number of channels (Chs) | 
+  | ALU_CMD_PARAM2(R1410C90Ch[15:0]) | Number of multi-pages (MPgs)
+  | ALU_CMD_PARAM3(R1410C90Ch[31:16])Number of planes per LUN (Plns) | 
+  | ALU_CMD_PARAM4(R1410C910h[15:0]) | Number of CEs per channel
+  | ALU_CMD_PARAM5(R1410C910h[31:16])Number of LUNs per CE | 
+  | ALU_CMD_PARAM6(R1410C914h[15:0]) | Number of pages per block
+  | ALU_CMD_PARAM7(R1410C914h[31:16])0 | 
+[TABLE_CAPTION] Table 19-2  Output Status in Example
+[TABLE]
+  | Status Registers | Description
+  | ALU_CMD_RESULT0(R1410C930h[15:0])AU Offset within Page = PAA % AUs | 
+  | ALU_CMD_RESULT1(R1410C930h[31:16])Channels = (PAA/AUs) % Chs | 
+  | ALU_CMD_RESULT2(R1410C934h[15:0])MultiPage = (PAA/(AUs × Chs)) % MPgs | 
+  | ALU_CMD_RESULT3(R1410C934h[31:16])Plane = (PAA/(AUs × Chs × MPgs)) % Plns | 
+  | ALU_CMD_RESULT4(R1410C938h[15:0])CE = (PAA/(AUs × Chs × MPgs × Plns)) % CEs | 
+  | ALU_CMD_RESULT5(R1410C938h[31:16])LUN = (PAA/(AUs × Chs × MPgs × Plns × CEs)) % LUNs | 
+  | ALU_CMD_RESULT6(R1410C93Ch[15:0])Page = (PAA/(AUs × Chs × MPgs × Plns × CEs × | LUNs)) % Pgs
+  | ALU_CMD_RESULT7(R1410C93Ch[31:16])Block = (PAA/(AUs × Chs × MPgs × Plns × CEs × LUNs × | Pgs)
+## PAGE 278
+[H1] PHYSICAL ADDRESS EXTENSION
+[PARA] This chapter describes the Physical Address Extension (PAE) module, which is a design implemented for the CPU address extension.
+[PARA] This chapter contains the following sections:
+[BULLET] Overview of Physical Address Extension
+[BULLET] Application Examples
+[BULLET] SOC Example Diagram With the PAE Implementation
+## PAGE 279
+[H2] 20.1Overview of Physical Address Extension
+[PARA] The internal CPU registers are limited to 32-bit addressing. The Physical Address Extension (PAE) module is an external logic design that provides the ability to support more than 4 GB physical address access in a 32-bit CPU SOC.
+[PARA] The PAE module takes the 32-bit address obtained from the CPU and combines it with certain registers to form an address that is greater than the 32-bit physical address. The CPU or firmware programs these registers before the current access.
+[PARA] The 88SS1321 PAE module uses two address mode registers to support the CPU address extension: Index mode and Page mode.
+[PARA] 20.1.1Index Mode Registers
+[PARA] The following Index mode registers are used to translate a 32-bit CPU AXI address to a physical address:
+[BULLET] PAE Trap Address(RF8000004h)
+[BULLET] PAE Index Mode High Address(RF8000008h)
+[BULLET] PAE Index Mode Low Address(RF800000Ch)
+[PARA] The Index mode approach provides better performance when supporting CPU random read or write where the different 4 GB ranges can be accessed. The Index mode can potentially offer one less register access when compared to the Page mode approach.
+[PARA] Note:The index mode addresses listed are for CPU0. There are three identical sets of PAE registers. Each set is dedicated to a single CPU and occupies a separate address block.
+[PARA] 20.1.1.1PAE Trap Address(RF8000004h)
+[PARA] This 32-bit register is used to set up the trap address that the firmware reads from or writes to for the data transfer.
+[PARA] The recommended address for this trap address is to choose the PAE module base address and an index of 0x100. For example, in the 88SS1321, the PAE base address for CPU0 is 0xF8000000; therefore, use 0xF8000100 as the trap address. (For CPU1 and CPU2, use their respective base addresses.)
+[PARA] The lower 3 bits of this register are not used initially. However, during the memory read or write transaction, the lower 3 bits of the trap address are used together with eitherPAE Index Mode High Address(RF8000008h) orPAE Index Mode Low Address(RF800000Ch) to indicate the actual physical address, as shown in the following CPU0 examples.
+[PARA] During a Word Write operation
+[BULLET] To update the 4-byte contents at address 0x1000, the firmware should write PAEIndexModeLoadAddr = 0x1000 Write the new contents to trap address 0xF8000100.
+[BULLET] To update the 4-byte contents at address 0x1004, the firmware should write: PAEIndexModeLoadAddr = 0x1000 Write the new contents to trap address 0xF8000104.
+## PAGE 280
+[PARA] During a Half-word Write operation
+[BULLET] To update the 2-byte contents at address 0x1000, the firmware should write: PAEIndexModeLoadAddr = 0x1000 Write the new contents to trap address 0xF8000100.
+[BULLET] To update the contents at address 0x1002, the firmware should write: PAEIndexModeLoadAddr = 0x1000 Write new contents to trap address 0xF8000102.
+[PARA] Updates to other 2-byte content locations are similar.
+[PARA] During a Byte Write operation
+[BULLET] To update the byte contents at address 0x1000, the firmware should write PAEIndexModeLoadAddr = 0x1000 Write the new contents to trap address 0xF8000100.
+[BULLET] To update the byte contents at address 0x1001, the firmware should write PAEIndexModeLoadAddr = 0x1000 Write the new contents to trap address 0xF8000101.
+[BULLET] To update the byte contents at address 0x1002, the firmware should write PAEIndexModeLoadAddr = 0x1000 Write the new contents to trap address 0xF8000102.
+[PARA] Updates to other byte content locations are similar.
+[PARA] 20.1.1.2PAE Index Mode High Address(RF8000008h)
+[PARA] The lower 8 bits of this register are used as the higher order bits to concatenate withPAE Index Mode Low Address(RF800000Ch) to form a 40-bit address. The firmware writes the appropriate value to match the actual physical address it is accessing.
+[PARA] 20.1.1.3PAE Index Mode Low Address(RF800000Ch)
+[PARA] This 32-bit register is used as the lower order 32 bits of the physical address. A 40-bit physical address is formed when this register is combined withPAE Index Mode High Address(RF8000008h). This register can be a byte address or a word address; the type is
+[PARA] determined by(the PAE Control register.
+[PARA] WORD_OR_BYTERF8000000h[24]) in
+[PARA] Note:Although the index mode address registers can support up to 40-bit addresses, the 88SS1321 uses only 34 bits.
+[PARA] 20.1.2Page Mode Registers
+[PARA] The PAE module uses eight sets of the Page registers to support up to eight different pages for address remapping. Each set of the Page mode registers includes a base address page, a mask page, and a remap address page.
+[PARA] Note:Page Mode registers can be enabled or disabled by the corresponding bit inPAE_PAGE_EN (RF8000000h[7:0]).
+[PARA] Note:In the following sections, N can be 0 to 7.
+## PAGE 281
+[PARA] 20.1.2.1PAE Base Address Page N
+[PARA] This 32-bit base address register is used as the starting address for the address translation. The lower 16 bits are reserved; therefore the minimum page size is 64 KB. The upper 16 bits are used to compare with the R5 CPU AXI address AR/AW[31:16] from the CPU output. By using this register and the associated mask register, the page size for the translation can be determined.
+[PARA] 20.1.2.2PAE Mask Page N
+[PARA] This 32-bit register is used to mask off the individual bits in the Base Address register before the address comparison starts. Doing this allows the page size for remapping to increase.
+[PARA] 20.1.2.3PAE Remap Address Page N
+[PARA] This 32-bit register is used to specify the remap address when a comparison is matched.
+[PARA] The Page mode approach provides better performance when supporting CPU read or write operations that are limited to a fixed size range. The page size is programmable from 64 KB to 1 GB. The page size is limited to powers of 2 size (for example, 64 KB, 128 KB, 256 KB, and up to 1 GB), and both the base address and remap address must align to the page size. Multiple page windows can be used to support sizes that are not a power of 2. For example, to remap 192 KB, one page window is used for 128 KB and another page window for the remaining 64 KB.
+[PARA] 20.1.3Interfaces
+[PARA] The PAE module uses an AXI slave interface for the CPU to access the registers described in previous sections. It should be connected to the AXI Master through a bus matrix. The programming of the registers must be completed before the start of the actual read or write transactions that require remapping. See the descriptions in Chapter 48,Physical Address Extension Registers, in the 88SS1321 registers specification for more details.
+## PAGE 282
+[H2] 20.2Application Examples
+[PARA] Figure 20-1 shows an example of an 8 GB memory map after PAE implementation.
+[FIG_CAPTION] Figure 20-1  SOC Physical Address Map with PAE
+[FIGURE img/fig_p0282_131.png]
+## PAGE 283
+[H2] 20.3SOC Example Diagram With the PAE Implementation
+[PARA] Figure 20-2 shows a block diagram of an SOC example that implements the PAE function as an 8 GB SOC physical memory map with 4 GB DDR memory.
+[PARA] Note:PAE is used only by the CPUs. Other controllers that need to access DDR memory are modified in this design to support 8 GB addressing.
+[FIG_CAPTION] Figure 20-2  Example of 8 GB SOC Physical Memory Map with 4 GB DDR
+[FIGURE img/fig_p0283_172.png]

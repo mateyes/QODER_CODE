@@ -1,0 +1,299 @@
+## PAGE 230
+[H1] CORESIGHT
+[PARA] This chapter contains the following sections:
+[BULLET] CoreSight Overview
+[BULLET] Memory Mapping
+[BULLET] Embedded Trace Macrocell
+[BULLET] CTI Input and Output Trigger Connections
+[BULLET] Boot ROM Debug Support
+## PAGE 231
+[H2] 17.1CoreSight Overview
+[PARA] CoreSight™ Design Kits provide an on-chip debug and real-time trace solution for the system-on-chip (SOC), allowing Arm®processor-based SOCs to be debugged and optimized easily. CoreSight technology builds on Arm's Embedded Trace Macrocells™ (ETM) products, which the Arm RealView®development tools and more than 20 other debug and performance-analysis tools support.
+[PARA] The CoreSight Design Kits provide the on-chip resources needed for tools to debug symmetric multiprocessing and asymmetric multi-core systems. The CoreSight Debug Access Port (DAP) and Embedded Cross Trigger (ECT) enable tools, such as the Arm RealView Debugger, to provide a correlated view with synchronized control of multiple processors in a single instantiation of the debugger, even when processors may be in different power and clock domains.
+[PARA] CoreSight Design Kits consist of the following components:
+[BULLET] Debug Access Port that provides debugger access to the cores and buses in an SOC, across
+[BULLET] multiple power and clock islands, enabling high download speeds direct to memory.
+[BULLET] Embedded Cross Trigger that synchronizes debug and trace across multiple cores.
+[BULLET] Embedded Trace Macrocells that non-invasively generate cycle-accurate, instruction and
+[BULLET] data trace of Arm processors running at full speed. CPU clock may need to be reduced to accommodate the limited trace port bandwidth.
+[BULLET] Trace Funnel used to combine multiple trace sources together.
+[BULLET] Trace Memory Controller, which enables trace to be stored in a dedicated SRAM at high rates
+[BULLET] with a 32-bit data width, eliminating the need for dedicated trace port pins or an external trace collection unit. For more detailed information, see ARM DDI-0461B (TMC TRM).
+[BULLET] Trace Port Interface Unit to transmit trace data off-chip though 8 pins at frequencies
+[BULLET] asynchronous to the core.
+[BULLET] Instrumentation Trace Macrocell for high-level, low-bandwidth, software-generated trace.
+[BULLET] Serial Wire Debug, a higher-performance two-pin debug port that replaces the 5/6-pin JTAG
+[BULLET] interface.
+[BULLET] Serial Wire Viewer to provide a single pin output for Instrumentation Trace.
+## PAGE 232
+[H2] 17.2Memory Mapping
+[PARA] This section contains the following subsections:
+[BULLET] Debug Access Port (DAP) Bus Memory Map
+[BULLET] Advanced Peripheral Bus (APB) Access Port Memory Map
+[BULLET] CPU0, CPU1, and CPU2 Core Access
+[BULLET] CPU0 ETM, CPU1 ETM, and CPU2 ETM Access
+[BULLET] CPU0 CTI, CPU1 CTI, and CPU2 CTI and Trace Port Interface Unit (TPIU) CTI Access
+[BULLET] Trace Port Interface Unit (TPIU) Access
+[BULLET] Trace Funnel Access
+[BULLET] TMC Access
+[PARA] 17.2.1Debug Access Port (DAP) Bus Memory Map
+[PARA] The Debug Access Port (DAP) bus contains the following module connections:
+[BULLET] APB Access Port (AP)
+[BULLET] JTAG Access Port (AP)
+[BULLET] AHB Access Port (AP)
+[BULLET] BCM AHB Access Port (AP)
+## PAGE 233
+[PARA] Table 17-1 provides an overview of the DAP bus connections.
+[TABLE_CAPTION] Table 17-1  DAP Bus Memory Map
+[TABLE]
+  | Base Address | Access Port | Modules Connected
+  | 0000XXXXh | AHB Access Port | All MM
+  | 0001XXXXh | APB Access Port | DAP ROM CS TMC CS CTI TPIU Trace Funnel ITM SW0 CPU0 ROM CPU1 ROM CPU2 ROM CPU0 Core CPU0 CTI CPU0 ETM CPU1 Core CPU1 CTI CPU1 ETM CPU2 Core CPU2 CTI CPU2 ETM
+  | 0002XXXXh | JTAG Access Port | None
+  | 0003XXXXh | BCM AHB Access Port | Cortex M3 CPU Core See the BCM Memory Map for more information.
+  | Note:It is possible to access all CoreSight components directly from CPU0, CPU1, and CPU2 without |  | 
+  | JTAG access. If doing so, the higher order vector [31:19] on the address is E00XXXXXh. |  | 
+## PAGE 234
+[PARA] 17.2.2Advanced Peripheral Bus (APB) Access Port Memory Map
+[PARA] Table 17-2 provides an overview of the Advanced Peripheral Bus (APB) Memory Map for CPU access.
+[TABLE_CAPTION] Table 17-2  APB Access Port Memory Map
+[TABLE]
+  | From CPU Memory Map Address | From DAP Memory Map Address | Module Name
+  | 18100000 | 80000000 | DAP ROM Table
+  | 18101000 | 80001000 | CS TMC
+  | 18102000 | 80002000 | CS CTI
+  | 18103000 | 80003000 | TPIU
+  | 18104000 | 80004000 | Trace Funnel
+  | 18105000 | 80005000 | ITM
+  | 18106000 | 80006000 | SW0
+  | 18110000 | 80010000 | Reserved
+  | 18120000 | 80020000 | Reserved
+  | 18180000 | 80080000 | CPU0 ROM
+  | 181A0000 | 800A0000 | CPU1 ROM
+  | 181C0000 | 800C0000 | CPU2 ROM
+  | 181E0000 | 800E0000 | Reserved
+  | 18190000 | 80090000 | CPU0 CORE
+  | 18198000 | 80098000 | CPU0 CTI
+  | 1819C000 | 8009C000 | CPU0 ETM
+  | 181B0000 | 800B0000 | CPU1 CORE
+  | 181B8000 | 800B8000 | CPU1 CTI
+  | 181BC000 | 800BC000 | CPU1 ETM
+  | 181D0000 | 800D0000 | CPU2 CORE
+  | 181D8000 | 800D8000 | CPU2 CTI
+  | 181DC000 | 800DC000 | CPU2 ETM
+  | 181F0000 | 800F0000 | Reserved
+  | 181F8000 | 800F8000 | Reserved
+  | 181FC000 | 800FC000 | Reserved
+## PAGE 235
+[PARA] 17.2.3Debug Component Memory Map
+[PARA] Table 17-3 provides an overview of the BCM Cortex-M3 Debug Memory Map.
+[TABLE_CAPTION] Table 17-3  BCM Cortex-M3 Debug Memory Map
+[TABLE]
+  | CM3 Debug | BCM CM3 Debug ROM Entry | BCM CM3 | BCM Debug
+  | Component | Offset* | System Access | Access
+  | DWT | 004h | E000 1000h | 8000 1000h
+  | ITM | 00Ch | E000 0000h | 8000 0000h
+  | ETM | 014h | E004 1000h | 8004 1000h
+  | CTI2/CM3_CTI | 018h | E004 2000h | 8004 2000h
+  | *BCM CM3 debug components are accessed through the DAPBUS with a base address of 003 xxxx 17.2.4CPU0, CPU1, and CPU2 Core Access |  |  | 
+  | Refer to Chapter 11 Debug inCortex™-R5 and Cortex-R5F Technical Reference Manual. 17.2.5CPU0 ETM, CPU1 ETM, and CPU2 ETM Access |  |  | 
+  | Refer to section 3.4 Summary of ETM registers intheCoreSight ETM-R5 Technical |  |  | 
+  | Reference Manual. 17.2.6CPU0 CTI, CPU1 CTI, and CPU2 CTI and Trace Port Interface Unit (TPIU) CTI |  |  | 
+  | Access |  |  | 
+  | Refer to section 4.3 Summary of CTI Registers in theCoreSight Components Technical |  |  | 
+  | Reference Manual. 17.2.7Trace Port Interface Unit (TPIU) Access |  |  | 
+  | Refer to section 8.4 TPIU Programmers Model in theCoreSight Components Technical |  |  | 
+  | Reference Manual. 17.2.8Trace Funnel Access |  |  | 
+  | Refer to section 7.2 CSTF Programmers Model in theCoreSight Components Technical |  |  | 
+  | Reference Manual. 17.2.9TMC Access |  |  | 
+  | Refer toARM Document DDI 0461b TMC Technical Reference Manual. |  |  | 
+## PAGE 236
+[H2] 17.3Embedded Trace Macrocell
+[PARA] The 88SS1321 incorporates the ARM®CoreSight™ subsystem Embedded Trace Macrocell (ETM) block for on-chip debug and real-time trace. All R5 CPUs feature an ETM block to facilitate concurrent tracing.
+[PARA] Figure 17-1 shows the CoreSight subsystem block and Figure 17-2 shows the Debug Access Port (DAP) memory map.
+[PARA] For detailed information about the CoreSight subsystem and the programmer’s model, see theCoreSight Components Technical Reference Manual(ARM DDI 0314F), available at www.arm.com.
+[FIG_CAPTION] Figure 17-1  CoreSight Subsystem
+[FIGURE img/fig_p0236_230.png]
+[PARA] 17.3.1Debug Access Port
+[PARA] The Debug Access Port (DAP) is an implementation of an Arm Debug Interface version 5 (ADIv5) comprising of a number of components supplied in a single configuration. All the supplied components fit into the various architectural components for Debug Ports (DPs), which are used to access the DAP from an external debugger, and the Access Ports (APs), to access on-chip system resources.
+[PARA] The debug ports and the access ports are together referred to as the DAP.
+## PAGE 237
+[PARA] The debug components in this implementation are shown in Figure 17-1 and their address mapping shown in Figure 17-2. The base address when accessed from the debugger is 800X_XXXXh, and when accessed from CPU0, CPU1, and CPU2 is 181X_XXXXh.
+[FIG_CAPTION] Figure 17-2  DAP Memory Map
+[FIGURE img/fig_p0237_131.png]
+## PAGE 238
+[PARA] 17.3.2ETM Registers
+[PARA] For a list of CoreSight ETM registers and the corresponding descriptions, see theCoreSight ETM-R5 Technical Reference Manual (ARM DDI 0367B), available atwww.arm.com.
+[PARA] ETM registers are accessed through the Debug APB bus using the APB protocol.
+## PAGE 239
+[H2] 17.4CTI Input and Output Trigger Connections
+[PARA] The CTI/CTM connections enable the Arm/ETM subsystems to interact (cross-trigger) with each other. The debug system enables debug support for multiple cores, together with cross-triggering between the cores and their respective ETMs.
+[PARA] The main function of the CTI and CTM is to pass debug events from one processor to another. For example, they can communicate debug state information from one core to another, so that program execution on both processors can be stopped at the same time if required. This section lists all the trigger inputs and outputs for the CTIs in the 88SS1321 CoreSight subsystem.
+[PARA] Refer to ARM document CoreSight Component TRM for more details.
+[PARA] This section contains the following subsections:
+[BULLET] Connection Settings
+[BULLET] Connection Diagrams
+[PARA] 17.4.1Connection Settings
+[PARA] This section discusses the following topics:
+[BULLET] TMC_CTI Settings
+[BULLET] CPU0_CTI Settings
+[BULLET] CPU1_CTI Settings
+[BULLET] CPU2_CTI Settings
+[BULLET] CTI2 Settings
+[PARA] 17.4.1.1TMC_CTI Settings
+[PARA] Table 17-4 lists the TMC_CTI trigger inputs.
+[TABLE_CAPTION] Table 17-4  TMC_CTI Trigger Inputs
+[TABLE]
+  | CTITRIGIN[n] | Source Signal | Source Device
+  | 7 | N/A | N/A
+  | 6 | N/A | N/A
+  | 5 | N/A | N/A
+  | 4 | N/A | N/A
+  | 3 | ACQCOMP | TMC
+  | 2 | FULL | TMC
+  | 1 | N/A | N/A
+  | 0 | N/A | N/A
+## PAGE 240
+[PARA] Table 17-5 lists the TMC_CTI trigger outputs.
+[TABLE_CAPTION] Table 17-5  TMC_CTI Trigger Outputs
+[TABLE]
+  | CTITRIGOUT[n] | Destination Signal | Destination Device
+  | 7 | N/A | N/A
+  | 6 | N/A | N/A
+  | 5 | N/A | N/A
+  | 4 | N/A | N/A
+  | 3 | TRIGIN | TPIU
+  | 2 | FLUSHIN | TPIU
+  | 1 | TRIGIN | TMC
+  | 0 17.4.1.2CPU0_CTI Settings | FLUSHIN | TMC
+  | Table 17-6 lists the CPU0_CTI trigger inputs. |  | 
+[TABLE_CAPTION] Table 17-6  CPU0_CTI Trigger Inputs
+[TABLE]
+  | CTITRIGIN[n] | Source Signal | Source Device
+  | 7 | N/A | N/A
+  | 6 | ETMTRIGOUT | ETM0
+  | 5 | COMMTX | CPU0
+  | 4 | COMMRX | CPU0
+  | 3 | ETMEXTOUT[1] | ETM0
+  | 2 | ETMEXTOUT[0] | ETM0
+  | 1 | nMPUIRQ | CPU0
+  | 0 | DBGTRIGGER | CPU0
+  | Table 17-7 lists the CPU0_CTI trigger outputs. |  | 
+[TABLE_CAPTION] Table 17-7  CPU0_CTITrigger Outputs
+[TABLE]
+  | CTITRIGOUT[n] | Destination Signal | Destination Device
+  | 7 | DBGRESTART | CPU0
+  | 6 | N/A | N/A
+  | 5 | N/A | N/A
+  | 4 | N/A | N/A
+  | 3 | nIRQ | CPU0
+  | 2 | EXTIN[1] | ETM0
+  | 1 | EXTIN[0] | ETM0
+  | 0 | EDBGRQ | CPU0
+## PAGE 241
+[PARA] 17.4.1.3CPU1_CTI Settings
+[PARA] Table 17-8 lists the CPU1_CTI trigger inputs.
+[TABLE_CAPTION] Table 17-8  CPU1_CTI Trigger Inputs
+[TABLE]
+  | CTITRIGIN[n] | Source Signal | Source Device
+  | 7 | N/A | N/A
+  | 6 | ETMTRIGOUT | ETM1
+  | 5 | COMMTX | CPU1
+  | 4 | COMMRX | CPU1
+  | 3 | ETMEXTOUT[1] | ETM1
+  | 2 | ETMEXTOUT[0] | ETM1
+  | 1 | nMPUIRQ | CPU1
+  | 0 | DBGTRIGGER | CPU1
+  | Table 17-9 lists the CPU1_CTI trigger outputs. |  | 
+[TABLE_CAPTION] Table 17-9  CPU1_CTI Trigger Outputs
+[TABLE]
+  | CTITRIGOUT[n] | Destination Signal | Destination Device
+  | 7 | DBGRESTART | CPU1
+  | 6 | N/A | N/A
+  | 5 | N/A | N/A
+  | 4 | N/A | N/A
+  | 3 | nIRQ | CPU1
+  | 2 | EXTIN[1] | ETM1
+  | 1 | EXTIN[0] | ETM1
+  | 0 17.4.1.4CPU2_CTI Settings | EDBGRQ | CPU1
+  | Table 17-10 lists the CPU2_CTI trigger inputs. |  | 
+[TABLE_CAPTION] Table 17-10  CPU2_CTI Trigger Inputs
+[TABLE]
+  | CTITRIGIN[n] | Source Signal | Source Device
+  | 7 | N/A | N/A
+  | 6 | ETMTRIGOUT | ETM2
+  | 5 | COMMTX | CPU2
+  | 4 | COMMRX | CPU2
+  | 3 | ETMEXTOUT[1] | ETM2
+  | 2 | ETMEXTOUT[0] | ETM2
+  | 1 | nMPUIRQ | CPU2
+  | 0 | DBGTRIGGER | CPU2
+## PAGE 242
+[PARA] Table 17-11 lists the CPU2_CTI trigger outputs.
+[TABLE_CAPTION] Table 17-11  CPU2_CTI Trigger Outputs
+[TABLE]
+  | CTITRIGOUT[n] | Destination Signal | Destination Device
+  | 7 | DBGRESTART | CPU2
+  | 6 | N/A | N/A
+  | 5 | N/A | N/A
+  | 4 | N/A | N/A
+  | 3 | nIRQ | CPU2
+  | 2 | EXTIN[1] | ETM2
+  | 1 | EXTIN[0] | ETM2
+  | 0 17.4.1.5CTI2 Settings | EDBGRQ | CPU2
+  | The CTI2 settings listed in Table 17-12 are for Cortex-M3. |  | 
+[TABLE_CAPTION] Table 17-12  CTI2 Trigger Inputs
+[TABLE]
+  | CTITRIGIN[n] | Source Signal | Source Device
+  | 7 | ETMTRIGOUT | ETM2
+  | 6 | ETMTRIGGER[2] | Cortex-M3
+  | 5 | ETMTRIGGER[1] | Cortex-M3
+  | 4 | ETMTRIGGER[0] | Cortex-M3
+  | 3 | N/A | N/A
+  | 2 | N/A | N/A
+  | 1 | LOCKUP | Cortex-M3
+  | 0 | HALTED | Cortex-M3
+  | Table 17-13 lists the CT2 trigger outputs. |  | 
+[TABLE_CAPTION] Table 17-13  CTI2 Trigger Outputs
+[TABLE]
+  | CTITRIGIN[n] | Source Signal | Source Device
+  | 7 | DBGRESTART | Cortex-M3
+  | 6 | N/A | N/A
+  | 5 | EXTIN[1] | ETM2
+  | 4 | EXTIN[0] | ETM2
+  | 3 | INTISR[15] | Cortex-M3
+  | 2 | INTISR[14] | Cortex-M3
+  | 1 | N/A | N/A
+  | 0 | EDBGRQ | Cortex-M3
+## PAGE 243
+[PARA] 17.4.2Connection Diagrams
+[PARA] This section describes the CTI connections for Cortex R5, Cortex M3 and TPIU. Figure 17-3 shows the Cortex R5 and ETM R5 CTI connections.
+[FIG_CAPTION] Figure 17-3  Cortex R5 and ETM R5 CTI Connections
+[FIGURE img/fig_p0243_138.png]
+## PAGE 244
+[PARA] Figure 17-4 shows the Cortex M3 and CM3 ETM CTI connections.
+[FIG_CAPTION] Figure 17-4  Cortex M3 and CM3 ETM CTI Connections
+[FIGURE img/fig_p0244_106.png]
+## PAGE 245
+[PARA] Figure 17-5 shows the TPIU CTI connections.
+[FIG_CAPTION] Figure 17-5  TPIU CTI Connections
+[FIGURE img/fig_p0245_106.png]
+[PARA] CSTPIU2'b00TIHSBYPASS[1:0]
+[PARA] N.C.CTITRIGOUT[1:0]
+[PARA] 2'b00CTITRIGOUTACK[1:0]
+[PARA] 4'b1111TIHSBYPASS[7:4]
+[PARA] N.C.CTITRIGOUT[7:4]
+[PARA] 4'b0000CTITRIGOUTACK[7:4]
+[PARA] 8'hFFTISBYPASSIN[7:0]
+[PARA] 8'hFFTISBYPASSINACK[7:0]
+[PARA] 8'hFFTINIDENSEL[7:0]
+[PARA] 8'hFFTODBGENSEL[7:0]
+[PARA] CSCTI
+## PAGE 246
+[H2] 17.5Boot ROM Debug Support
+[PARA] For Boot ROM debug purposes, the user can halt the CPU from execution on address 0, and then step through execution one instruction at a time. In order to do this, an Arm debugger must set a breakpoint at an intended address and then apply a reset to the SOC to start. After reset is released, the CoreSight breakpoint logic halts the CPU based on the address that was set previously.
+[PARA] De-assert, to trigger nSRST for the JTAG interface to the SOC. When this pin
+[PARA] PIN_JT0_NSRST
+[PARA] is asserted low, it resets all SOC logic except for the CPU debug logic and the CoreSight module.
+## PAGE 247
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK

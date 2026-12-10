@@ -1,0 +1,255 @@
+## PAGE 168
+[H1] CONTROLLER REGISTER MAPPING
+[PARA] Controller registers are mapped into AXI memory space starting at R10000000h.
+[PARA] The controller registers are mostly 32 bits wide and addressed in Little Endian notation.
+[PARA] Some registers are 16 bits wide as described in the register spec, so 16 bit instruction should be used.
+[PARA] Table 11-1 describes the controller register offset of each register block starting from R10000000h.
+[TABLE_CAPTION] Table 11-1  Controller Register Offset (from R10000000h)
+[TABLE]
+  | Address Offset Range | Register Block
+  | R10000000h | PCI Express EP
+  | R10080000h | PCI Express Core
+  | R100C0000h | PCI Express PHY
+  | R10100000h | Reserved
+  | R10101000h | Reserved
+  | R10102000h | Reserved
+  | R10108000h | I2C Interface 0
+  | R10109000h | I2C Interface 1
+  | R1010A000h | Reserved
+  | R1010B000h | SDRAM Data Protection 0
+  | R1010C000h | SDRAM Data Protection 1
+  | R1010D000h | SDRAM Data Protection 2
+  | R1010E000h | Reserved
+  | R1010F000h | ID EFUSE
+  | R10111000h | Reserved
+  | R10112000h | Clock and PLL
+  | R10112104h | SRAM Power Control
+  | R10113000h | Always On
+  | R10114000h | Inter-Processor Communication
+  | R10114400h | Adaptive Voltage Scaling
+  | R10115000h | APB Register
+  | R10116000h | Watchdog Timer
+  | R10118000h | Streaming Controller
+  | R10119000h | NVMe Hardware Linked List
+  | R1011B000h | Code/Data (CDM) Memory
+  | R10120000h | Reserved
+## PAGE 169
+[TABLE_CAPTION] Table 11-1  Controller Register Offset (from R10000000h)(continued)
+[TABLE]
+  | Address Offset Range | Register Block
+  | R10128000h | DDRPHY
+  | R11000000h | DDR Memory Controller
+  | R11010000h | UART
+  | R11020000h | Timer
+  | R11030000h | Reserved
+  | R12000000h | Reserved
+  | R12080000h | Reserved
+  | R13000000h | Reserved
+  | R14000000h | Inter-Processor Communication FIFO 0
+  | R14001000h | Inter-Processor Communication FIFO 1
+  | R14002000h | Inter- Processor Communication FIFO 2
+  | R14003000h | Inter- Processor Communication FIFO 3
+  | R14004000h | Inter- Processor Communication FIFO 4
+  | R14005000h | Inter- Processor Communication FIFO 5
+  | R14006000h | Reserved
+  | R14007000h | Reserved
+  | R14008000h | Reserved
+  | R14009000h | Reserved
+  | R1400A000h | Reserved
+  | R1400B000h | Reserved
+  | R1400C000h | Reserved
+  | R1410A000h | DMA Controller
+  | R1410B000h | Reserved
+  | R1410C000h | ALU
+  | R1410D000h | Reserved
+  | R1410E000h | Global Monitor
+  | R1410F000h | Reserved
+  | R14110000h | Reserved
+  | R14118000h | Reserved
+  | R14120000h | Vectored Interrupt Controller 0
+  | R14122000h | Vectored interrupt Controller 1
+  | R14124000h | Vectored Interrupt Controller 2
+  | R14126000h | Reserved
+  | R14128000h | Reserved
+  | R15000000h | NVMe
+  | R15400000h | NVMe SRAM
+## PAGE 170
+[TABLE_CAPTION] Table 11-1  Controller Register Offset (from R10000000h)(continued)
+[TABLE]
+  | Address Offset Range | Register Block
+  | R15800000h | NVMe Control
+  | R16000000h | NVMe Management
+  | R16002000h | Reserved
+  | R16100000h | ESATA
+  | R16200000h | Reserved
+  | R17000000h | Flash Controller
+  | R18000000h | Hardware Linked List SRAM
+  | R18100000h | CoreSight
+  | R18110000h | Reserved
+  | R18120000h | Reserved
+  | R18200000h | Reserved
+  | R18201000h | Reserved
+  | R18400000h | NVMe FIFO
+  | R18800000h | Reserved
+  | R19000000h | BCM
+  | RF8000000h | PAE0
+  | RF8001000h | PAE1
+  | RF8002000h | PAE2
+  | RF8003000h | Reserved
+## PAGE 171
+[PARA] THIS PAGE LEFT INTENTIONALLY BLANK
+## PAGE 172
+[H1] WATCHDOG TIMER
+[PARA] This chapter contains the following sections:
+[BULLET] Functional Overview
+[BULLET] Prescale Counter
+[BULLET] Watchdog Timer Operational Description
+[BULLET] Watchdog Timer Programming and Setup
+[BULLET] Watchdog Timer Interrupt Generation
+## PAGE 173
+[H2] 12.1Functional Overview
+[PARA] The watchdog timer is a dedicated circuit consisting of several registers, a counter, and an event source (interrupt or reboot) that is targeted at providing the firmware control for recovering the control CPU when firmware is lost in an endless loop, or if the hardware has failed causing an SOC environment hang condition.
+[PARA] The firmware programs the watchdog timer with a constant which commences the counter to begin counting down. When the count reaches either a predetermined programmed value or zero, optional (interrupt) event sources as programmed may be asserted causing firmware to react to the event.
+[PARA] A programmed event that may occur causes a value to be reloaded into the counter, the intent being that operational firmware would periodically write toWatchdog Timer Counter (R10116004h) under normal operations. If an error (firmware or hardware) causes the control CPU to hang, the watchdog timer eventually times out and optionally causes an interrupt or a reboot (reset) clearing the condition.
+[PARA] Note:There is an alarm interrupt and a timeout. The timeout may be programmed to cause a reboot.
+[PARA] When(is programmed to 1h, the watchdog timeout resets WDT_RST_SELR10112098h[11]) CPU 0 only. The watchdog timer module (Figure 12-1) consists of a watchdog timer and a clocked pre-scale counter for dividing the CPUAHB_CLK clock into time interval granularities (ENABLEn). The watchdog timer has a control register that gives the programmer selectable options for timer interval control, interrupt interval control, and recovery control.
+[PARA] After CPU0 reset, CPU0 ROM code is executed from the beginning. Since the other CPUs are not being reset and all firmware codes are still in memories, CPU0 should not download code or communicate with the other CPUs through the IPC during boot-up from WDT timeout CPU0 reset.
+[PARA] Upon boot, the ROM code checks the value ofWake-up Signature(R10113000h) and jumps based on the result. Before a WDT timeout CPU0 reset, this register must be set to a non-zero value to prevent code download and inter-CPU communication. Use 000000ABh to jump to 00000000h (ATCM) with MPU setting, or use the address for the WDT timeout CPU0 reset handler (MPU setting required in the handler).
+[PARA] Wake-up Signature(R10113000h) is shared with S3 wake-up, so firmware must handle values based on the condition that there is either a WDT timeout or S3 power down. A WDT timeout can happen at any time, so firmware must write the values for a WDT timeout case intoWake-up Signature(R10113000h) by default, and change to the S3 wake-up handler address while entering S3 power down.
+## PAGE 174
+[PARA] The initial memory mapped register address decode is done in the top level of the watchdog
+[PARA] timer module to assert(Watchdog Timer). A second-level register address decode is
+[PARA] WDTSel
+[PARA] used within the watchdog timer sub-module. This method simplifies possible future additions.
+[FIG_CAPTION] Figure 12-1  Blocks in the Timer Module
+[FIGURE img/fig_p0174_131.png]
+## PAGE 175
+[H2] 12.2Prescale Counter
+[PARA] The watchdog timer usesfrom the pre-scale counter that resides in the top level
+[PARA] ENABLE[7:3]
+[PARA] of the watchdog timer module as decrement intervals ().PR_SCL_SET
+[PARA] ENABLE[7:3]
+[PARA] (R10116008h[5:3]) selects the watchdog timer enable interval as shown in Table 12-1.
+[PARA] Note:Times are based on a clock () frequency of 300 MHz. These values change
+[PARA] CPUAHB_CLK
+[PARA] depending on the assigned frequency of.
+[PARA] CPUAHB_CLK
+[TABLE_CAPTION] Table 12-1  Watchdog Timer Enable Intervals
+[TABLE]
+  | ENABLEClock DivideEnable Granularity |  |  | Maximum Interrupt Interval |  |  | PR_SCL_SET (R10116008h[5:3])
+  | 0 | 1 | 3.33 ns | N/A |  |  | Not used
+  | 1 | 4 | 13.32 ns | N/A |  |  | For external use
+  | 2 | 16 | 53.28 ns | N/A |  |  | For external use
+  | 3 | 64 | 213.12 ns | 13.97 ms |  |  | 000b
+  | 4 | 256 | 852.48 ns | 55.868 ms |  |  | 001b
+  | 5 | 1024 | 3.410 µs | 223.473 ms |  |  | 010b
+  | 6 | 4096 | 13.640 µs | 893.89 ms |  |  | 011b
+  | 7 | 16384 | 54.559 µs | 3.576s |  |  | 1xxb
+  | ENABLEs[7:0] | are supplied for external use as |  | PreSclEnCnt[7:0] |  | . External modules may use these | 
+  | enables for extended time periods beyond |  |  | CPUAHB_CLK | . |  | 
+## PAGE 176
+[H2] 12.3Watchdog Timer Operational Description
+[PARA] The watchdog timer logic (Figure 12-2) is a sub-module that monitors the control CPU and the firmware executing on the control CPU as a “dead man” timer. This sub-module expects an update value from the control CPU within a defined time interval. If no update occurs and the time interval expires (decrements to zero), the control CPU, the SOC environment, or the executing firmware is declared as a failing component of the ASIC. A procedural recovery may be initiated to recover control CPU firmware failures.
+[FIG_CAPTION] Figure 12-2  Blocks in the Watchdog Timer
+[FIGURE img/fig_p0176_193.png]
+## PAGE 177
+[PARA] When the watchdog timer is running, the control CPU must keep theWatchdog Timer Counter(R10116004h) periodically updated so the timer does not expire. When the watchdog timer expires, the course of recovery action taken is optional (specified in the Watchdog Timer Control(R10116008h)as follows:
+[PARA] 1.An interrupt may be sent to the control CPU notifying the firmware that the control CPU has failed to update the watchdog timer and recovery is required by the SOC level firmware (control CPU). 2.The control CPU may be reset locally and started with a reboot.
+[PARA] Note:Option 2 is the less desirable option. Option 1 or 2 may be used as recovery for the control CPU. The most reliable and conservative recovery option is option 1, which allows the control CPU and supporting modules all to be reset and restarted by the control CPU.
+[PARA] The watchdog timer provides an alarm interrupt that indicates the timerWatchdog Timer Counter(R10116004his close to expiring. By loadingWatchdog Timer Compare
+[PARA] )
+[PARA] (R10116000h) with a value that is considerably less than theWatchdog Timer Counter (R10116004hstarting value, but greater than zero, an alarm interrupt may be generated that
+[PARA] )
+[PARA] allows an interrupt handler to reload(R10116004h[15:0]) before it expires.
+[PARA] WDT_CNT
+[PARA] Bits 2:0 ofWatchdog Timer Control(R10116008h) may be set up to request the desired recovery as follows:
+[BULLET] EN_WDT_REBOOT(R10116008h[0])—Setting this bit enables an ASIC reset (asserts the
+[BULLET] WDTRebootRegsignal to the reset controller) when the watchdog timer counter expires (decrements to zero).
+[BULLET] EN_WDT_ALM_INTR(R10116008h[2])—Setting this bit enables the watchdog timer to send an
+[BULLET] alarm interrupt to the control CPU interrupt controller.Watchdog Timer Compare (R10116000h)must be set up to the desired value prior to enabling this interrupt. Consideration must be made for elapsed time to handle the interrupt before the watchdog timer times out.
+## PAGE 178
+[H2] 12.4Watchdog Timer Programming and Setup
+[PARA] The following procedure is required to set up the watchdog timer:
+[PARA] 1.While booting and initializing the SOC environment, disable the watchdog timer by setting EN_WDT(R10116008h[7]) to 0.
+[PARA] 2.Watchdog Timer CounterR10116004h) with the desired time duration value.
+[PARA] Program(
+[PARA] 3.R10116000h)with the desired alarm interrupt time ProgramWatchdog Timer Compare( value. If an alarm interrupt is not desired skip this step. 4.Set up the control CPU interrupt controller for the desired watchdog timer interrupts.
+[PARA] 5.Enable the watchdog timer (set(R10116008h[7])) by programmingWatchdog Timer
+[PARA] EN_WDT
+[PARA] ControlR10116008h)with the desired control information for the watchdog timer (see ( section 12.2,Prescale Counter).
+[PARA] If(= 1, the value inWatchdog Timer Counter(R10116004h) EN_WDTR10116008h[7])
+[PARA] decrements by 1 each time, selected by(R10116008h[5:3]), is
+[PARA] ENABLEnPR_SCL_SET
+[PARA] asserted.
+[PARA] When the value inWatchdog Timer Counter(R10116004hdecrements from the value in
+[PARA] )
+[PARA] ((R10116000h)plus 1) to the value inWatchdog Timer Compare Watchdog Timer Compare
+[PARA] (R10116000h), an alarm interrupt ((R1011600Ch[0])) is generated if
+[PARA] WDT_ALM_INTR
+[PARA] EN_WDT_ALM_INTR(R10116008h[2]) = 1. IfWatchdog Timer Counter(R10116004his
+[PARA] )
+[PARA] reloaded before the counter reaches zero, the counter starts decrementing from the reloaded
+[PARA] value. If the reloaded value is greater than(R10116000h), another
+[PARA] Watchdog Timer Compare
+[PARA] alarm interrupt is generated when the counter reaches theWatchdog Timer Compare (R10116000h) value. This iteration can continue as long as the firmware continues to service
+[PARA] the alarm interrupt and(R10116008h)is reloaded before it reaches
+[PARA] Watchdog Timer Control
+[PARA] zero (expires).
+[PARA] IfWatchdog Timer Counter(R10116004his not reloaded before it reaches zero, and if the
+[PARA] )
+[PARA] appropriate conditions are met, then when the counter goes from one to zero, awatchdog
+[PARA] reboot is generated, causing a system level reset if(R10116008h[0]) = 1.
+[PARA] EN_WDT_REBOOT
+## PAGE 179
+[H2] 12.5Watchdog Timer Interrupt Generation
+[PARA] The watchdog timer (Figure 12-2) provides one internal interrupt that is routed to the interrupt
+[PARA] controller by asserting thesignal. This interrupt is captured inWatchdog Timer
+[PARA] WDTAlarmInt
+[PARA] Interrupt Status(R1011600Ch), in(R1011600Ch[0]).
+[PARA] WDT_ALM_INTR
+[PARA] The field(R1011600Ch[0]) is enabled by settingEN_WDT_ALM_INTR
+[PARA] WDT_ALM_INTR
+[PARA] (R10116008h[2]) and(R10116008h[7]).
+[PARA] EN_WDT
+[PARA] Note:(R10116008h[0]) must be clear to generate this interrupt. EN_WDT_REBOOT
+[PARA] Setting bit 0 inWatchdog Timer Interrupt Status(R1011600Chasserts the associated
+[PARA] )
+[PARA] interrupt signal. In the 88SS1321 application, the watchdog timer alarm interrupt is sent to the interrupt controller.
+[PARA] WhenWatchdog Timer Counter(R10116004hdecrements from the value in (Watchdog
+[PARA] )
+[PARA] Timer Compare(R10116000h)plus 1) to the value in theWatchdog Timer Compare (R10116000h), an alarm interrupt is generated if the watchdog timer alarm interrupt is
+[PARA] enabled (() andWatchdog Timer Counter
+[PARA] EN_WDT_ALM_INTRR10116008h[2]) = 1
+[PARA] (R10116004his enabled ((). If the alarm interrupt is generated,
+[PARA] )R10116008h[7]) = 1
+[PARA] EN_WDT
+[PARA] a one-clock cycle pulse sets the(. When this transition is
+[PARA] WDT_ALM_INTRR1011600Ch[0])
+[PARA] made, an alarm interrupt is not generated iforis not set. Setting
+[PARA] EN_WDT_ALM_INTREN_WDT
+[PARA] Watchdog Timer Compare(R10116000h)andWatchdog Timer Counter(R10116004hequal,
+[PARA] )
+[PARA] followed by settingwith the= 1, does not generate the interrupt.
+[PARA] EN_WDTEN_WDT_ALM_INTR
+[PARA] Because the interrupt signals are actually generated fromWatchdog Timer Interrupt Status (R1011600Ch, interrupts from this module are level sensitive interrupts.
+[PARA] )
+[PARA] When the watchdog timer counter decrements (transitions) from a value of one to zero, if the
+[PARA] watchdog timer timeout interrupt is enabled and the watchdog timer is enabled (),
+[PARA] EN_WDT= 1
+[PARA] a one-clock cycle pulse sets(in theWatchdog Timer Interrupt
+[PARA] WDT_TO_INTRR1011600Ch[1])
+[PARA] Status(R1011600Ch. If theWatchdog Timer Counter(R10116004his stopped containing
+[PARA] ))
+[PARA] a value of zero or is loaded with a value of zero, the interrupt is not generated again until the counter has gone from a value of one to zero and the watchdog timer timeout interrupt is
+[PARA] enabled (and= 1).
+[PARA] EN_WDT_TO_INTR= 1EN_WDT
+[PARA] If theWatchdog Timer Counter(R10116004hcontains a value of zero, an interrupt is not
+[PARA] )
+[PARA] generated whether the counter is enabled or disabled ((.
+[PARA] EN_WDTR10116008h[7]))
+[PARA] Watchdog timer interrupts may be treated as edge triggered interrupts or as level sensitive interrupts. If they are treated as edge triggered interrupts, the interrupt signalWDTAlarmInt must be de-asserted by writing a value of 1 to the corresponding bit in theWatchdog Timer
+[PARA] Interrupt Status(R1011600Ch. Thesignal to the interrupt controller remains
+[PARA] )WDTAlarmInt
+[PARA] asserted until the corresponding bit in(is cleared,
+[PARA] WDT_ALM_INTRR1011600Ch[0])
+[PARA] de-asserting the associated interrupt signal.
